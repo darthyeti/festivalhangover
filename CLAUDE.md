@@ -133,7 +133,11 @@ bewusst und nach Freigabe aendern.
 - Musik (E-020, Version 40): zwei gemeinfreie Stuecke (CC0) als MP3 in `musik/`, Quellen in `musik/LIZENZ.md`. `music(dt)` in `ton.js` spielt sie im Wechsel
   ueber ein Audio-Element, dazwischen ein bis zwei Minuten Stille, das erste Stueck zwoelf Sekunden nach dem ersten Tippen. Eigene Lautstaerke im Menue (`vol.m`, Standard leise).
   Die Liste steht in `MUSIC`, der Rauchtest prueft, dass jede Datei ausgeliefert wird. MP3 statt OGG, weil aeltere iPads kein OGG abspielen.
-- Alle Grafiken entstehen per Code, es gibt keine Bilddateien.
+- Alle Grafiken im Spiel entstehen per Code. Die einzigen Bilddateien sind die Icons in `assets/icons/`.
+- Linkvorschau und Homescreen (29.11.2026): Beschreibung, `manifest.webmanifest` und fuenf Icons, Motiv Pfanddose (von Till gewaehlt). `node tests/tools/make-icons.mjs dose`
+  zeichnet sie mit `itemShape` aus `grafik.js` neu, `--sheet datei.png` erzeugt ein Vergleichsblatt aller Motive. Die neuen Links im Seitenkopf tragen kein `?v=`,
+  sonst wird die Versionspruefung rot. `display` steht bewusst auf `browser`: Als eigene App haette das Spiel auf dem iPad einen getrennten Speicher ohne Tills Spielstand.
+  Kein Service Worker, keine Open-Graph-Tags (wenn, dann fuer alle Spiele gemeinsam).
 - Optik: Bauteile haben einen Koerper (Deckflaeche nach oben versetzt, dunklere Vorderwand, Schlagschatten
   nach rechts unten). Maschinen unterscheiden sich durch Farbe und Sichtfenster, nicht durch Aufbauten
   (von Till am 20.11.2026 so gewuenscht).

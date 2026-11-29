@@ -249,6 +249,9 @@ function serve() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const version = (fs.readFileSync(path.join(ROOT, 'js', 'konstanten.js'), 'utf8').match(/const VERSION=(\d+)/) || [])[1];
   const mods = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'));
+  // Linkvorschau: Jede im Seitenkopf und im Manifest genannte Datei muss im Repo liegen, die Beschreibung an beiden Stellen gleich sein.
+  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8')), linkFiles = [...html.matchAll(/<link rel="(?:manifest|icon|apple-touch-icon)" href="([^"]+)"/g)].map(m => m[1]).concat(man.icons.map(i => i.src));
+  const linkMissing = linkFiles.filter(f => !fs.existsSync(path.join(ROOT, f))), previewOk = linkFiles.length === 7 && !linkMissing.length && html.includes(`<meta name="description" content="${man.description}">`);
   const versionOk = !!version && html.includes(`src="js/eingabe.js?v=${version}"`) && mods.every(m => html.includes(`"./js/${m}":"./js/${m}?v=${version}"`)) && (html.match(/\?v=/g) || []).length === mods.length + 1;
 
   // Dritter Durchgang: Ziele, Freischaltungen, neue Verbesserungen, Wege um Zelte (M3).
@@ -523,6 +526,7 @@ function serve() {
     ['Spielstand merkt sich das Ziel', m3.savedPhase && newSave.ph === 2, `${m3.savedPhase}/${newSave.ph}`],
     ['Alter Spielstand: alles frei, Ausbau der Annahme und gestrichene Bandstufen erstattet', oldSave.ph === 7 && oldSave.money === 2300 + 37500 + 93750 && oldSave.up.belt === 2 && oldSave.up.auto === undefined && oldSave.up.range === 0, JSON.stringify(oldSave)],
     ['Versionsnummer in index.html und konstanten.js stimmt ueberein', versionOk, String(version)],
+    ['Linkvorschau: Icons und Manifest liegen im Repo, Beschreibung stimmt ueberein', previewOk, linkFiles.length + ' Dateien' + (linkMissing.length ? ', fehlt: ' + linkMissing.join(', ') : '')],
   ];
   let failed = 0;
   for (const [name, ok, detail] of checks) {
