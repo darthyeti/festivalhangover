@@ -122,6 +122,11 @@ bewusst und nach Freigabe aendern.
   Importtabelle in `index.html` tragen dieselbe Nummer (`?v=N` an jedem Modul).
   Bei jedem Pull Request mit Spielcode beide um eins erhoehen. Der Rauchtest prueft,
   dass sie zusammenpassen und kein Modul fehlt. Das Menue zeigt die Version an.
+- Baumenue als Dock (E-022 a, Version 45): `drawToolbar()` in `grafik.js` zeichnet eine schwebende, abgerundete Leiste unten mittig, die Wiese (`VIEW`) reicht
+  bis zum unteren Rand. `DOCK` haelt Lage und Kachelpositionen, vier Gruppen (Bewegen, Baender, Sammeln und Maschinen, Werkzeug) in der Reihenfolge von `TOOLS`.
+  Kacheln zeigen nur Symbol und Preis. `drawDockInfo()` zeigt darueber Name, Preis und Wirkung (`toolInfo`, bei Maschinen das Rezept aus `BT`), sechs Sekunden
+  nach der Wahl und am PC unter dem Mauszeiger (`ptr.mouse`). Tastenkuerzel stehen nur mit Maus an den Kacheln. Planleiste und Bedienhinweis sitzen ueber dem Dock,
+  Zeiger im Dock zaehlen nicht als Wiese (`inRect(p,DOCK)` in `eingabe.js`). Die Kopfleiste oben ist noch im alten Stil und soll nachgezogen werden.
 - Schalter Laufen/Karte (Version 44, von Till am 30.11.2026 gewuenscht): Ein zweiter Tipp auf das Feld Laufen schaltet `ui.walk` um (`setWalk` in `grafik.js`).
   An: Die Figur folgt dem Finger. Aus: Ziehen verschiebt die Karte, die Figur bleibt stehen, Antippen waehlt weiter Gebaeude aus.
   Grund: Auf dem iPad gibt es sonst kein Verschieben mit einem Finger, die Figur lief immer mit. Gemerkt in `localStorage` unter `festivalhangover-laufen`.

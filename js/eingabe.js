@@ -6,7 +6,7 @@ import {AUTO,belts,blds,blocked,cells,findPath,foot,genWorld,grid,los,removeItem
 import {jam,msg,tryPush,update} from './logik.js';
 import {FX,MUSIC,SEL,amb,musicNow,pause,setup,sfx,wake} from './ton.js';
 import {beltSwap,build,buildPlan,buyUp,crossOver,demolish,load,moveTo,planBelt,planEnds,rec,save,setBelt,stepBegin,stepEnd,undo,widen} from './bauen.js';
-import {MM,S,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW} from './grafik.js';
+import {DOCK,MM,S,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW} from './grafik.js';
 
 const toL=e=>({x:(e.clientX-offX)/S,y:(e.clientY-offY)/S});
 const inRect=(p,r)=>r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
@@ -35,7 +35,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();wake();const p=toL(e);p
   else if(ui.tool==='demo'){act={type:'demo'};demolish(tx,ty)}
   else if(ui.tool==='wide'){act={type:'wide'};widen(tx,ty)}
   else act={type:'place'}});
-cv.addEventListener('pointermove',e=>{const p=toL(e);if(pts.has(e.pointerId))pts.set(e.pointerId,p);ptr.x=p.x;ptr.y=p.y;ptr.inView=inRect(p,VIEW)&&!inRect(p,MM)&&!inRect(p,panelRect);
+cv.addEventListener('pointermove',e=>{const p=toL(e);ptr.mouse=e.pointerType==='mouse';if(pts.has(e.pointerId))pts.set(e.pointerId,p);ptr.x=p.x;ptr.y=p.y;ptr.inView=inRect(p,VIEW)&&!inRect(p,MM)&&!inRect(p,panelRect)&&!inRect(p,DOCK);
   if(gest&&pts.size===2){const a=[...pts.values()],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2,d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);cam.z=Math.max(0.4,Math.min(2.2,gest.z*d/Math.max(20,gest.d)));cam.x=gest.camx-(cx-gest.cx)/cam.z;cam.y=gest.camy-(cy-gest.cy)/cam.z;return}
   if(!act)return;const w=toW(p.x,p.y);
   if(act.type==='pan'){cam.x=act.camx-(p.x-act.x)/cam.z;cam.y=act.camy-(p.y-act.y)/cam.z}

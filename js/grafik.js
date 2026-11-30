@@ -279,7 +279,7 @@ function movePos(){const b=ui.move;return{x:Math.floor(ptr.wx/T-(b.w-1)/2),y:Mat
 function warnBadge(x,y){const s=Math.max(1,0.75/cam.z),k=0.5+0.5*Math.sin(st.t*5);ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(10.5,8);ctx.lineTo(-10.5,8);ctx.closePath();
   ctx.fillStyle='rgb(255,'+Math.round(176+40*k)+',40)';ctx.fill();ctx.strokeStyle='#3a2a08';ctx.lineWidth=1.6;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#3a2a08';ctx.fillRect(-1.3,-5,2.6,7.5);ctx.fillRect(-1.3,4,2.6,2.4);ctx.restore()}
 function ghostPos(){const D=BT[ui.tool]||{w:1,h:1};return{x:Math.floor(ptr.wx/T-(D.w-1)/2),y:Math.floor(ptr.wy/T-(D.h-1)/2)}}
-function clampCam(){const hw=VIEW.w/2/cam.z,hh=VIEW.h/2/cam.z;cam.x=Math.max(Math.min(hw,WW/2)-16,Math.min(WW-Math.min(hw,WW/2)+16+(ui.sel?240/cam.z:0),cam.x));cam.y=Math.max(Math.min(hh,WH/2)-16-130/cam.z,Math.min(WH-Math.min(hh,WH/2)+16+56/cam.z,cam.y))}// oben und unten Luft, damit Zielanzeige, Karte und Planleiste nichts von der Wiese verdecken. Ist das Auswahlfenster offen, auch rechts
+function clampCam(){const hw=VIEW.w/2/cam.z,hh=VIEW.h/2/cam.z;cam.x=Math.max(Math.min(hw,WW/2)-16,Math.min(WW-Math.min(hw,WW/2)+16+(ui.sel?240/cam.z:0),cam.x));cam.y=Math.max(Math.min(hh,WH/2)-16-130/cam.z,Math.min(WH-Math.min(hh,WH/2)+16+136/cam.z,cam.y))}// oben und unten Luft, damit Zielanzeige, Karte und Planleiste nichts von der Wiese verdecken. Ist das Auswahlfenster offen, auch rechts
 function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VIEW.h);ctx.clip();ctx.fillStyle='#1b2420';ctx.fillRect(VIEW.x,VIEW.y,VIEW.w,VIEW.h);
   ctx.translate(VIEW.x+VIEW.w/2,VIEW.y+VIEW.h/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
   const hw=VIEW.w/2/cam.z,hh=VIEW.h/2/cam.z,x0=Math.max(0,cam.x-hw),y0=Math.max(0,cam.y-hh),x1=Math.min(WW,cam.x+hw),y1=Math.min(WH,cam.y+hh);
@@ -340,17 +340,38 @@ function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
   ctx.restore()}
 // Schalter am Feld Laufen (Till, 30.11.2026): Auf dem iPad lief die Figur bei jedem Verschieben der Karte mit. Der Zustand wird gemerkt.
 function setWalk(v){ui.walk=!!v;try{localStorage.setItem('festivalhangover-laufen',v?'1':'0')}catch(e){}if(!v)cam.follow=false;toast(v?'Laufen: Die Figur folgt dem Finger':'Karte: Ziehen bewegt die Karte, die Figur bleibt stehen')}
-function drawToolbar(){ctx.fillStyle=lg(ctx,0,726,0,800,['#232a2c','#161b1a']);ctx.fillRect(0,726,W,74);
-  const now=performance.now();TOOLS.forEach((id,i)=>{const tw=(W-4)/TOOLS.length,x=3+i*tw,y=730,w=tw-2,h=66,cx=x+w/2,on=ui.tool===id,D=BT[id],p=id==='wide'?WIDE_COST:D?price(id):0,can=!D||st.money>=p,open=isOpen(id),fresh=open&&OPEN[id]===st.ph&&now-ui.newT<9000;
-    rr(ctx,x,y,w,h,8);ctx.fillStyle=on?lg(ctx,0,y,0,y+h,['#3f7a8a','#2a5561']):open?'#2c3338':'#1f2427';ctx.fill();ctx.strokeStyle=fresh?'#ffe27a':on?'#7fd0e2':'#3c454b';ctx.lineWidth=fresh?2+Math.sin(now/150):on?2:1;ctx.stroke();
-    if(HOTKEY[id])txt(HOTKEY[id],x+6,y+13,9.5,open?'#8f9aa0':'#4f585d','left',true);
-    ctx.globalAlpha=open?1:0.28;ctx.save();ctx.translate(cx,y+17);ctx.scale(0.86,0.86);toolIcon(id,0,0);ctx.restore();ctx.globalAlpha=1;
-    const nm=id==='walk'?(ui.walk?'Laufen':'Karte'):id==='demo'?'Abriss':id==='rot'?'Drehen':id==='wide'?'Doppelband':D.name;
-    ctx.font='600 11px '+FONT;const parts=({wide:['Doppel-','band'],split:['Ver-','teiler'],sort:['Sor-','tierer'],cross:['Kreu-','zung'],station:['Sammel-','station'],pd:['Dosen-','presse'],pp:['PET-','Presse'],kp:['Kisten-','packer'],pal:['Palet-','tierer'],ab:['Abbau-','trupp'],pl:['Planen-','presse'],sc:['Schrott-','presse']})[id]||[nm];
-    parts.forEach((s,j)=>txt(s,cx,y+(parts.length>1?39:44)+j*10.5,10,open?'#fff':'#727c82','center',true));
-    if(!open){txt('nach Ziel '+OPEN[id],cx,y+62,9,'#727c82','center');button(x,y,w,h,()=>toast(nm+' kommt nach Ziel '+OPEN[id]));return}
-    if(D||id==='wide')txt((D?'':'+')+euro(p),cx,y+62,9.5,can?'#ffe27a':'#8a949a','center',true);else txt(id==='rot'?'Taste R':id==='walk'?(on?'umschalten':'Esc'):'erstattet',cx,y+62,9,'#8f9aa0','center');
-    button(x,y,w,h,()=>{if(id==='rot')ui.rot=(ui.rot+1)%4;else if(id==='walk'&&on)setWalk(!ui.walk);else{ui.tool=id;ui.move=null;if(id!=='walk')ui.sel=null}})})}
+// Baumenue als schwebendes Dock (E-022 a): abgerundete Leiste unten mittig ueber der Wiese, Kacheln in vier Gruppen (Bewegen, Baender, Sammeln und Maschinen,
+// Werkzeug), je Kachel nur Symbol und Preis. Name und Wirkung stehen in der Infokarte darueber (drawDockInfo).
+const DOCK=(()=>{const G=[1,5,8,2],s=56,g=4,gg=15,pad=8,xs=[],seps=[];let x=0;G.forEach((n,k)=>{for(let j=0;j<n;j++){xs.push(x);x+=s+(j<n-1?g:0)}if(k<G.length-1){seps.push(x+gg/2);x+=gg}});
+  const w=x+2*pad,X=Math.round((W-w)/2),Y=H-s-2*pad-8;return{x:X,y:Y,w,h:s+2*pad,s,ty:Y+pad,xs:xs.map(v=>X+pad+v),seps:seps.map(v=>X+pad+v)}})();
+const toolName=id=>id==='walk'?(ui.walk?'Laufen':'Karte'):id==='demo'?'Abriss':id==='rot'?'Drehen':id==='wide'?'Doppelband':BT[id].name;
+const TOOL_INFO={walk:'Die Figur folgt dem Finger. Noch ein Tipp schaltet auf Karte.',wide:'Zweite Spur für ein vorhandenes Band: gleiches Tempo, doppelte Menge.',demo:'Reißt ab und erstattet den vollen Preis. Ware wandert in die Tüte.',rot:'Dreht die Richtung für das nächste Bauteil.',
+  belt:'Befördert Ware. Ziehen legt eine Strecke, zwei Tipps planen von A nach B.'};
+function toolInfo(id){if(id==='walk'&&!ui.walk)return'Ziehen verschiebt die Karte, die Figur bleibt stehen. Noch ein Tipp schaltet auf Laufen.';if(TOOL_INFO[id])return TOOL_INFO[id];const D=BT[id];
+  if(D.inp)return'Aus '+Object.keys(D.inp).map(k=>D.inp[k]+' '+TY[k].n).join(' und ')+': '+TY[D.out].n+'. '+D.time+' Sekunden.';return D.info.join(' ')}
+function lockIcon(x,y,c){ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y-2.5,3,Math.PI,0);ctx.stroke();rr(ctx,x-4.5,y-2.5,9,7,1.5);ctx.fillStyle=c;ctx.fill()}
+let dockTool='',dockT=-1e9;
+function drawToolbar(){const now=performance.now(),K=DOCK;if(ui.tool!==dockTool){dockTool=ui.tool;dockT=now}
+  rr(ctx,K.x+1,K.y+5,K.w,K.h,18);ctx.fillStyle='rgba(6,12,8,.3)';ctx.fill();rr(ctx,K.x,K.y,K.w,K.h,18);ctx.fillStyle='rgba(22,28,29,.88)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.1)';for(const sx of K.seps)ctx.fillRect(sx-0.5,K.y+14,1,K.h-28);button(K.x,K.y,K.w,K.h,()=>{},false);
+  let hov=null;TOOLS.forEach((id,i)=>{const s=K.s,x=K.xs[i],on=ui.tool===id,y=K.ty-(on?4:0),cx=x+s/2,D=BT[id],p=id==='wide'?WIDE_COST:D?price(id):0,can=!D||st.money>=p,open=isOpen(id),fresh=open&&OPEN[id]===st.ph&&now-ui.newT<9000;
+    if(ptr.mouse&&ptr.x>=x&&ptr.x<=x+s&&ptr.y>=K.ty-4&&ptr.y<=K.ty+s)hov=i;
+    if(on){rr(ctx,x+1,K.ty+2,s-2,s,11);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fill()}
+    rr(ctx,x,y,s,s,11);ctx.fillStyle=on?lg(ctx,0,y,0,y+s,['#4a8fa1','#2a5561']):open?(hov===i?'rgba(255,255,255,.14)':'rgba(255,255,255,.07)'):'rgba(0,0,0,.2)';ctx.fill();
+    if(on||fresh){ctx.strokeStyle=fresh?'#ffe27a':'#8fdcec';ctx.lineWidth=fresh?2+Math.sin(now/150):1.6;ctx.stroke()}
+    ctx.globalAlpha=open?1:0.3;ctx.save();ctx.translate(cx,y+23);ctx.scale(1.08,1.08);toolIcon(id,0,0);ctx.restore();ctx.globalAlpha=1;
+    if(HOTKEY[id]&&ptr.mouse)txt(HOTKEY[id],x+6,y+12,8.5,open?'rgba(255,255,255,.5)':'rgba(255,255,255,.22)','left',true);
+    if(!open){lockIcon(cx-17,y+47.5,'#7f8a90');txt('Ziel '+OPEN[id],cx+5,y+51,9.5,'#7f8a90','center',true);button(x,K.ty-4,s,s+4,()=>toast(toolName(id)+' kommt nach Ziel '+OPEN[id]));return}
+    if(D||id==='wide')txt((D?'':'+')+euro(p),cx,y+51,10,can?'#ffe27a':'#8a949a','center',true);else txt(toolName(id),cx,y+51,10,on?'#fff':'#cfd8dc','center',true);
+    button(x,K.ty-4,s,s+4,()=>{if(id==='rot')ui.rot=(ui.rot+1)%4;else if(id==='walk'&&on)setWalk(!ui.walk);else{ui.tool=id;ui.move=null;if(id!=='walk')ui.sel=null}})});
+  drawDockInfo(hov,now)}
+// Infokarte ueber dem Dock: voller Name, Preis und was das Bauteil tut. Fuer das gewaehlte Bauteil sechs Sekunden lang, am PC auch unter dem Mauszeiger.
+function drawDockInfo(hov,now){const K=DOCK;let i=hov;if(i==null){if(ui.tool==='walk'||now-dockT>6000)return;i=TOOLS.indexOf(ui.tool)}if(i<0)return;const id=TOOLS[i],D=BT[id],open=isOpen(id),a=hov!=null?1:Math.min(1,(6000-(now-dockT))/500);
+  const p=id==='wide'?WIDE_COST:D?price(id):0,pt=D||id==='wide'?(D?'':'+')+euro(p):'',body=open?toolInfo(id):'Kommt nach Ziel '+OPEN[id]+'.';ctx.font='12px '+FONT;const lines=wrap(body,380);let w=0;for(const l of lines)w=Math.max(w,ctx.measureText(l).width);
+  ctx.font='600 14px '+FONT;w=Math.max(w,ctx.measureText(toolName(id)).width+(pt?ctx.measureText(pt).width+26:0))+28;const h=34+lines.length*16,cx=K.xs[i]+K.s/2,x=Math.max(8,Math.min(W-8-w,cx-w/2)),plan=ui.tool==='belt'&&(ui.plan||isOpen('cross')),y=K.y-h-(plan?64:12);
+  ctx.save();ctx.globalAlpha=a;rr(ctx,x+1,y+4,w,h,11);ctx.fillStyle='rgba(6,12,8,.3)';ctx.fill();rr(ctx,x,y,w,h,11);ctx.fillStyle='rgba(22,28,29,.94)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.stroke();
+  if(!plan){ctx.fillStyle='rgba(22,28,29,.94)';ctx.beginPath();ctx.moveTo(cx-7,y+h-0.5);ctx.lineTo(cx,y+h+7);ctx.lineTo(cx+7,y+h-0.5);ctx.closePath();ctx.fill()}
+  txt(toolName(id),x+14,y+21,14,'#f3efe2','left',true);if(pt)txt(pt,x+w-14,y+21,13,st.money>=p?'#ffe27a':'#8a949a','right',true);lines.forEach((l,k)=>txt(l,x+14,y+40+k*16,12,'#b8c2c6','left'));ctx.restore()}
 function drawTop(){ctx.fillStyle=lg(ctx,0,0,0,46,['#232a2c','#161b1a']);ctx.fillRect(0,0,W,46);
   txt('FESTIVALHANGOVER',14,22,14.5,'#f3efe2','left',true);txt('Montagmorgen',14,38,10.5,'#8f9aa0');
   rr(ctx,176,8,56,30,6);ctx.fillStyle='#2c3338';ctx.fill();txt('Menü',204,28,11.5,'#e6ecef','center',true);button(176,8,56,30,()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
@@ -395,7 +416,7 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1052,y=V
     panelBtn(x+10,by,w-20,'Abreißen (+'+euro(b.paid)+')',()=>demolish(b.x,b.y),'#6a4a44')}
   rr(ctx,x+w-32,y+7,24,24,6);ctx.fillStyle='#3c454b';ctx.fill();txt('×',x+w-20,y+25,17,'#e6ecef','center',true);button(x+w-32,y+7,24,24,()=>{ui.sel=null;ui.move=null}); // Fenster schliessen
   panelRect={x,y,w,h}}
-function drawPlanBar(){if(ui.tool!=='belt')return;const P=ui.plan,y=VIEW.y+VIEW.h-48,x=W/2-275,cr=isOpen('cross');if(!P&&!cr)return;
+function drawPlanBar(){if(ui.tool!=='belt')return;const P=ui.plan,y=DOCK.y-46,x=W/2-275,cr=isOpen('cross');if(!P&&!cr)return;
   rr(ctx,P?x-8:x+422,y-7,P?(cr?566:436):136,48,11);ctx.fillStyle='rgba(16,22,20,.9)';ctx.fill();
   if(P){const n=P.path.length-P.crosses,can=st.money>=P.cost,label='Bauen · '+n+(n===1?' Feld':' Felder')+(P.crosses?' · '+P.crosses+(P.crosses===1?' Kreuzung':' Kreuzungen'):'')+' · '+euro(P.cost);
     rr(ctx,x,y,300,34,7);ctx.fillStyle=can?'#3f8f4f':'#3c454b';ctx.fill();txt(label,x+150,y+22,12.5,can?'#fff':'#9aa4aa','center',true);button(x,y,300,34,()=>confirmPlan());
@@ -454,10 +475,10 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   drawWorld();drawLight();
   drawGoal();
   if(ui.move||ui.tool!=='walk'){const tip=ui.move?'Neuen Platz antippen · Laufen oder Esc bricht ab':ui.tool==='belt'?(ui.plan?'Vorschlag prüfen · anderes Ziel ändert ihn':ui.planA?'Ziel antippen · Start nochmal: Einzelfeld':'Start antippen, dann Ziel · Ziehen legt direkt'):ui.tool==='demo'?'Tippen oder ziehen reißt ab · Zelt antippen baut es für '+euro(TENT_COST)+' ab':ui.tool==='sort'?'Tippen setzt, auch direkt auf ein Band · auf vorhandenen Sortierer tippen wechselt die Sorte, mit den Pressen auch Ballen, mit dem Abbautrupp Planen und Gestänge':ui.tool==='ab'?'Tippen setzt · der Trupp baut Zelte auf der ganzen Wiese ab, nahe zuerst · ein Band führt Planen und Gestänge zu den Pressen':ui.tool==='split'?'Tippen setzt, auch direkt auf ein Band':ui.tool==='wide'?'Über vorhandene Bänder tippen oder ziehen: zweite Spur, doppelte Menge':'Tippen setzt · Karte mit zwei Fingern, rechter Maustaste oder WASD verschieben';
-    ctx.font='11px '+FONT;const tw=ctx.measureText(tip).width+24;rr(ctx,20,VIEW.y+VIEW.h-32,tw,22,11);ctx.fillStyle='rgba(16,22,20,.8)';ctx.fill();txt(tip,32,VIEW.y+VIEW.h-17,11,'#cfd8dc')}
+    if(performance.now()-dockT>6000){ctx.font='11px '+FONT;const tw=ctx.measureText(tip).width+24,tx=Math.max(20,(W-tw)/2);rr(ctx,tx,DOCK.y-32,tw,22,11);ctx.fillStyle='rgba(16,22,20,.8)';ctx.fill();txt(tip,tx+12,DOCK.y-17,11,'#cfd8dc')}}// erst wenn die Infokarte weg ist
   drawMiniMap();drawPanel();drawTop();drawToolbar();drawPlanBar();drawToast();
   drawEnd();
   drawStart();
   drawMenu()}
 
-export {MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
+export {DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
