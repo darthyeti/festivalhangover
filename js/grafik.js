@@ -317,7 +317,8 @@ function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VI
   ctx.restore()}
 // Zielanzeige oben links. Antippen klappt sie ein.
 function wrap(str,maxW){const out=[];let cur='';for(const w of str.split(' ')){const t=cur?cur+' '+w:w;if(cur&&ctx.measureText(t).width>maxW){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);return out}
-function drawGoal(){const G=GOALS[st.ph],x=10,y=TOPY+8,w=404,v=Math.min(G.need,G.val(st)),k=v/G.need,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
+function drawGoal(){if(st.ph>=GOALS.length-1)return; // letztes Ziel: nichts mehr freizuschalten, Fortschritt und Medaille stehen in der Kopfleiste
+  const G=GOALS[st.ph],x=10,y=TOPY+8,w=404,v=Math.min(G.need,G.val(st)),k=v/G.need,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
   card(x,y,w,h,14);
   const neu=Object.keys(OPEN).filter(q=>OPEN[q]===st.ph+1).map(q=>BT[q]?BT[q].name:'Doppelband');
   txt('ZIEL '+(st.ph+1)+' VON '+GOALS.length,x+12,y+16,9.5,'#9be28a','left',true);if(neu.length)txt('schaltet frei: '+neu.join(', '),x+w-12,y+16,9.5,'#ffe27a','right');
@@ -382,7 +383,7 @@ function topBtn(x,w,label,cb,on,size){rr(ctx,x,11,w,30,9);ctx.fillStyle=on===fal
 function drawTop(){const left=st.left[0]+st.left[1]+st.left[2]+st.left[3],pr=st.total?(st.total-left)/st.total:0;
   {const x=10,bx=x+72,bw=176;pill(x,264);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
     rr(ctx,bx,15,bw,9,4.5);ctx.fillStyle='#0d1011';ctx.fill();if(pr>0){rr(ctx,bx,15,Math.max(9,bw*pr),9,4.5);ctx.fillStyle=lg(ctx,bx,0,bx+bw,0,['#6fa544','#a4c964']);ctx.fill()}
-    txt('Wiese '+(pr*100).toFixed(1).replace('.',',')+' % sauber',bx+bw/2,38,10.5,'#cfd8cf','center')}
+    const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(st.ph>=GOALS.length-1){const md=MEDALS.find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
   {const w=412,x=Math.round((W-w)/2);pill(x,w);for(let m=0;m<4;m++){mini(m,x+24+m*66,26,1,1,m);txt(String(st.left[m]),x+39+m*66,31,12.5,'#e6ecef','left',true)}
     const tx=x+288;ctx.beginPath();ctx.moveTo(tx-11,33);ctx.quadraticCurveTo(tx-9,17,tx,16);ctx.quadraticCurveTo(tx+9,17,tx+11,33);ctx.closePath();ctx.fillStyle='#e0703a';ctx.fill();ctx.strokeStyle='#7a3414';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#1b2226';ctx.beginPath();ctx.moveTo(tx-3,33);ctx.lineTo(tx,23);ctx.lineTo(tx+3,33);ctx.closePath();ctx.fill();txt(String(st.tl),tx+15,31,12.5,'#e6ecef','left',true);
     ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x+342,15,1,22);const mm=Math.floor(st.t/60),ss=Math.floor(st.t%60);txt(mm+':'+(ss<10?'0':'')+ss,x+w-14,31.5,14,'#f3efe2','right',true)}

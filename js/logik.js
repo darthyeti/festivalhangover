@@ -131,7 +131,7 @@ function finish(){let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0){n+=k;v+=TY[ty].v
   st.money+=v;st.earned+=v;st.rest={n,v};st.done=true;sfx('win')}
 // Ziele: Ist das aktuelle erreicht, beginnt das naechste und schaltet seine Bauteile frei.
 function goals(){st.tl=tentsLeft();st.tt=foot.length;while(st.ph<GOALS.length-1&&GOALS[st.ph].val(st)>=GOALS[st.ph].need){st.ph++;const neu=Object.keys(OPEN).filter(k=>OPEN[k]===st.ph).map(k=>BT[k]?BT[k].name:'Doppelband');
-    toast('Ziel erreicht'+(neu.length?' · Neu: '+neu.join(', '):''));sfx('goal');ui.newT=performance.now()}}
+    toast(st.ph===GOALS.length-1?'Alles freigeschaltet · Jetzt muss alles Pfand und jedes Zelt von der Wiese':'Ziel erreicht'+(neu.length?' · Neu: '+neu.join(', '):''));sfx('goal');ui.newT=performance.now()}}
 let jamT=0,jamN=0; // Warnton: einmal je Sekunde zaehlen, wie viele Bauteile stocken
 function update(dt){if(st.done)return;st.t+=dt;updBelts(dt);for(const b of blds)updBld(b,dt);updPlayer(dt);
   for(let k=st.fly.length-1;k>=0;k--){st.fly[k].t+=dt;if(st.fly[k].t>=st.fly[k].d)st.fly.splice(k,1)}
