@@ -126,7 +126,9 @@ bewusst und nach Freigabe aendern.
   bis zum unteren Rand. `DOCK` haelt Lage und Kachelpositionen, vier Gruppen (Bewegen, Baender, Sammeln und Maschinen, Werkzeug) in der Reihenfolge von `TOOLS`.
   Kacheln zeigen nur Symbol und Preis. `drawDockInfo()` zeigt darueber Name, Preis und Wirkung (`toolInfo`, bei Maschinen das Rezept aus `BT`), sechs Sekunden
   nach der Wahl und am PC unter dem Mauszeiger (`ptr.mouse`). Tastenkuerzel stehen nur mit Maus an den Kacheln. Planleiste und Bedienhinweis sitzen ueber dem Dock,
-  Zeiger im Dock zaehlen nicht als Wiese (`inRect(p,DOCK)` in `eingabe.js`). Die Kopfleiste oben ist noch im alten Stil und soll nachgezogen werden.
+  Zeiger im Dock zaehlen nicht als Wiese (`inRect(p,DOCK)` in `eingabe.js`). Die Kopfleiste (`drawTop`, Version 46) besteht aus drei schwebenden Feldern im selben Stil (`pill`, `topBtn`),
+  `VIEW` ist die ganze Flaeche. `TOPY` ist die Hoehe, die oben belegt ist: Zielanzeige, Minikarte und Auswahlfenster beginnen darunter.
+  Alle schwebenden Felder (Dock, Kopfleiste, Zielanzeige, Minikarte, Auswahlfenster, Planleiste, Meldung) zeichnen ihren Hintergrund ueber `card()`. Neue Felder ebenso, keine eigenen Farben.
 - Schalter Laufen/Karte (Version 44, von Till am 30.11.2026 gewuenscht): Ein zweiter Tipp auf das Feld Laufen schaltet `ui.walk` um (`setWalk` in `grafik.js`).
   An: Die Figur folgt dem Finger. Aus: Ziehen verschiebt die Karte, die Figur bleibt stehen, Antippen waehlt weiter Gebaeude aus.
   Grund: Auf dem iPad gibt es sonst kein Verschieben mit einem Finger, die Figur lief immer mit. Gemerkt in `localStorage` unter `festivalhangover-laufen`.
