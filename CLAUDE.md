@@ -119,6 +119,8 @@ bewusst und nach Freigabe aendern.
   aus `pl` und `sc`. `st.tl` und `st.tt` (Zelte uebrig, gesamt) setzt `goals()` in jedem Schritt. Die Partie endet erst bei `st.tl===0`.
   Die Sorten sind nicht mehr fortlaufend: `sorts()` liefert die waehlbaren, `nextSort(f)` die naechste. Arrays ueber Sorten haben zwoelf Plaetze.
   Der Testspieler kennt die Kette nicht und baut Zelte von Hand ab, sobald Geld uebrig ist.
+- Stuehle, Grills und Feuerstellen (Version 56, Till am 30.11.2026): Sie gehoeren zu einem Lager (`camps`) und verschwinden, sobald dessen letztes Zelt oder Pavillon abgebaut ist.
+  `buildGround` laesst sie dann weg (`o.ce`), `setTentGone` baut dafuer das Rechteck des ganzen Lagers neu. Abgeleitet aus dem Zeltstand, nichts Neues im Spielstand.
 - Boden nach Zeltabbau: `buildGround(R)` wuerfelt ausserhalb des Rechtecks nur und zeichnet nicht (`inR`), `grassNear` merkt sich die Halme am Weg.
   Die Zufallsfolge muss dabei gleich bleiben, sonst passt der Ausschnitt nicht zum Rest.
 - Abriss verliert keine Ware: `unloadTo()` legt alles, was ein Bauteil traegt, in die

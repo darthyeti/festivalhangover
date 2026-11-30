@@ -141,8 +141,9 @@ function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const g=groundL.getC
   const yx=9.5*T,y0=21.5*T,y1=31.5*T;const gy=g.createLinearGradient(yx-60,0,yx,0);gy.addColorStop(0,'rgba(150,146,134,.95)');gy.addColorStop(1,'rgba(150,146,134,0)');
   g.fillStyle='rgba(150,146,134,.95)';g.fillRect(0,y0,yx-60,y1-y0);g.fillStyle=gy;g.fillRect(yx-60,y0,60,y1-y0);
   for(let k=0;k<2600;k++){const x=r()*(yx-10),y=y0+r()*(y1-y0);const sh=(r()-0.5)*0.5;if(!inR(x,y,3))continue;g.fillStyle=shade('#9a968b',sh);g.globalAlpha=x>yx-70?0.4:1;g.fillRect(x,y,1.7,1.3)}g.globalAlpha=1;
-  const objs=[];camps.forEach(c=>c.objs.forEach(o=>objs.push(o)));objs.sort((a,b)=>a.y-b.y);
-  for(const o of objs){if(o.gone)continue;if(!inR(o.x,o.y,80)){if(o.t!=='tent'&&o.t!=='pav'&&o.t!=='chair'&&o.t!=='grill')for(let k=0;k<9;k++)r();continue}if(o.t==='tent')drawTent(g,o);else if(o.t==='pav')drawPav(g,o);else if(o.t==='chair')drawChair(g,o);else if(o.t==='grill')drawGrill(g,o);else drawFire(g,o,r)}
+  const objs=[];camps.forEach(c=>{const leer=c.objs.every(o=>(o.t!=='tent'&&o.t!=='pav')||o.gone);c.objs.forEach(o=>{o.ce=leer;objs.push(o)})});objs.sort((a,b)=>a.y-b.y);
+  for(const o of objs){if(o.gone)continue;if(o.ce){if(o.t==='fire')for(let k=0;k<9;k++)r();continue} // Lager ohne Zelt: Stuehle, Grill und Feuerstelle sind mit abgeraeumt
+   if(!inR(o.x,o.y,80)){if(o.t!=='tent'&&o.t!=='pav'&&o.t!=='chair'&&o.t!=='grill')for(let k=0;k<9;k++)r();continue}if(o.t==='tent')drawTent(g,o);else if(o.t==='pav')drawPav(g,o);else if(o.t==='chair')drawChair(g,o);else if(o.t==='grill')drawGrill(g,o);else drawFire(g,o,r)}
   const li=g.createLinearGradient(0,0,WW*0.7,WH);li.addColorStop(0,'rgba(255,226,150,.18)');li.addColorStop(0.6,'rgba(255,226,150,0)');li.addColorStop(1,'rgba(20,40,70,.16)');g.fillStyle=li;g.fillRect(0,0,WW,WH);g.restore();
   if(R){for(let ty=Math.max(0,(R.y/T)|0);ty<=Math.min(MH-1,((R.y+R.h)/T)|0);ty++)for(let tx=Math.max(0,(R.x/T)|0);tx<=Math.min(MW-1,((R.x+R.w)/T)|0);tx++)flP[ty*MW+tx]=0}else flP.fill(0)} // Blumen muessen dort neu gemalt werden
 function buildMini(){if(!mmL)mmL=mk(MW*2,MH*2);const g=mmL.getContext('2d');
