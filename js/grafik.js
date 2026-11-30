@@ -380,7 +380,7 @@ function drawDockInfo(hov,now){const K=DOCK;let i=hov;if(i==null){if(ui.tool==='
 const TOPY=46;
 function pill(x,w){card(x,7,w,38,14);button(x,7,w,38,()=>{},false)}
 function topBtn(x,w,label,cb,on,size){rr(ctx,x,11,w,30,9);ctx.fillStyle=on===false?'rgba(255,255,255,.03)':'rgba(255,255,255,.09)';ctx.fill();txt(label,x+w/2,size?32:31,size||11.5,on===false?'#6f7a80':'#e6ecef','center',true);button(x,11,w,30,cb,on!==false)}
-function drawTop(){const left=st.left[0]+st.left[1]+st.left[2]+st.left[3],pr=st.total?(st.total-left)/st.total:0;
+function drawTop(){const pr=GOALS[GOALS.length-1].val(st); // ein Wert fuer Pfand und Zelte, derselbe wie im letzten Ziel
   {const x=10,bx=x+72,bw=176;pill(x,264);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
     rr(ctx,bx,15,bw,9,4.5);ctx.fillStyle='#0d1011';ctx.fill();if(pr>0){rr(ctx,bx,15,Math.max(9,bw*pr),9,4.5);ctx.fillStyle=lg(ctx,bx,0,bx+bw,0,['#6fa544','#a4c964']);ctx.fill()}
     const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(st.ph>=GOALS.length-1){const md=MEDALS.find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
