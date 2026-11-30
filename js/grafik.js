@@ -482,9 +482,13 @@ function startScene(x,sy,w,yb){const h1=k=>((k*2654435761)>>>0)/4294967296,TE=[[
     for(let k=0;k<210;k++){const a=rn(),b=rn(),c=rn();let px,py;if(k<150){py=8+(k%3?b:b*b)*94;px=k%3===0?TE[k%4][0]-x+(a-0.5)*230:16+a*(w-32)}else{py=104+b*98;px=a<0.5?12+a*2*(w/2-246):w/2+234+(a-0.5)*2*(w/2-246)}
       if(px<8||px>w-8||TE.some(q=>Math.abs(x+px-q[0])<30*q[3]&&sy+py<q[1]+12*q[3]&&sy+py>q[1]-40*q[3]))continue;stJunk.push([k%11===0?3:k%3,px,py,0.55+py/200*0.8,(c*12)|0,(c*97|0)%4])}stJunk.sort((p,q)=>p[2]-q[2])}
   for(const q of stJunk)mini(q[0],x+q[1],sy+q[2],q[3],q[4],q[5]);
-    {ctx.fillStyle='rgba(20,40,12,.28)';ctx.beginPath();ctx.ellipse(x+322,sy+86,38,7,0,0,6.3);ctx.fill();ctx.save();ctx.translate(x+310,sy+78);ctx.scale(1.9,1.9);ctx.rotate(-1.42);ctx.lineCap='round';ctx.strokeStyle='#d3d9dc';ctx.lineWidth=1.7;
-      ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(9,-14);ctx.moveTo(9,0);ctx.lineTo(-9,-14);ctx.lineTo(-13,-33);ctx.moveTo(-11,-23);ctx.lineTo(10,-21);ctx.lineTo(9,-14);ctx.stroke();
-      ctx.strokeStyle='#e2533a';ctx.lineWidth=3.6;ctx.beginPath();ctx.moveTo(-9,-14);ctx.quadraticCurveTo(0,-11,9,-14);ctx.moveTo(-10,-18);ctx.lineTo(-12.6,-32);ctx.stroke();ctx.lineCap='butt';ctx.restore()}}
+    {ctx.fillStyle='rgba(20,40,12,.3)';ctx.beginPath();ctx.ellipse(x+306,sy+92,46,9,0,0,6.3);ctx.fill();ctx.save();ctx.translate(x+298,sy+80);ctx.scale(1.75,1.75);ctx.rotate(-1.38);ctx.lineCap='round';ctx.lineJoin='round';
+      const ln=(c,lw,P)=>{ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();for(let k=0;k<P.length;k+=4){ctx.moveTo(P[k],P[k+1]);ctx.lineTo(P[k+2],P[k+3])}ctx.stroke()},pl=(c,P)=>{ctx.beginPath();P.forEach((q,k)=>k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='#6e1f14';ctx.lineWidth=0.5;ctx.stroke()};
+      ln('#7d878d',1.1,[-7,-3,13,-20,15,-3,-5,-20,13,-20,11,-43,-5,-20,-7,-43]);
+      pl(lg(ctx,0,-43,0,-26,['#f0654a','#c23f2a']),[[-6.5,-27],[12.5,-27],[11,-43],[-7,-43]]);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(-6.6,-41.5,17.4,1.6);
+      pl('#a93322',[[-9,-17],[9,-17],[13,-20],[-5,-20]]);pl('#d64a32',[[-9,-17],[9,-17],[8,-14.6],[-8,-14.6]]);
+      ln('#c9d0d4',1.2,[-11,0,9,-17,11,0,-9,-17,-9,-17,-10,-28,9,-17,8,-28]);ln('#1b2226',1.8,[-11,0,-11.2,0.2,11,0,11.2,0.2,-7,-3,-7.2,-2.8,15,-3,15.2,-2.8]);
+      ln('#8f2a1c',2.3,[-10,-28,-6.4,-31,8,-28,12,-31]);ctx.lineCap='butt';ctx.lineJoin='miter';ctx.restore()}}
 // Startbildschirm (E-020): Titel, Sonnenaufgang, Zelte. Haelt das Spiel an, bis ein Knopf getippt wird (ui.start).
 function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H/2-h/2,has=st.t>1,now=performance.now();ctx.fillStyle='rgba(8,14,12,.66)';ctx.fillRect(0,0,W,H);rr(ctx,x+1,y+6,w,h,22);ctx.fillStyle='rgba(6,12,8,.35)';ctx.fill();
   ctx.save();rr(ctx,x,y,w,h,22);ctx.clip();ctx.fillStyle=lg(ctx,0,y,0,y+h,['#1d2b4a','#3f4f7a','#e89a5a','#f4c56a']);ctx.fillRect(x,y,w,h);
