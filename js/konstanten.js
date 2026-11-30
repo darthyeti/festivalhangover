@@ -2,7 +2,7 @@
 // Kartengroesse, Sorten, Gebaeudetypen, Rezepte, Verbesserungen. Importiert nichts.
 
 const W=1280,H=800,T=32,MW=80,MH=52,WW=MW*T,WH=MH*T,LS=1.25,PS=2;
-const VIEW={x:0,y:46,w:1280,h:680};
+const VIEW={x:0,y:46,w:1280,h:754}; // bis zum unteren Rand: Das Dock schwebt ueber der Wiese (E-022)
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const AUTO_CAP=40,AUTO_RATE=1.5,ST_CAP=30,SAVE_KEY='montagmorgen2-v1';
