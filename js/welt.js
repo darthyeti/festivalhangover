@@ -38,7 +38,7 @@ function genWorld(){
     if(mode<0.66){const c=camps[r()*camps.length|0],a=r()*6.28,d=26+Math.abs(gauss())*(crate?30:52);x=c.x+Math.cos(a)*d*1.3;y=c.y+Math.sin(a)*d*0.85}
     else if(mode<0.84){if(r()<0.5){x=r()*WW;y=pathY(r()*2|0,x)+gauss()*28}else{y=r()*WH;x=pathX(r()*3|0,y)+gauss()*28}}
     else{x=r()*WW;y=r()*WH}
-    if(x<10||y<12||x>WW-10||y>WH-10||inYard(x,y)||inObs(x,y,8))continue;
+    if(x<10||y<12||x>WW-10||y>WH-10||inYard(x,y)||inObs(x,y,8)||solid[((y/T)|0)*MW+((x/T)|0)])continue;
     if(foot.some(f=>Math.hypot(f.x-x,(f.y-y)*1.35)<f.r))continue;
     const t=r(),m=crate?3:t<0.45?0:t<0.75?1:2;
     const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c:((y/T)|0)*MW+((x/T)|0)};

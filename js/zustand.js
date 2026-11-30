@@ -1,6 +1,6 @@
 // Montagmorgen: Zustand
 // Spielstand st, Bedienzustand ui, Kamera. Nur dieses Modul weist st neu zu (resetState).
-import {OPEN,T,WH} from './konstanten.js';
+import {MEDALS,MEDALS_H,PROFIT,PROFIT_H,SAVE_KEY,OPEN,T,WH} from './konstanten.js';
 
 let st;
 function resetState(){st=newState()}
@@ -16,6 +16,8 @@ const upPrice=u=>Math.round(u.base*Math.pow(u.g,st.up[u.k])/10)*10;
 const stR=()=>(8+3*st.up.range)*T,abR=()=>1e9,bspd=()=>3+1.5*st.up.belt,isOpen=k=>!(OPEN[k]>st.ph),isSt=b=>b.k==='station'||b.k==='ab';
 // Sorten, die ein Sortierer waehlen kann. Mit jeder Presse kommt ihr Ballen dazu, mit dem Abbautrupp Plane und Gestaenge
 const sorts=()=>{const a=[0,1,2,3];if(isOpen('pd'))a.push(4);if(isOpen('pp'))a.push(5);if(isOpen('ab'))a.push(8,9);return a},nSort=()=>sorts().length,nextSort=f=>{const a=sorts();return a[(a.indexOf(f)+1)%a.length]};
+// Stufe (E-023): Schwer hat eigene Wertung, eigenen Spielstand und eigene Bestwerte (Anhang '-schwer')
+const medals=()=>ui.hard?MEDALS_H:MEDALS,profit=()=>ui.hard?PROFIT_H:PROFIT,lvl=()=>ui.hard?'-schwer':'',saveKey=()=>SAVE_KEY+lvl();
 function toast(txt){ui.toast={txt,t:performance.now()}}
 
-export {abR,bspd,cam,isOpen,isSt,nSort,nextSort,sorts,resetState,st,stR,toast,ui,upPrice};
+export {medals,profit,lvl,saveKey,abR,bspd,cam,isOpen,isSt,nSort,nextSort,sorts,resetState,st,stR,toast,ui,upPrice};
