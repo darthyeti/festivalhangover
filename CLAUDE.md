@@ -171,7 +171,7 @@ bewusst und nach Freigabe aendern.
   Im Testlauf (`navigator.webdriver`) wird er uebersprungen. `drawEnd()` zeichnet zwei Wertungen (E-021): Zeit mit Medaille (`MEDALS`) und Gewinn, also das Geld in der Kasse, mit Muenze (`PROFIT`),
   dazu Konfetti und die Bestwerte (`festivalhangover-best` und `festivalhangover-best-geld` in `localStorage`, gesetzt in der Spielschleife). Maschinen: Luefter, Dampf nach jedem Stueck (`b.puT`), Ware springt heraus.
 - Kulisse des Startbildschirms (Version 50, Till am 30.11.2026: wuester, es ist der Morgen danach): `startScene()` in `grafik.js` zeichnet schiefe Zelte, ein eingefallenes,
-  Schnuere von der Seite zum Boden (`drawTent` mit `nl` laesst die Schnuere der Draufsicht weg, die standen sonst in den Himmel ab), Matsch, Muellsaecke und rund 200 Stueck Muell (`stJunk`, einmal gewuerfelt).
+  Schnuere von der Seite zum Boden (`drawTent` mit `nl` laesst die Schnuere der Draufsicht weg, die standen sonst in den Himmel ab), Matsch, Muellsaecke, einen zerknickten Pavillon, einen umgekippten Campingstuhl und rund 200 Stueck Muell (`stJunk`, einmal gewuerfelt).
 - Kein Lkw: Version 35 und 36 hatten einen Lkw als Kulisse an der Annahme. Till verstand seinen Sinn nicht und liess ihn am 25.11.2026 entfernen.
   Kulisse, die wie eine Spielmechanik aussieht, aber keine ist, verwirrt. Nicht wieder einbauen, ohne ihm eine echte Aufgabe zu geben.
 - Letzte Stuecke: Liegen hoechstens `LAST_N` Stueck auf der Wiese, markiert `lastItems()` in `grafik.js` sie
