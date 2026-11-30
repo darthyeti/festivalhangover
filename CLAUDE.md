@@ -142,6 +142,7 @@ bewusst und nach Freigabe aendern.
   jede Schicht als ein Pfad. Spaetere Schichten ueberdecken fruehere, deshalb laeuft an Einmuendungen und Knicken kein Rand quer ueber die Laufflaeche.
   Nicht wieder je Feld einzeln mit Rand zeichnen. `beltParts(t)` liefert die Haelften eines Felds, ein seitlicher Zulauf hat die Breite seines Herkunftsbands.
   Farben stehen in `BELT`. Gelb ist dem Rand des Doppelbands vorbehalten, die Bruecke der Kreuzung hat ein Gelaender aus Stahl.
+  Die Kreuzung (`drawCross`) zeichnet eine Achse so breit wie ein anliegendes Doppelband (seit Version 43), sie traegt aber weiter nur ein Stueck je Achse.
 - Optik: Bauteile haben einen Koerper (Deckflaeche nach oben versetzt, dunklere Vorderwand, Schlagschatten
   nach rechts unten). Maschinen unterscheiden sich durch Farbe und Sichtfenster, nicht durch Aufbauten
   (von Till am 20.11.2026 so gewuenscht).
