@@ -420,6 +420,12 @@ function serve() {
     { const A = G.blds.find(b => b.k === 'auto'), y = A.y + 2, x = A.x + 2, bl = G.blocked.slice(); G.blocked.fill(0); G.clear(x, y - 1, x + 6, y + 1); for (let i = 0; i < 6; i++) G.setBelt(x + i, y, 2);
       const s = [G.beltSwap('sort', x, y), G.beltSwap('sort', x + 1, y)]; s[0].filter = 3; s[0].dir = 3; s[1].filter = 5; s[1].dir = 1; const v0 = G.st.viaBelt; let fed = 0; for (let t = 0; t < 24; t++) { if (G.tryPush(x + 5, y, [0, 1, 4][t % 3], 2)) fed++; G.step(0.5); } G.step(12);
       o.sortToAuto = fed + ' ' + (G.st.viaBelt - v0) + ' ' + s.map(q => G.jam(q)).join('|'); for (let i = 0; i < 6; i++) G.demolish(x + i, y); G.st.player.bag.length = 0; for (let i = 0; i < bl.length; i++) G.blocked[i] = bl[i]; }
+    // Sortierer direkt an der Sammelstation (Till, Version 57): Die Station gibt ohne Band dazwischen in den Sortierer ab.
+    { const A = G.blds.find(b => b.k === 'auto'), x = A.x + 4, y = A.y - 4, bl = G.blocked.slice(), m0 = G.st.money; G.blocked.fill(0); G.st.money = 1e6; G.clear(x, y, x + 6, y + 3);
+      const s = G.build('station', x, y), so = s && G.build('sort', x + 2, y); if (so) { so.filter = 0; so.dir = 1; for (let i = 3; i < 6; i++) G.setBelt(x + i, y, 0); G.setBelt(x + 2, y + 1, 1); G.setBelt(x + 2, y + 2, 1); s.buf.length = 0; s.buf.push(0, 1, 0, 1); G.step(6);
+        const at = (cx, cy) => G.belts.filter(t => t.x === cx && t.y >= cy && t.item >= 0).map(t => t.item).join(''); o.stSort = at(x + 2, y + 1) + ' ' + G.belts.filter(t => t.y === y && t.x > x + 2 && t.item >= 0).map(t => t.item).join('');
+        for (const q of [[x + 3, y], [x + 4, y], [x + 5, y], [x + 2, y + 1], [x + 2, y + 2], [x + 2, y], [x, y]]) G.demolish(q[0], q[1]); } else o.stSort = 'kein Platz';
+      G.st.player.bag.length = 0; G.st.money = m0; for (let i = 0; i < bl.length; i++) G.blocked[i] = bl[i]; }
     // Ton (E-020): Jedes Geraeusch wird ohne Lautsprecher gerechnet. Es muss hoerbar sein und darf nicht uebersteuern.
     { const Tn = G.ton, bad = []; let n = 0; const one = async (label, fn) => { const c = new OfflineAudioContext(2, 44100 * 2.5, 44100); Tn.setup(c, true); fn({ v: 1, pan: 0 }); const d = (await c.startRendering()).getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); n++; if (!(pk > 0.02 && pk < 0.8)) bad.push(label + ' ' + pk.toFixed(3)); };
       for (const k in Tn.FX) await one(k, Tn.FX[k]); for (const k in Tn.SEL) await one('sel:' + k, Tn.SEL[k]);
@@ -540,6 +546,7 @@ function serve() {
     ['Tasten waehlen alle Werkzeuge, gesperrte nicht', m3.hotkeys === 'belt/pal/ab/pl/sc/demo walk', m3.hotkeys],
     ['Schalter Laufen/Karte: Ziehen fuehrt die Figur oder verschiebt nur die Karte', m3.walkSwitch === 'true true', m3.walkSwitch],
     ['Sortierer direkt vor der Annahme: alles kommt an, kein Stau', m3.sortToAuto === '24 24 |', m3.sortToAuto],
+    ['Sortierer direkt an der Sammelstation: Dosen in den Auswurf, PET geradeaus', m3.stSort === '00 11', m3.stSort],
     ['Baumodus: neuer Sortierer ist ausgewaehlt, zweiter Tipp wechselt die Sorte, Tipp auf Gebaeude waehlt es aus', m3.buildSelect === 'true true true', m3.buildSelect],
     ['Zeichnen laeuft bei jedem Ziel und Werkzeug ohne Fehler, auch Start und Ende', m3.drawAll === '', m3.drawAll],
     ['Spielstand merkt sich das Ziel', m3.savedPhase && newSave.ph === 2, `${m3.savedPhase}/${newSave.ph}`],
