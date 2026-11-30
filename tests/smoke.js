@@ -468,10 +468,20 @@ function serve() {
     return pg.evaluate(() => { const G = window.__G; return { ph: G.st.ph, money: G.st.money, up: G.st.up }; }); };
   const oldSave = await reload('montagmorgen2-old');
   const newSave = await reload('montagmorgen2-new');
+  // Stufe Schwer (E-023): eigene Welt mit See und Wald, mehr Pfand, eigener Spielstand. Frischer Kontext, die Stufe steht in localStorage.
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx4.addInitScript(() => { try { localStorage.setItem('festivalhangover-stufe', 'schwer'); } catch (e) {} });
+  const page4 = await ctx4.newPage(); page4.on('pageerror', e => errors.push('schwer: ' + e.message)); await page4.goto(url); await page4.waitForFunction(() => window.__G && window.__G.st);
+  const hard = await page4.evaluate(() => { const G = window.__G, T = G.T, MW = G.MW; let solid = 0, onSolid = 0; const S = G.solid; for (let i = 0; i < S.length; i++) if (S[i]) { solid++; if (G.cells[i].length) onSolid++; }
+    const tentsIn = G.foot.filter(f => S[((f.y / T) | 0) * MW + ((f.x / T) | 0)]).length; G.st.money = 1e6; G.clear(40, 20, 70, 32); const bl = G.blocked.slice(); for (let i = 0; i < bl.length; i++) G.blocked[i] = S[i];
+    const plan = G.planBelt(44, 26, 64, 26), cells = plan && (plan.cells || plan.path || plan), wet = Array.isArray(cells) ? cells.filter(c => S[(c.y != null ? c.y : c[1]) * MW + (c.x != null ? c.x : c[0])]).length : -1;
+    const blockedBuild = !G.build('station', 54, 26); G.save(); return { hard: G.ui.hard, total: G.st.total, solid, onSolid, tentsIn, plan: !!plan, n: Array.isArray(cells) ? cells.length : -1, wet, blockedBuild, key: !!localStorage.getItem('montagmorgen2-v1-schwer'), old: !!localStorage.getItem('montagmorgen2-v1') }; });
   await browser.close();
   server.close();
 
   const checks = [
+    ['Stufe Schwer: 16520 Stueck, See und Wald sperren Felder, nichts liegt darauf', hard.hard && hard.total === 16520 && hard.solid > 200 && hard.onSolid === 0 && hard.tentsIn === 0, JSON.stringify(hard)],
+    ['Stufe Schwer: Bandplaner fuehrt um den See, Bauen im See wird abgelehnt', hard.plan && hard.n > 21 && hard.wet === 0 && hard.blockedBuild, JSON.stringify(hard)],
+    ['Stufe Schwer: eigener Spielstand, der normale bleibt unberuehrt', hard.key && !hard.old, `${hard.key}/${hard.old}`],
     ['keine Fehler in der Konsole', errors.length === 0, errors.join(' | ')],
     ['Karte 80 x 52 Felder zu 32 px', r.map.join('x') === '80x52x32', r.map.join('x')],
     ['12390 Stueck zu Beginn', r.total === 12390 && r.leftStart === 12390, `${r.total}/${r.leftStart}`],
