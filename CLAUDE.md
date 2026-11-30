@@ -129,6 +129,7 @@ bewusst und nach Freigabe aendern.
   Zeiger im Dock zaehlen nicht als Wiese (`inRect(p,DOCK)` in `eingabe.js`). Die Kopfleiste (`drawTop`, Version 46) besteht aus drei schwebenden Feldern im selben Stil (`pill`, `topBtn`),
   `VIEW` ist die ganze Flaeche. `TOPY` ist die Hoehe, die oben belegt ist: Zielanzeige, Minikarte und Auswahlfenster beginnen darunter.
   Alle schwebenden Felder (Dock, Kopfleiste, Zielanzeige, Minikarte, Auswahlfenster, Planleiste, Meldung) zeichnen ihren Hintergrund ueber `card()`. Neue Felder ebenso, keine eigenen Farben.
+  Menue, Start- und Endbildschirm (Version 47) nutzen `card()` und die grossen Knoepfe aus `bigBtn()` (gruen fuer Start, blaugruen fuer Weiter, rot fuer Loeschen).
 - Schalter Laufen/Karte (Version 44, von Till am 30.11.2026 gewuenscht): Ein zweiter Tipp auf das Feld Laufen schaltet `ui.walk` um (`setWalk` in `grafik.js`).
   An: Die Figur folgt dem Finger. Aus: Ziehen verschiebt die Karte, die Figur bleibt stehen, Antippen waehlt weiter Gebaeude aus.
   Grund: Auf dem iPad gibt es sonst kein Verschieben mit einem Finger, die Figur lief immer mit. Gemerkt in `localStorage` unter `festivalhangover-laufen`.

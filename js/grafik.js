@@ -428,14 +428,17 @@ function drawPlanBar(){if(ui.tool!=='belt')return;const P=ui.plan,y=DOCK.y-46,x=
     rr(ctx,x+310,y,110,34,7);ctx.fillStyle='#6a4a44';ctx.fill();txt('Abbrechen',x+365,y+22,12.5,'#fff','center',true);button(x+310,y,110,34,()=>{ui.plan=null;ui.planA=null})}
   if(!cr)return;
   rr(ctx,x+430,y,120,34,7);ctx.fillStyle=ui.planCross?'#8a6a2a':'#3c454b';ctx.fill();txt(ui.planCross?'Kreuzen: an':'Kreuzen: aus',x+490,y+22,12,'#fff','center',true);button(x+430,y,120,34,()=>toggleCross())}
-function drawMenu(){if(!ui.menu)return;btns=[];ctx.fillStyle='rgba(10,16,14,.72)';ctx.fillRect(0,0,W,H);const w=340,h=372,x=W/2-w/2,y=H/2-h/2;
-  rr(ctx,x,y,w,h,14);ctx.fillStyle='#222b2d';ctx.fill();ctx.strokeStyle='#4a5257';ctx.lineWidth=1.5;ctx.stroke();
+// Grosse Knoepfe der Vollbildfenster (Menue, Start, Ende) im Stil des Docks. art: go gruen, main blaugruen, warn rot, dark dunkel auf Bild, sonst hell durchscheinend
+function bigBtn(x,y,w,h,label,art,cb,size){rr(ctx,x,y,w,h,12);ctx.fillStyle=art==='go'?lg(ctx,0,y,0,y+h,['#62c070','#3f8f4f']):art==='main'?lg(ctx,0,y,0,y+h,['#4a8fa1','#2a5561']):art==='warn'?lg(ctx,0,y,0,y+h,['#c0664a','#94452f']):art==='dark'?'rgba(22,28,29,.78)':'rgba(255,255,255,.09)';ctx.fill();
+  ctx.strokeStyle=art==='go'||art==='main'||art==='warn'?'rgba(255,255,255,.28)':'rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.stroke();txt(label,x+w/2,y+h/2+(size||14.5)*0.36,size||14.5,'#fff','center',true);button(x,y,w,h,cb)}
+function drawMenu(){if(!ui.menu)return;btns=[];ctx.fillStyle='rgba(10,16,14,.6)';ctx.fillRect(0,0,W,H);const w=340,h=372,x=W/2-w/2,y=H/2-h/2;
+  card(x,y,w,h,20,0.96);
   txt('Menü',W/2,y+42,22,'#f3efe2','center',true);txt('Das Spiel ist angehalten.',W/2,y+64,11.5,'#8f9aa0','center');
-  const mb=(k,label,col,cb)=>{const by=y+84+k*60;rr(ctx,x+30,by,w-60,48,9);ctx.fillStyle=col;ctx.fill();txt(label,W/2,by+30,14.5,'#fff','center',true);button(x+30,by,w-60,48,cb)};
-  mb(0,'Weiterspielen','#3f7a8a',()=>{ui.menu=false;ui.resetArm=0});
-  mb(1,ui.saved?'Gespeichert':'Jetzt speichern','#3c5a48',()=>{save();ui.saved=true});
-  mb(2,ui.resetArm>0?'Wirklich? Der Spielstand wird gelöscht':'Spiel neu starten',ui.resetArm>0?'#a8553a':'#4a3f3c',()=>{if(ui.resetArm>0){try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)}else ui.resetArm=3});
-  [['s','Geräusche'],['a','Ambiente'],['m','Musik']].forEach((q,i)=>{const bw=(w-76)/3,bx=x+30+i*(bw+8),by=y+264;rr(ctx,bx,by,bw,44,8);ctx.fillStyle=volName(q[0])==='aus'?'#3c454b':'#3a5a66';ctx.fill();txt(q[1],bx+bw/2,by+18,11.5,'#fff','center',true);txt(volName(q[0]),bx+bw/2,by+34,11.5,'#cfe3ea','center');button(bx,by,bw,44,()=>setVol(q[0]))});
+  const mb=(k,label,art,cb)=>bigBtn(x+30,y+84+k*60,w-60,48,label,art,cb);
+  mb(0,'Weiterspielen','main',()=>{ui.menu=false;ui.resetArm=0});
+  mb(1,ui.saved?'Gespeichert':'Jetzt speichern','',()=>{save();ui.saved=true});
+  mb(2,ui.resetArm>0?'Wirklich? Der Spielstand wird gelöscht':'Spiel neu starten',ui.resetArm>0?'warn':'',()=>{if(ui.resetArm>0){try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)}else ui.resetArm=3});
+  [['s','Geräusche'],['a','Ambiente'],['m','Musik']].forEach((q,i)=>{const bw=(w-76)/3,bx=x+30+i*(bw+8),by=y+264;const aus=volName(q[0])==='aus';rr(ctx,bx,by,bw,44,11);ctx.fillStyle=aus?'rgba(255,255,255,.03)':'rgba(127,208,226,.16)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=1;ctx.stroke();txt(q[1],bx+bw/2,by+18,11.5,aus?'#8f9aa0':'#fff','center',true);txt(volName(q[0]),bx+bw/2,by+34,11.5,aus?'#6f7a80':'#cfe3ea','center');button(bx,by,bw,44,()=>setVol(q[0]))});
   txt('Musik: Kistol (Etirwer), SeventhSeeker (Apple Cider), gemeinfrei',W/2,y+h-42,9.5,'#6f7a80','center');
   txt('Der Spielstand wird alle 15 Sekunden automatisch gespeichert.',W/2,y+h-26,10.5,'#8f9aa0','center');txt('Version '+VERSION,W/2,y+h-11,10,'#6f7a80','center')}
 // Endbildschirm (E-020): gezeichnete Medaille, Konfetti, Zeit und Bestzeit, was verkauft wurde
@@ -446,29 +449,29 @@ const tm=t=>{const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?'0':
 // Zwei Wertungen (E-021): links die Zeit mit Medaille, rechts der Gewinn (Geld in der Kasse) mit Muenze. Beide haben Gold, Silber, Bronze.
 function coinIcon(x,y,pf){const c=pf?pf.col:'#6f7a80';ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.ellipse(0,14,27,27,0,0,6.3);ctx.fillStyle=shade(c,-0.5);ctx.fill();ctx.beginPath();ctx.arc(0,10,27,0,6.3);ctx.fillStyle=lg(ctx,-22,-14,22,34,[shade(c,0.45),c,shade(c,-0.4)]);ctx.fill();ctx.strokeStyle=shade(c,-0.55);ctx.lineWidth=2;ctx.stroke();
   ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(0,10,21,0,6.3);ctx.strokeStyle=shade(c,-0.3);ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);txt('€',0,21,30,pf?shade(c,-0.55):'#3c454b','center',true);ctx.restore()}
-function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000,md=MEDALS.find(q=>st.t<=q.m*60),pf=PROFIT.find(q=>st.money>=q.e),w=640,h=420,x=W/2-w/2,y=H/2-h/2,L=W/2-150,R=W/2+150;ctx.fillStyle='rgba(10,16,14,.72)';ctx.fillRect(0,0,W,H);
+function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000,md=MEDALS.find(q=>st.t<=q.m*60),pf=PROFIT.find(q=>st.money>=q.e),w=640,h=420,x=W/2-w/2,y=H/2-h/2,L=W/2-150,R=W/2+150;ctx.fillStyle='rgba(10,16,14,.6)';ctx.fillRect(0,0,W,H);
   if((md||pf)&&a<9){const C=['#ffd23e','#ff7a6b','#7fd0e2','#9be28a','#f0a0c0','#ffffff'];for(let k=0;k<90;k++){const sd=(k*2654435761)>>>0,px=(sd%1280),sp=90+(sd>>>8)%140,py=((a*sp+(sd>>>16)%800)%900)-50,r=a*3+k;ctx.save();ctx.translate(px+Math.sin(a*2+k)*18,py);ctx.rotate(r);ctx.globalAlpha=a>7?(9-a)/2:1;ctx.fillStyle=C[k%6];ctx.fillRect(-4,-2.2,8,4.4);ctx.restore()}ctx.globalAlpha=1}
-  rr(ctx,x,y,w,h,18);ctx.fillStyle='#22302a';ctx.fill();ctx.strokeStyle=md?md.col:pf?pf.col:'#a4c964';ctx.lineWidth=2.5;ctx.stroke();
+  card(x,y,w,h,22,0.96);rr(ctx,x,y,w,h,22);ctx.strokeStyle=md?md.col:pf?pf.col:'#a4c964';ctx.lineWidth=2;ctx.stroke();
   txt('Die Wiese ist besenrein.',W/2,y+50,28,'#f3efe2','center',true);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(W/2-0.5,y+78,1,170);
   medalIcon(L,y+128,md);txt('ZEIT',L,y+186,10.5,'#8f9aa0','center',true);txt(tm(st.t),L,y+222,36,'#f3efe2','center',true);txt(md?md.n:'ohne Medaille',L,y+244,15,md?md.col:'#8f9aa0','center',true);txt(ui.newBest?'Neue Bestzeit':'Bestzeit '+tm(ui.best||st.t),L,y+262,11.5,ui.newBest?'#ffd23e':'#8f9aa0','center',true);
   coinIcon(R,y+118,pf);txt('GEWINN',R,y+186,10.5,'#8f9aa0','center',true);txt(euro(st.money),R,y+222,32,'#f3efe2','center',true);txt(pf?pf.n:'unter '+euro(PROFIT[PROFIT.length-1].e),R,y+244,15,pf?pf.col:'#8f9aa0','center',true);txt(ui.newBestM?'Neuer Bestwert':'Bestwert '+euro(ui.bestM||st.money),R,y+262,11.5,ui.newBestM?'#ffd23e':'#8f9aa0','center',true);
   if(md&&pf&&md.n==='Gold'&&pf.n==='Gold')txt('Gold in beiden Wertungen. Besser geht es nicht.',W/2,y+290,13,'#ffd23e','center',true);else txt('Tempo kostet Gewinn, Gewinn kostet Tempo. Gold in beiden ist die Königsdisziplin.',W/2,y+290,11.5,'#8f9aa0','center');
   txt('eingenommen '+euro(st.earned)+'  ·  Paletten '+st.sold[7]+' · Ballen '+(st.sold[4]+st.sold[5])+' · volle Kästen '+st.sold[6]+' · Planenballen '+st.sold[10]+' · Schrottbündel '+st.sold[11],W/2,y+314,11.5,'#9be28a','center');
   if(st.rest&&st.rest.n)txt('Reste in der Anlage: '+st.rest.n+' Stück, '+euro(st.rest.v)+' gutgeschrieben',W/2,y+332,11,'#aeb7bc','center');
-  rr(ctx,W/2-100,y+352,200,48,10);ctx.fillStyle='#58b765';ctx.fill();txt('Nochmal',W/2,y+383,17,'#fff','center',true);button(W/2-100,y+352,200,48,()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)})}
+  bigBtn(W/2-100,y+352,200,48,'Nochmal','go',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)},17)}
 // Startbildschirm (E-020): Titel, Sonnenaufgang, Zelte. Haelt das Spiel an, bis ein Knopf getippt wird (ui.start).
-function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H/2-h/2,has=st.t>1,now=performance.now();ctx.fillStyle='rgba(8,14,12,.78)';ctx.fillRect(0,0,W,H);
-  ctx.save();rr(ctx,x,y,w,h,20);ctx.clip();ctx.fillStyle=lg(ctx,0,y,0,y+h,['#1d2b4a','#3f4f7a','#e89a5a','#f4c56a']);ctx.fillRect(x,y,w,h);
+function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H/2-h/2,has=st.t>1,now=performance.now();ctx.fillStyle='rgba(8,14,12,.66)';ctx.fillRect(0,0,W,H);rr(ctx,x+1,y+6,w,h,22);ctx.fillStyle='rgba(6,12,8,.35)';ctx.fill();
+  ctx.save();rr(ctx,x,y,w,h,22);ctx.clip();ctx.fillStyle=lg(ctx,0,y,0,y+h,['#1d2b4a','#3f4f7a','#e89a5a','#f4c56a']);ctx.fillRect(x,y,w,h);
   const sy=y+250;{const g=ctx.createRadialGradient(W/2,sy,10,W/2,sy,230);g.addColorStop(0,'rgba(255,236,170,.95)');g.addColorStop(0.18,'rgba(255,214,120,.75)');g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(W/2,sy,46+Math.sin(now/900)*1.5,0,6.3);ctx.fill()}
   ctx.fillStyle=lg(ctx,0,sy,0,y+h,['#5d8f3e','#3f6f30']);ctx.fillRect(x,sy,w,y+h-sy);ctx.fillStyle='rgba(20,40,12,.25)';ctx.fillRect(x,sy,w,3);
   [[x+92,sy+34,'#e0703a',1.5,false],[x+196,sy+22,'#3f9a8a',1.15,true],[x+w-104,sy+36,'#e7b923',1.55,true],[x+w-212,sy+20,'#b0509a',1.1,false]].forEach(q=>drawTent(ctx,{x:q[0],y:q[1],col:q[2],s:q[3],flip:q[4]}));
   for(let k=0;k<26;k++){const sd=(k*2654435761)>>>0;mini(k%3,x+30+(sd%(w-60)),sy+52+((sd>>>12)%34),1.1,k%12,k%4)}ctx.restore();
-  rr(ctx,x,y,w,h,20);ctx.strokeStyle='rgba(255,236,170,.55)';ctx.lineWidth=2;ctx.stroke();
+  rr(ctx,x,y,w,h,22);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.2;ctx.stroke();
   txt('MONTAGMORGEN, 6 UHR',W/2,y+58,13,'#ffe9b0','center',true);ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;txt('FESTIVALHANGOVER',W/2,y+122,58,'#fff6e0','center',true);ctx.restore();
   txt('Das Festival ist vorbei. Die Wiese räumt sich nicht von selbst.',W/2,y+156,15,'#fff0d0','center');
-  const bb=(bx,bw,label,col,cb)=>{rr(ctx,bx,y+h-112,bw,52,11);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.stroke();txt(label,bx+bw/2,y+h-79,17,'#fff','center',true);button(bx,y+h-112,bw,52,cb)};
-  if(has){bb(W/2-250,300,'Weiterspielen · '+tm(st.t),'#3f8f4f',()=>{ui.start=false;ui.resetArm=0});bb(W/2+70,180,ui.resetArm>0?'Wirklich neu?':'Neue Partie',ui.resetArm>0?'#a8553a':'#4a5560',()=>{if(ui.resetArm>0){try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true);ui.start=false}else ui.resetArm=3})}
-  else bb(W/2-130,260,"Los geht's",'#3f8f4f',()=>{ui.start=false});
+  const bb=(bx,bw,label,art,cb)=>bigBtn(bx,y+h-112,bw,52,label,art,cb,17);
+  if(has){bb(W/2-250,300,'Weiterspielen · '+tm(st.t),'go',()=>{ui.start=false;ui.resetArm=0});bb(W/2+70,180,ui.resetArm>0?'Wirklich neu?':'Neue Partie',ui.resetArm>0?'warn':'dark',()=>{if(ui.resetArm>0){try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true);ui.start=false}else ui.resetArm=3})}
+  else bb(W/2-130,260,"Los geht's",'go',()=>{ui.start=false});
   if(ui.resetArm>0)ui.resetArm-=1/60;
   txt('Tippen oder ziehen sammelt  ·  Tasten 1 bis 0 wählen Bauteile  ·  Enter startet',W/2,y+h-36,11.5,'#e9f2e0','center');txt('Version '+VERSION,W/2,y+h-18,10,'#cfe0c0','center')}
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S*DPR,0,0,S*DPR,offX*DPR,offY*DPR);btns=[];
