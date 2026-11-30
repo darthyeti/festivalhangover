@@ -78,6 +78,7 @@ bewusst und nach Freigabe aendern.
   damit `__G` und Tests frei bauen koennen. Spielstaende ohne `ph` laden mit allem frei.
 - Zielanzeige nur bis zum letzten Ziel (Version 53, Till am 30.11.2026): Im letzten Ziel ist alles freigeschaltet, `drawGoal()` zeichnet dann nichts mehr.
   Die Frist der naechsten Medaille steht stattdessen links in der Kopfleiste neben dem Sauberkeitswert, eine Meldung sagt beim Wechsel, was noch zu tun ist.
+  Der Sauberkeitswert der Kopfleiste zaehlt seit Version 54 Pfand und Zelte gemeinsam (Wert des letzten Ziels, ein Zelt wiegt `TENT_W` Stueck), von Anfang an.
 - Verbesserungen wirken ueber `stR()` (Umkreis der Stationen) und `bspd()` (Bandtempo) aus
   `zustand.js`. Die Annahme zaehlt fest `AUTO_RATE`, ihre fruehere Verbesserung wird beim
   Laden alter Staende erstattet. Sie soll der Engpass bleiben, der zu Maschinen fuehrt.
