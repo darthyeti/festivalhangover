@@ -105,6 +105,8 @@ bewusst und nach Freigabe aendern.
   Sortierer oder Verteiler nur geradeaus weiter, Verteiler und Sortierer in eine Kreuzung ebenfalls nur geradeaus. Sitzt ein Stueck laenger als zwei Sekunden fest, ist jeder Nachbar recht.
 - Sortierer oder Verteiler direkt an Annahme oder Maschine (Version 49): Durchlaufende Ware geht geradeaus hinein (`sink` in `pushOut`, auch in `straightOut` und `outCount`).
   Vorher gab ein Sortierer nur an Baender, Kleinteile und Kreuzungen weiter. Tills Reihe aus drei Sortierern direkt vor der Annahme stand deshalb komplett.
+- Sortierer, Verteiler oder Kreuzung direkt an einer Station (Version 57, von Till gefunden): Sammelstation und Abbautrupp geben ohne Band dazwischen hinein (`small` in `pushOut` und `outCount`).
+  Vorher gab eine Station nur auf Baender ab und meldete 'Kein Ausgang'. Maschinen bewusst nicht: Ein anliegender Sortierer ist dort meist der Zulauf, die fertige Ware liefe in ihn zurueck.
 - Ueberlauf am Sortierer (seit Version 31): Ist der Auswurf voll, laeuft die eigene Sorte nur weiter, wenn `drains(b)` in `logik.js` auf dem Weiterweg
   einen Abnehmer findet (Annahme oder Maschine mit passendem Rezept). Sonst wartet sie. Das Ergebnis liegt in `drainC` und gilt, bis `beltOrder()` neu laeuft.
   Grund: Tills Zeltkette stand dauerhaft, weil uebergelaufene Planen in einem Sortierer ohne Weiterweg steckten.
