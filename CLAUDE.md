@@ -76,6 +76,8 @@ bewusst und nach Freigabe aendern.
   Ziel, `goals()` in `logik.js` schaltet weiter. `isOpen(k)` in `zustand.js` sagt, ob ein Bauteil
   frei ist. Gesperrt wird nur in der Bedienung (Leiste, Tasten, Planer), nicht in `build()`,
   damit `__G` und Tests frei bauen koennen. Spielstaende ohne `ph` laden mit allem frei.
+- Zielanzeige nur bis zum letzten Ziel (Version 53, Till am 30.11.2026): Im letzten Ziel ist alles freigeschaltet, `drawGoal()` zeichnet dann nichts mehr.
+  Die Frist der naechsten Medaille steht stattdessen links in der Kopfleiste neben dem Sauberkeitswert, eine Meldung sagt beim Wechsel, was noch zu tun ist.
 - Verbesserungen wirken ueber `stR()` (Umkreis der Stationen) und `bspd()` (Bandtempo) aus
   `zustand.js`. Die Annahme zaehlt fest `AUTO_RATE`, ihre fruehere Verbesserung wird beim
   Laden alter Staende erstattet. Sie soll der Engpass bleiben, der zu Maschinen fuehrt.
