@@ -69,6 +69,7 @@ let last=0,saveT=0;function frame(t){const dt=Math.min(0.05,(t-last)/1000||0);la
   if(!ui.menu&&!ui.start)update(dt);
   if(st.done&&!ui.endT){ui.endT=performance.now();try{const b=+localStorage.getItem(BEST_KEY)||0;ui.newBest=!b||st.t<b;ui.best=ui.newBest?st.t:b;if(ui.newBest)localStorage.setItem(BEST_KEY,String(st.t));const m=+localStorage.getItem(BEST_KEY+'-geld')||0;ui.newBestM=st.money>m;ui.bestM=Math.max(m,st.money);if(ui.newBestM)localStorage.setItem(BEST_KEY+'-geld',String(st.money))}catch(e){ui.best=st.t;ui.bestM=st.money}} // Bestzeit, einmal je Partie
   draw();{let n=0;const hw=VIEW.w/2/cam.z+64,hh=VIEW.h/2/cam.z+64;for(const b of blds)if(b.t>=0&&Math.abs((b.x+1)*T-cam.x)<hw&&Math.abs((b.y+1)*T-cam.y)<hh)n++;amb(dt,n,ui.menu||st.done)}saveT+=dt;if(saveT>15){saveT=0;save()}requestAnimationFrame(frame)}
+try{ui.hard=localStorage.getItem('festivalhangover-stufe')==='schwer'}catch(e){}
 start(false);ui.start=!navigator.webdriver; // Startbildschirm, im Testlauf uebersprungen
 requestAnimationFrame(frame);
 window.__G={PROFIT,ton:{FX,MUSIC,SEL,amb,musicNow,setup,sfx,wake},widen,draw,nSort,nextSort,get foot(){return foot},get st(){return st},get ui(){return ui},crossOver,beltSwap,save,get blds(){return blds},get belts(){return belts},get grid(){return grid},get cells(){return cells},get AUTO(){return AUTO},get blocked(){return blocked},cam,MW,MH,T,isOpen,los,findPath,

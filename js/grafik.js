@@ -2,7 +2,7 @@
 // Vorgerenderte Ebenen, Sprites, Zeichenfunktionen, Oberflaeche.
 import {PROFIT,HOTKEY,LAST_TENTS,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,BT,DX,DY,FONT,H,LS,MH,MW,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,TY,UPS,VERSION,VIEW,W,WH,WIDE_COST,WW,euro,rng} from './konstanten.js';
 import {bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
-import {belts,blds,blocked,camps,cells,foot,grid,items,near,pathDist,pathX,pathY} from './welt.js';
+import {belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
 import {buyUp,canBuild,canMove,confirmPlan,demolish,freeTile,price,save,toggleCross,topo,undo} from './bauen.js';
 import {jam} from './logik.js';
 import {setVol,volName} from './ton.js';
@@ -120,6 +120,19 @@ function drawGrill(g,o){g.save();g.translate(o.x,o.y);g.fillStyle='rgba(20,40,12
   g.fillStyle='#1c1f21';g.beginPath();g.ellipse(0,-4,8,4,0,0,6.3);g.fill();g.fillStyle='#4a4f52';g.beginPath();g.ellipse(0,-5,6.5,2.8,0,0,6.3);g.fill();g.restore()}
 function drawFire(g,o,r){g.save();g.translate(o.x,o.y);g.fillStyle='rgba(40,34,28,.55)';g.beginPath();g.ellipse(0,0,11,6,0,0,6.3);g.fill();g.fillStyle='#1d1a17';g.beginPath();g.ellipse(0,0,7,3.6,0,0,6.3);g.fill();
   for(let k=0;k<9;k++){const a=k/9*6.28;g.fillStyle=shade('#8d8a84',(r()-0.5)*0.4);g.beginPath();g.ellipse(Math.cos(a)*9,Math.sin(a)*5,2.4,1.8,0,0,6.3);g.fill()}g.restore()}
+// Hindernisse der Stufe Schwer (E-023): See und Baumgruppen in der Bodenebene. Eigene Zufallsfolge, damit die des Bodens gleich bleibt. Wird bei jedem Teilaufbau ganz gezeichnet, der Ausschnitt schneidet zu.
+function drawObs(g){const L=obsList();if(!L.length)return;const r=rng(4711);for(const o of L){
+    if(o.t==='see'){const el=(m,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(o.x,o.y,o.rx+m,o.ry+m,0,0,6.3);g.fill()};el(16,'rgba(70,96,44,.45)');el(8,'#b9aa78');el(2,'#8f9a72');
+      g.fillStyle=lg(g,0,o.y-o.ry,0,o.y+o.ry,['#5fa8cf','#3f86b8','#2c6a9c']);g.beginPath();g.ellipse(o.x,o.y,o.rx-3,o.ry-3,0,0,6.3);g.fill();g.save();g.clip();
+      g.fillStyle='rgba(20,50,90,.28)';g.beginPath();g.ellipse(o.x+30,o.y+26,o.rx*0.62,o.ry*0.55,0,0,6.3);g.fill();g.strokeStyle='rgba(255,255,255,.34)';g.lineWidth=1.6;g.lineCap='round';
+      for(let k=0;k<46;k++){const x=o.x+(r()*2-1)*o.rx*0.85,y=o.y+(r()*2-1)*o.ry*0.8,w=8+r()*18;g.beginPath();g.moveTo(x-w/2,y);g.quadraticCurveTo(x,y-2.5,x+w/2,y);g.stroke()}
+      for(let k=0;k<7;k++){const a=r()*6.28,d=0.35+r()*0.4,x=o.x+Math.cos(a)*o.rx*d,y=o.y+Math.sin(a)*o.ry*d,q=5+r()*4;g.fillStyle='#4f9a4a';g.beginPath();g.arc(x,y,q,0.5,6.1);g.lineTo(x,y);g.fill();g.fillStyle='#f3b8cf';g.beginPath();g.arc(x+1,y-1,q*0.3,0,6.3);g.fill()}g.restore();
+      for(let k=0;k<90;k++){const a=r()*6.28,x=o.x+Math.cos(a)*(o.rx+2),y=o.y+Math.sin(a)*(o.ry+2),h=7+r()*9;g.strokeStyle=r()<0.5?'#4f7d32':'#6b8f3a';g.lineWidth=1.3;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-0.5)*4,y-h);g.stroke();if(r()<0.3){g.fillStyle='#6a4a2a';g.fillRect(x-1,y-h-4,2,5)}}}
+    else{g.fillStyle='rgba(36,62,26,.5)';g.beginPath();g.ellipse(o.x,o.y+6,o.rx+10,o.ry+8,0,0,6.3);g.fill();const P=[];for(let k=0;k<400&&P.length<o.rx*o.ry/420;k++){const x=(r()*2-1),y=(r()*2-1);if(x*x+y*y>0.86)continue;const px=o.x+x*o.rx,py=o.y+y*o.ry;if(P.some(q=>Math.hypot(q[0]-px,q[1]-py)<24))continue;P.push([px,py,17+r()*9,r()])}
+      P.sort((a,b)=>a[1]-b[1]);for(const q of P){g.fillStyle='rgba(16,36,10,.32)';g.beginPath();g.ellipse(q[0]+7,q[1]+9,q[2]*1.05,q[2]*0.6,0,0,6.3);g.fill()}
+      for(const q of P){const x=q[0],y=q[1],R=q[2],c=['#3f7d34','#4a8a3a','#356e30','#55963f'][(q[3]*4)|0];g.fillStyle='#5a3f24';g.fillRect(x-2.5,y+R*0.25,5,R*0.55);
+        [[0,-R*0.45,R],[-R*0.55,-R*0.05,R*0.72],[R*0.55,-R*0.1,R*0.7]].forEach((b,i)=>{g.fillStyle=lg(g,x+b[0]-b[2],y+b[1]-b[2],x+b[0]+b[2],y+b[1]+b[2],[shade(c,0.22),c,shade(c,-0.38)]);g.beginPath();g.arc(x+b[0],y+b[1],b[2],0,6.3);g.fill()});
+        g.fillStyle='rgba(255,255,255,.1)';g.beginPath();g.arc(x-R*0.3,y-R*0.75,R*0.38,0,6.3);g.fill()}}}}
 // R begrenzt den Neuaufbau auf ein Rechteck (nach dem Abbau eines Zelts). Die Zufallsfolge bleibt dieselbe, der Rest der Ebene bleibt unberuehrt.
 let grassNear=null;
 function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1;g.save();if(R){g.beginPath();g.rect(R.x,R.y,R.w,R.h);g.clip()}const r=rng(99),Q=R,inR=(x,y,m)=>!Q||(x>Q.x-m&&x<Q.x+Q.w+m&&y>Q.y-m&&y<Q.y+Q.h+m); // ausserhalb des Rechtecks wird nur gewuerfelt, nicht gezeichnet (Abbautrupps raeumen laufend Zelte)
@@ -141,6 +154,7 @@ function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const g=groundL.getC
   const yx=9.5*T,y0=21.5*T,y1=31.5*T;const gy=g.createLinearGradient(yx-60,0,yx,0);gy.addColorStop(0,'rgba(150,146,134,.95)');gy.addColorStop(1,'rgba(150,146,134,0)');
   g.fillStyle='rgba(150,146,134,.95)';g.fillRect(0,y0,yx-60,y1-y0);g.fillStyle=gy;g.fillRect(yx-60,y0,60,y1-y0);
   for(let k=0;k<2600;k++){const x=r()*(yx-10),y=y0+r()*(y1-y0);const sh=(r()-0.5)*0.5;if(!inR(x,y,3))continue;g.fillStyle=shade('#9a968b',sh);g.globalAlpha=x>yx-70?0.4:1;g.fillRect(x,y,1.7,1.3)}g.globalAlpha=1;
+  drawObs(g);
   const objs=[];camps.forEach(c=>{const leer=c.objs.every(o=>(o.t!=='tent'&&o.t!=='pav')||o.gone);c.objs.forEach(o=>{o.ce=leer;objs.push(o)})});objs.sort((a,b)=>a.y-b.y);
   for(const o of objs){if(o.gone)continue;if(o.ce){if(o.t==='fire')for(let k=0;k<9;k++)r();continue} // Lager ohne Zelt: Stuehle, Grill und Feuerstelle sind mit abgeraeumt
    if(!inR(o.x,o.y,80)){if(o.t!=='tent'&&o.t!=='pav'&&o.t!=='chair'&&o.t!=='grill')for(let k=0;k<9;k++)r();continue}if(o.t==='tent')drawTent(g,o);else if(o.t==='pav')drawPav(g,o);else if(o.t==='chair')drawChair(g,o);else if(o.t==='grill')drawGrill(g,o);else drawFire(g,o,r)}
@@ -148,7 +162,7 @@ function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const g=groundL.getC
   if(R){for(let ty=Math.max(0,(R.y/T)|0);ty<=Math.min(MH-1,((R.y+R.h)/T)|0);ty++)for(let tx=Math.max(0,(R.x/T)|0);tx<=Math.min(MW-1,((R.x+R.w)/T)|0);tx++)flP[ty*MW+tx]=0}else flP.fill(0)} // Blumen muessen dort neu gemalt werden
 function buildMini(){if(!mmL)mmL=mk(MW*2,MH*2);const g=mmL.getContext('2d');
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x,o=grid[i],n=cells[i].length;
-    g.fillStyle=o?(o.k==='belt'?'#1c2124':o.k==='auto'?'#57d06a':'#f0c21c'):blocked[i]?'#b9b4a4':n?(n>3?'#6e5f52':n>1?'#77705a':'#738552'):'#7fb04c';g.fillRect(x*2,y*2,2,2)}}
+    g.fillStyle=o?(o.k==='belt'?'#1c2124':o.k==='auto'?'#57d06a':'#f0c21c'):solid[i]?(solid[i]===1?'#4a8fc4':'#2f6a30'):blocked[i]?'#b9b4a4':n?(n>3?'#6e5f52':n>1?'#77705a':'#738552'):'#7fb04c';g.fillRect(x*2,y*2,2,2)}}
 
 function resize(){DPR=Math.min(window.devicePixelRatio||1,2.5);const iw=window.innerWidth,ih=window.innerHeight;S=Math.min(iw/W,ih/H);offX=(iw-W*S)/2;offY=(ih-H*S)/2;
   cv.width=Math.round(iw*DPR);cv.height=Math.round(ih*DPR);cv.style.width=iw+'px';cv.style.height=ih+'px'}
