@@ -90,7 +90,7 @@ function drawLight(){const k=Math.max(0,1-st.t/1320),q=k*k*(3-2*k);if(q<0.01)ret
 
 function drawTent(g,o){g.save();g.translate(o.x,o.y);g.scale(o.s*(o.flip?-1:1),o.s);
   g.fillStyle='rgba(20,40,12,.28)';g.beginPath();g.ellipse(7,7,33,15,0,0,6.3);g.fill();
-  g.strokeStyle='rgba(240,240,225,.55)';g.lineWidth=0.7;[[-27,2,-40,12],[27,2,40,12],[-16,-22,-34,-30],[16,-22,34,-30]].forEach(p=>{g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[2],p[3]);g.stroke();g.fillStyle='#d8d8d0';g.fillRect(p[2]-1,p[3]-1,2,2)});
+  if(!o.nl){g.strokeStyle='rgba(240,240,225,.55)';g.lineWidth=0.7;[[-27,2,-40,12],[27,2,40,12],[-16,-22,-34,-30],[16,-22,34,-30]].forEach(p=>{g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[2],p[3]);g.stroke();g.fillStyle='#d8d8d0';g.fillRect(p[2]-1,p[3]-1,2,2)})}
   g.beginPath();g.moveTo(-29,3);g.bezierCurveTo(-27,-22,-12,-37,0,-37);g.bezierCurveTo(12,-37,27,-22,29,3);g.bezierCurveTo(18,13,-18,13,-29,3);g.closePath();
   g.fillStyle=lg(g,-24,-34,24,10,[shade(o.col,0.38),o.col,shade(o.col,-0.38)]);g.fill();g.strokeStyle=shade(o.col,-0.55);g.lineWidth=1;g.stroke();
   g.save();g.clip();g.strokeStyle=shade(o.col,-0.3);g.lineWidth=1.1;g.beginPath();g.moveTo(0,-37);g.quadraticCurveTo(-13,-12,-15,11);g.moveTo(0,-37);g.quadraticCurveTo(13,-12,15,11);g.stroke();
@@ -459,13 +459,29 @@ function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000,m
   txt('eingenommen '+euro(st.earned)+'  ·  Paletten '+st.sold[7]+' · Ballen '+(st.sold[4]+st.sold[5])+' · volle Kästen '+st.sold[6]+' · Planenballen '+st.sold[10]+' · Schrottbündel '+st.sold[11],W/2,y+314,11.5,'#9be28a','center');
   if(st.rest&&st.rest.n)txt('Reste in der Anlage: '+st.rest.n+' Stück, '+euro(st.rest.v)+' gutgeschrieben',W/2,y+332,11,'#aeb7bc','center');
   bigBtn(W/2-100,y+352,200,48,'Nochmal','go',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)},17)}
+// Kulisse des Startbildschirms: der Morgen danach. Zelte von der Seite (schief, eins eingefallen), Schnuere zum Boden, Matsch, viel Muell.
+// Die Zelte zeichnet drawTent mit nl (ohne die Schnuere der Draufsicht), sonst stehen sie in den Himmel ab.
+let stJunk=null;
+function startScene(x,sy,w,yb){const h1=k=>((k*2654435761)>>>0)/4294967296,TE=[[x+92,sy+34,'#e0703a',1.5,false,-0.05,1],[x+214,sy+22,'#3f9a8a',1.15,true,0.11,1],[x+w-104,sy+38,'#e7b923',1.55,true,0.03,0.46],[x+w-222,sy+20,'#b0509a',1.1,false,-0.13,1]];
+  [[x+150,sy+62,120,20],[x+400,sy+40,150,16],[x+590,sy+84,130,22],[x+w-150,sy+70,110,18],[x+300,sy+120,90,16],[x+w-60,sy+150,80,20],[x+50,sy+160,90,18]].forEach(q=>{ctx.fillStyle='rgba(84,64,36,.3)';ctx.beginPath();ctx.ellipse(q[0],q[1],q[2],q[3],0,0,6.3);ctx.fill();ctx.fillStyle='rgba(60,44,24,.2)';ctx.beginPath();ctx.ellipse(q[0]+q[2]*0.2,q[1]+2,q[2]*0.55,q[3]*0.5,0,0,6.3);ctx.fill()});
+  ctx.strokeStyle='rgba(60,44,24,.22)';ctx.lineWidth=4;ctx.lineCap='round';[0,15].forEach(d=>{ctx.beginPath();ctx.moveTo(x+250,sy+34+d*0.5);ctx.bezierCurveTo(x+340,sy+66+d,x+440,sy+52+d,x+560,sy+104+d);ctx.stroke()});ctx.lineCap='butt';
+  {const a=[x+92,sy-18],b=[x+214,sy-16],C=['#e0503a','#f0c21c','#3f8fd0','#58b05a','#f3efe2'];ctx.strokeStyle='rgba(240,240,225,.7)';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo((a[0]+b[0])/2,sy+26,b[0],b[1]);ctx.stroke();
+    for(let k=1;k<9;k++){const t=k/9,px=(1-t)*(1-t)*a[0]+2*t*(1-t)*(a[0]+b[0])/2+t*t*b[0],py=(1-t)*(1-t)*a[1]+2*t*(1-t)*(sy+26)+t*t*b[1];if(k===4||k===7)continue;ctx.fillStyle=C[k%5];ctx.beginPath();ctx.moveTo(px-3.5,py);ctx.lineTo(px+3.5,py);ctx.lineTo(px+(k%2?1:-1),py+8);ctx.closePath();ctx.fill()}}
+  TE.forEach((q,n)=>{const s=q[3],by=q[1]+9*s,sq=q[6];ctx.strokeStyle='rgba(240,240,225,.65)';ctx.lineWidth=0.9;ctx.fillStyle='#d8d8d0';
+    [-1,1].forEach(d=>{const ax=q[0]+d*19*s,ay=by-(24*s)*sq,px=q[0]+d*46*s,py=by+2;ctx.beginPath();if(sq<1||(n===1&&d<0)||(n===3&&d>0)){ctx.moveTo(q[0]+d*27*s,by-4);ctx.bezierCurveTo(q[0]+d*34*s,by+7,q[0]+d*40*s,by-3,px+d*8,by+6);ctx.stroke()}else{ctx.moveTo(ax,ay);ctx.lineTo(px,py);ctx.stroke();ctx.fillRect(px-1,py-4,2,6)}});
+    ctx.save();ctx.translate(q[0],by);ctx.rotate(q[5]);ctx.scale(1,sq);drawTent(ctx,{x:0,y:-9*s,col:q[2],s:s,flip:q[4],nl:true});ctx.restore()});
+  {const sack=(sx,sy2,c,s)=>{ctx.fillStyle='rgba(20,40,12,.28)';ctx.beginPath();ctx.ellipse(sx+3*s,sy2+9*s,13*s,4.5*s,0,0,6.3);ctx.fill();ctx.fillStyle=lg(ctx,sx-10*s,0,sx+10*s,0,[shade(c,0.3),c,shade(c,-0.35)]);ctx.beginPath();ctx.moveTo(sx-10*s,sy2+9*s);ctx.bezierCurveTo(sx-15*s,sy2-4*s,sx-5*s,sy2-10*s,sx-2*s,sy2-10*s);ctx.lineTo(sx-4*s,sy2-15*s);ctx.lineTo(sx+4*s,sy2-15*s);ctx.lineTo(sx+2*s,sy2-10*s);ctx.bezierCurveTo(sx+6*s,sy2-10*s,sx+15*s,sy2-3*s,sx+10*s,sy2+9*s);ctx.closePath();ctx.fill();ctx.strokeStyle=shade(c,-0.55);ctx.lineWidth=0.8;ctx.stroke()};
+    sack(x+292,sy+34,'#2c66b0',1);sack(x+310,sy+38,'#e4c62a',0.85);sack(x+w-292,sy+40,'#39424a',1.05);sack(x+w-28,sy+92,'#2c66b0',1.15)}
+  if(!stJunk){stJunk=[];let sd=20261130;const rn=()=>{sd=(sd+0x6D2B79F5)|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+    for(let k=0;k<210;k++){const a=rn(),b=rn(),c=rn();let px,py;if(k<150){py=8+(k%3?b:b*b)*94;px=k%3===0?TE[k%4][0]-x+(a-0.5)*230:16+a*(w-32)}else{py=104+b*98;px=a<0.5?12+a*2*(w/2-246):w/2+234+(a-0.5)*2*(w/2-246)}
+      if(px<8||px>w-8||TE.some(q=>Math.abs(x+px-q[0])<30*q[3]&&sy+py<q[1]+12*q[3]&&sy+py>q[1]-40*q[3]))continue;stJunk.push([k%11===0?3:k%3,px,py,0.55+py/200*0.8,(c*12)|0,(c*97|0)%4])}stJunk.sort((p,q)=>p[2]-q[2])}
+  for(const q of stJunk)mini(q[0],x+q[1],sy+q[2],q[3],q[4],q[5])}
 // Startbildschirm (E-020): Titel, Sonnenaufgang, Zelte. Haelt das Spiel an, bis ein Knopf getippt wird (ui.start).
 function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H/2-h/2,has=st.t>1,now=performance.now();ctx.fillStyle='rgba(8,14,12,.66)';ctx.fillRect(0,0,W,H);rr(ctx,x+1,y+6,w,h,22);ctx.fillStyle='rgba(6,12,8,.35)';ctx.fill();
   ctx.save();rr(ctx,x,y,w,h,22);ctx.clip();ctx.fillStyle=lg(ctx,0,y,0,y+h,['#1d2b4a','#3f4f7a','#e89a5a','#f4c56a']);ctx.fillRect(x,y,w,h);
   const sy=y+250;{const g=ctx.createRadialGradient(W/2,sy,10,W/2,sy,230);g.addColorStop(0,'rgba(255,236,170,.95)');g.addColorStop(0.18,'rgba(255,214,120,.75)');g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(W/2,sy,46+Math.sin(now/900)*1.5,0,6.3);ctx.fill()}
   ctx.fillStyle=lg(ctx,0,sy,0,y+h,['#5d8f3e','#3f6f30']);ctx.fillRect(x,sy,w,y+h-sy);ctx.fillStyle='rgba(20,40,12,.25)';ctx.fillRect(x,sy,w,3);
-  [[x+92,sy+34,'#e0703a',1.5,false],[x+196,sy+22,'#3f9a8a',1.15,true],[x+w-104,sy+36,'#e7b923',1.55,true],[x+w-212,sy+20,'#b0509a',1.1,false]].forEach(q=>drawTent(ctx,{x:q[0],y:q[1],col:q[2],s:q[3],flip:q[4]}));
-  for(let k=0;k<26;k++){const sd=(k*2654435761)>>>0;mini(k%3,x+30+(sd%(w-60)),sy+52+((sd>>>12)%34),1.1,k%12,k%4)}ctx.restore();
+  startScene(x,sy,w,y+h);ctx.restore();
   rr(ctx,x,y,w,h,22);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.2;ctx.stroke();
   txt('MONTAGMORGEN, 6 UHR',W/2,y+58,13,'#ffe9b0','center',true);ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;txt('FESTIVALHANGOVER',W/2,y+122,58,'#fff6e0','center',true);ctx.restore();
   txt('Das Festival ist vorbei. Die Wiese räumt sich nicht von selbst.',W/2,y+156,15,'#fff0d0','center');
