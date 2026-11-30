@@ -78,6 +78,14 @@ const FLW=['#f6f3e3','#f2d34a','#f0a0c0','#ffffff'],flP=new Uint8Array(MW*MH);
 function paintFlowers(max){if(!groundL)return;let g=null,n=0;for(let i=0;i<MW*MH&&n<max;i++){if(flP[i]||fresh[i]<0.8||grid[i])continue;flP[i]=1;let h=(i*2654435761)>>>0;const k=h%4;if(k>2)continue;n++;
     if(!g){g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1}const tx=i%MW,ty=(i/MW)|0;
     for(let q=0;q<=k%2;q++){h=(h*1103515245+12345)>>>0;const x=tx*T+4+(h>>>8)%24,y=ty*T+5+(h>>>16)%22;g.fillStyle='rgba(40,90,30,.55)';g.fillRect(x-0.4,y,0.8,2.8);g.fillStyle=FLW[(h>>>24)%4];g.beginPath();g.arc(x,y,1.5,0,6.3);g.fill();g.fillStyle='rgba(150,110,20,.7)';g.fillRect(x-0.4,y-0.4,0.8,0.8)}}}
+// Abschluss (Version 55, Till am 30.11.2026: mehr Effekt): Ist die Wiese besenrein, verschwindet die Anlage in einer Welle (nur im Bild, die Daten bleiben),
+// dahinter blueht die Wiese auf, die Kamera faehrt heraus, dann erst kommt der Endbildschirm (END_T Sekunden spaeter).
+const END_T=2.7,endE=()=>st.done&&ui.endT?(performance.now()-ui.endT)/1000:-1,endAt=x=>0.45+x/MW*1.1,endP=new Uint8Array(MW*MH);let endN=0;
+function endBloom(){const E=endE();if(E<0){if(endN){endP.fill(0);endN=0}return}if(endN>=MW*MH||!groundL||!freshL)return;let g=null,ch=false;const d=freshD.data;
+  for(let i=0;i<MW*MH;i++){if(endP[i])continue;const tx=i%MW,ty=(i/MW)|0;let h=(i*2654435761)>>>0;if(E<endAt(tx)+0.25+(h%100)/300)continue;endP[i]=1;endN++;if(blocked[i]||pathDist(tx*T+16,ty*T+16)<22||(tx<10&&ty>20&&ty<32))continue;
+    ch=true;fresh[i]=1;d[i*4]=170;d[i*4+1]=235;d[i*4+2]=95;d[i*4+3]=70;if(!g){g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1}
+    for(let q=0;q<2+h%3;q++){h=(h*1103515245+12345)>>>0;const x=tx*T+3+(h>>>8)%26,y=ty*T+4+(h>>>16)%24,r=2.4+((h>>>4)%10)/7;g.fillStyle='rgba(40,90,30,.55)';g.fillRect(x-0.6,y,1.2,4.6);g.fillStyle=FLW[(h>>>24)%4];g.beginPath();g.arc(x,y,r,0,6.3);g.fill();g.fillStyle='rgba(150,110,20,.75)';g.fillRect(x-0.9,y-0.9,1.8,1.8)}}
+  if(ch)freshL.getContext('2d').putImageData(freshD,0,0)}
 // Zeltabbau (E-020): Das Zelt sackt in 0,7 Sekunden zusammen, die Plane bleibt kurz liegen, Staub steigt auf. Die Eintraege kommen aus setTentGone.
 function drawFalls(){const F=ui.falls;if(!F.length)return;const now=performance.now();for(let i=F.length-1;i>=0;i--){const e=F[i],k=(now-e.t)/700;if(k>=1.6||k<0){F.splice(i,1);continue}const o=e.o,by=o.y+10;
     if(k<1){const q=k*k;ctx.save();ctx.translate(o.x,by);ctx.rotate((o.flip?-1:1)*0.1*q);ctx.scale(1+0.22*q,1-0.86*q);ctx.translate(-o.x,-by);if(o.t==='pav')drawPav(ctx,o);else drawTent(ctx,o);ctx.restore()}
@@ -289,14 +297,17 @@ function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VI
   const vis=(x,y,m)=>x>x0-m&&x<x1+m&&y>y0-m&&y<y1+m,building=ui.tool!=='walk'||!!ui.move;
   if(building&&cam.z>=0.6){ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1/cam.z;ctx.beginPath();for(let x=Math.ceil(x0/T)*T;x<=x1;x+=T){ctx.moveTo(x,y0);ctx.lineTo(x,y1)}for(let y=Math.ceil(y0/T)*T;y<=y1;y+=T){ctx.moveTo(x0,y);ctx.lineTo(x1,y)}ctx.stroke();
     ctx.fillStyle='rgba(255,70,50,.16)';for(let ty=Math.max(0,(y0/T)|0);ty<=Math.min(MH-1,(y1/T)|0);ty++)for(let tx=Math.max(0,(x0/T)|0);tx<=Math.min(MW-1,(x1/T)|0);tx++){const i=ty*MW+tx;if(!grid[i]&&(blocked[i]||cells[i].length))ctx.fillRect(tx*T,ty*T,T,T)}}
-  {const L=[];for(const t of belts)if(vis(t.x*T,t.y*T,40))L.push(t);drawBelts(L)}
-  for(const t of belts)if(vis(t.x*T,t.y*T,40)){if(t.item>=0)beltItem(t,t);if(t.b&&t.b.item>=0)beltItem(t,t.b)}
-  const ents=[];for(const b of blds){if(!vis(b.x*T,b.y*T,360))continue;ents.push([(b.y+b.h)*T-6,0,b]);if(isSt(b))for(const h of b.helpers)ents.push([h.y,1,h])}
+  const E=endE(),gone=x=>E>=0&&E>endAt(x); // Abschluss: die Anlage verschwindet in einer schnellen Welle von links nach rechts
+  {const L=[];for(const t of belts)if(vis(t.x*T,t.y*T,40)&&!gone(t.x))L.push(t);drawBelts(L)}
+  for(const t of belts)if(vis(t.x*T,t.y*T,40)&&!gone(t.x)){if(t.item>=0)beltItem(t,t);if(t.b&&t.b.item>=0)beltItem(t,t.b)}
+  const ents=[];for(const b of blds){if(!vis(b.x*T,b.y*T,360)||gone(b.x))continue;ents.push([(b.y+b.h)*T-6,0,b]);if(isSt(b))for(const h of b.helpers)ents.push([h.y,1,h])}
   ents.push([st.player.y,2,null]);ents.sort((a,b)=>a[0]-b[0]);
   for(const e of ents){if(e[1]===1)drawHelper(e[2]);else if(e[1]===2)drawPlayer();else{const b=e[2];if(b.k==='cross')drawCross(b);else if(b.k==='split'||b.k==='sort')drawSmall(b);else if(isSt(b))drawStation(b);else if(b.k==='auto')drawAuto(b);else drawMachine(b)}}
   {const last=lastItems();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);ctx.strokeStyle='rgba(255,70,50,'+(0.85-0.45*k)+')';ctx.lineWidth=2.5/cam.z;for(const it of last)if(vis(it.x,it.y,40)){ctx.beginPath();ctx.arc(it.x,it.y,16+8*k,0,6.3);ctx.stroke()}}}
   {const last=lastTents();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);ctx.strokeStyle='rgba(255,70,50,'+(0.85-0.45*k)+')';ctx.lineWidth=2.5/cam.z;for(const f of last)if(vis(f.x,f.y,60)){ctx.beginPath();ctx.arc(f.x,f.y-10,34+8*k,0,6.3);ctx.stroke()}}}
-  for(const b of blds)if(vis(b.x*T,b.y*T,80)&&jam(b))warnBadge((b.x+b.w)*T-5,b.y*T+3);
+  if(E>=0&&E<3){ctx.fillStyle='#f3f0dc';const pf=(x,y,r,q)=>{const k=(E-endAt(q))/0.5;if(k<=0||k>=1)return;ctx.globalAlpha=0.75*(1-k);ctx.beginPath();ctx.arc(x,y-k*10,r*(0.5+k),0,6.3);ctx.fill()};
+    for(const t of belts)if((t.x+t.y)%2===0&&vis(t.x*T,t.y*T,40))pf(t.x*T+16,t.y*T+16,13,t.x);for(const b of blds)if(vis(b.x*T,b.y*T,120))pf((b.x+b.w/2)*T,(b.y+b.h/2)*T,b.w*20,b.x);ctx.globalAlpha=1}
+  if(E<0)for(const b of blds)if(vis(b.x*T,b.y*T,80)&&jam(b))warnBadge((b.x+b.w)*T-5,b.y*T+3);
   for(const b of blds)if(b.k==='station'&&(building||ui.sel===b)){ctx.strokeStyle=ui.sel===b?'rgba(255,226,122,.9)':'rgba(255,255,255,.3)';ctx.lineWidth=1.5/cam.z;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc((b.x+1)*T,(b.y+1)*T,stR(),0,6.3);ctx.stroke();ctx.setLineDash([])}
   if(ui.sel){ctx.strokeStyle='#ffe27a';ctx.lineWidth=2/cam.z;rr(ctx,ui.sel.x*T-2,ui.sel.y*T-2,ui.sel.w*T+4,ui.sel.h*T+4,6);ctx.stroke()}
   for(const f of st.fly){const k=f.t/f.d,x=f.x0+(f.x1-f.x0)*k,y=f.y0+(f.y1-f.y0)*k-Math.sin(k*Math.PI)*14;ctx.save();ctx.translate(x,y);ctx.rotate(f.rot+k*4);const c=sp(f.ty,0,0);ctx.drawImage(c,-13,-13,26,26);ctx.restore()}
@@ -450,8 +461,8 @@ const tm=t=>{const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+(s<10?'0':
 // Zwei Wertungen (E-021): links die Zeit mit Medaille, rechts der Gewinn (Geld in der Kasse) mit Muenze. Beide haben Gold, Silber, Bronze.
 function coinIcon(x,y,pf){const c=pf?pf.col:'#6f7a80';ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.ellipse(0,14,27,27,0,0,6.3);ctx.fillStyle=shade(c,-0.5);ctx.fill();ctx.beginPath();ctx.arc(0,10,27,0,6.3);ctx.fillStyle=lg(ctx,-22,-14,22,34,[shade(c,0.45),c,shade(c,-0.4)]);ctx.fill();ctx.strokeStyle=shade(c,-0.55);ctx.lineWidth=2;ctx.stroke();
   ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(0,10,21,0,6.3);ctx.strokeStyle=shade(c,-0.3);ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);txt('€',0,21,30,pf?shade(c,-0.55):'#3c454b','center',true);ctx.restore()}
-function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000,md=MEDALS.find(q=>st.t<=q.m*60),pf=PROFIT.find(q=>st.money>=q.e),w=640,h=420,x=W/2-w/2,y=H/2-h/2,L=W/2-150,R=W/2+150;ctx.fillStyle='rgba(10,16,14,.6)';ctx.fillRect(0,0,W,H);
-  if((md||pf)&&a<9){const C=['#ffd23e','#ff7a6b','#7fd0e2','#9be28a','#f0a0c0','#ffffff'];for(let k=0;k<90;k++){const sd=(k*2654435761)>>>0,px=(sd%1280),sp=90+(sd>>>8)%140,py=((a*sp+(sd>>>16)%800)%900)-50,r=a*3+k;ctx.save();ctx.translate(px+Math.sin(a*2+k)*18,py);ctx.rotate(r);ctx.globalAlpha=a>7?(9-a)/2:1;ctx.fillStyle=C[k%6];ctx.fillRect(-4,-2.2,8,4.4);ctx.restore()}ctx.globalAlpha=1}
+function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000-END_T;if(a<0)return;const md=MEDALS.find(q=>st.t<=q.m*60),pf=PROFIT.find(q=>st.money>=q.e),w=640,h=420,x=W/2-w/2,y=H/2-h/2,L=W/2-150,R=W/2+150;ctx.globalAlpha=Math.min(1,a/0.5);ctx.fillStyle='rgba(10,16,14,.26)';ctx.fillRect(0,0,W,H);
+  if((md||pf)&&a<9){const C=['#ffd23e','#ff7a6b','#7fd0e2','#9be28a','#f0a0c0','#ffffff'];for(let k=0;k<90;k++){const sd=(k*2654435761)>>>0,px=(sd%1280),sp=90+(sd>>>8)%140,py=((a*sp+(sd>>>16)%800)%900)-50,r=a*3+k;ctx.save();ctx.translate(px+Math.sin(a*2+k)*18,py);ctx.rotate(r);ctx.globalAlpha=a>7?(9-a)/2:1;ctx.fillStyle=C[k%6];ctx.fillRect(-4,-2.2,8,4.4);ctx.restore()}ctx.globalAlpha=Math.min(1,a/0.5)}
   card(x,y,w,h,22,0.96);rr(ctx,x,y,w,h,22);ctx.strokeStyle=md?md.col:pf?pf.col:'#a4c964';ctx.lineWidth=2;ctx.stroke();
   txt('Die Wiese ist besenrein.',W/2,y+50,28,'#f3efe2','center',true);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(W/2-0.5,y+78,1,170);
   medalIcon(L,y+128,md);txt('ZEIT',L,y+186,10.5,'#8f9aa0','center',true);txt(tm(st.t),L,y+222,36,'#f3efe2','center',true);txt(md?md.n:'ohne Medaille',L,y+244,15,md?md.col:'#8f9aa0','center',true);txt(ui.newBest?'Neue Bestzeit':'Bestzeit '+tm(ui.best||st.t),L,y+262,11.5,ui.newBest?'#ffd23e':'#8f9aa0','center',true);
@@ -459,7 +470,7 @@ function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000,m
   if(md&&pf&&md.n==='Gold'&&pf.n==='Gold')txt('Gold in beiden Wertungen. Besser geht es nicht.',W/2,y+290,13,'#ffd23e','center',true);else txt('Tempo kostet Gewinn, Gewinn kostet Tempo. Gold in beiden ist die Königsdisziplin.',W/2,y+290,11.5,'#8f9aa0','center');
   txt('eingenommen '+euro(st.earned)+'  ·  Paletten '+st.sold[7]+' · Ballen '+(st.sold[4]+st.sold[5])+' · volle Kästen '+st.sold[6]+' · Planenballen '+st.sold[10]+' · Schrottbündel '+st.sold[11],W/2,y+314,11.5,'#9be28a','center');
   if(st.rest&&st.rest.n)txt('Reste in der Anlage: '+st.rest.n+' Stück, '+euro(st.rest.v)+' gutgeschrieben',W/2,y+332,11,'#aeb7bc','center');
-  bigBtn(W/2-100,y+352,200,48,'Nochmal','go',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)},17)}
+  bigBtn(W/2-100,y+352,200,48,'Nochmal','go',()=>{try{localStorage.removeItem(SAVE_KEY)}catch(e){}start(true)},17);ctx.globalAlpha=1}
 // Kulisse des Startbildschirms: der Morgen danach. Zelte von der Seite (schief, eins eingefallen), Schnuere zum Boden, Matsch, viel Muell.
 // Die Zelte zeichnet drawTent mit nl (ohne die Schnuere der Draufsicht), sonst stehen sie in den Himmel ab.
 let stJunk=null;
@@ -508,9 +519,10 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   if(ui.tool!=='belt'&&(ui.planA||ui.plan)){ui.planA=null;ui.plan=null}
   if(ui.groundDirty){const R=ui.groundDirty;ui.groundDirty=false;buildGround(R===true?null:R)}
   if(ui.topoDirty)topo();if(st.t-ui.mmT>0.6||st.t<ui.mmT){ui.mmT=st.t;buildMini();updFresh(false)}
-  if(cam.follow&&ui.tool==='walk'){cam.x+=(st.player.x-cam.x)*0.08;cam.y+=(st.player.y-cam.y)*0.08}clampCam();
+  if(endE()>=0){cam.follow=false;ui.sel=null;cam.z+=(0.5-cam.z)*0.04;cam.x+=(WW/2-cam.x)*0.04;cam.y+=(WH/2-cam.y)*0.04;endBloom()}else{if(endN)endBloom();if(cam.follow&&ui.tool==='walk'){cam.x+=(st.player.x-cam.x)*0.08;cam.y+=(st.player.y-cam.y)*0.08}}clampCam();
   const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;
   drawWorld();drawLight();
+  if(st.done){drawTop();drawToast();drawEnd();drawStart();drawMenu();return} // Abschluss: freier Blick auf die Wiese, nur die Kopfleiste bleibt
   drawGoal();
   if(ui.move||ui.tool!=='walk'){const tip=ui.move?'Neuen Platz antippen · Laufen oder Esc bricht ab':ui.tool==='belt'?(ui.plan?'Vorschlag prüfen · anderes Ziel ändert ihn':ui.planA?'Ziel antippen · Start nochmal: Einzelfeld':'Start antippen, dann Ziel · Ziehen legt direkt'):ui.tool==='demo'?'Tippen oder ziehen reißt ab · Zelt antippen baut es für '+euro(TENT_COST)+' ab':ui.tool==='sort'?'Tippen setzt, auch direkt auf ein Band · der neue Sortierer ist gleich ausgewählt: Sorte und Auswurf im Fenster rechts, noch ein Tipp auf ihn wechselt die Sorte':ui.tool==='ab'?'Tippen setzt · der Trupp baut Zelte auf der ganzen Wiese ab, nahe zuerst · ein Band führt Planen und Gestänge zu den Pressen':ui.tool==='split'?'Tippen setzt, auch direkt auf ein Band':ui.tool==='wide'?'Über vorhandene Bänder tippen oder ziehen: zweite Spur, doppelte Menge':'Tippen setzt · ein vorhandenes Gebäude antippen wählt es aus · Karte mit zwei Fingern, rechter Maustaste oder WASD verschieben';
     if(performance.now()-dockT>6000){ctx.font='11px '+FONT;const tw=ctx.measureText(tip).width+24,tx=Math.max(20,(W-tw)/2);rr(ctx,tx,DOCK.y-32,tw,22,11);ctx.fillStyle='rgba(16,22,20,.8)';ctx.fill();txt(tip,tx+12,DOCK.y-17,11,'#cfd8dc')}}// erst wenn die Infokarte weg ist

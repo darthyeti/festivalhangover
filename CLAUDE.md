@@ -173,6 +173,9 @@ bewusst und nach Freigabe aendern.
 - Rahmen und Leben (E-020, Version 35): `drawStart()` zeigt den Startbildschirm, solange `ui.start` gilt. Das Spiel steht dann wie im Menue.
   Im Testlauf (`navigator.webdriver`) wird er uebersprungen. `drawEnd()` zeichnet zwei Wertungen (E-021): Zeit mit Medaille (`MEDALS`) und Gewinn, also das Geld in der Kasse, mit Muenze (`PROFIT`),
   dazu Konfetti und die Bestwerte (`festivalhangover-best` und `festivalhangover-best-geld` in `localStorage`, gesetzt in der Spielschleife). Maschinen: Luefter, Dampf nach jedem Stueck (`b.puT`), Ware springt heraus.
+- Abschlusseffekt (Version 55, Till am 30.11.2026: mehr Effekt am Ende): Bei `st.done` verschwindet die Anlage in einer schnellen Welle von links nach rechts (`endAt`, nur im Bild, Daten und Spielstand bleiben),
+  dahinter blueht die Wiese auf (`endBloom()` malt grosse Blumen in die Bodenebene), die Kamera faehrt auf die ganze Wiese heraus, Dock, Zielanzeige und Minikarte sind weg.
+  Der Endbildschirm kommt `END_T` Sekunden spaeter und blendet ein. Tests, die ihn sofort sehen wollen, setzen `ui.endT` entsprechend zurueck.
 - Kulisse des Startbildschirms (Version 50, Till am 30.11.2026: wuester, es ist der Morgen danach): `startScene()` in `grafik.js` zeichnet schiefe Zelte, ein eingefallenes,
   Schnuere von der Seite zum Boden (`drawTent` mit `nl` laesst die Schnuere der Draufsicht weg, die standen sonst in den Himmel ab), Matsch, Muellsaecke, einen zerknickten Pavillon, einen umgekippten Campingstuhl und rund 200 Stueck Muell (`stJunk`, einmal gewuerfelt).
 - Kein Lkw: Version 35 und 36 hatten einen Lkw als Kulisse an der Annahme. Till verstand seinen Sinn nicht und liess ihn am 25.11.2026 entfernen.
