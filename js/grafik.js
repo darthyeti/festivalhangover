@@ -327,7 +327,8 @@ function drawGoal(){const G=GOALS[st.ph],x=20,y=VIEW.y+10,w=404,v=Math.min(G.nee
 function drawToast(){const t=ui.toast;if(!t)return;const a=(performance.now()-t.t)/1000;if(a>4.5){ui.toast=null;return}ctx.globalAlpha=a>3.8?(4.5-a)/0.7:1;ctx.font='600 14px '+FONT;const w=ctx.measureText(t.txt).width+36;
   rr(ctx,W/2-w/2,VIEW.y+118,w,34,17);ctx.fillStyle='rgba(40,62,38,.95)';ctx.fill();ctx.strokeStyle='#9be28a';ctx.lineWidth=1.5;ctx.stroke();txt(t.txt,W/2,VIEW.y+140,14,'#f3efe2','center',true);ctx.globalAlpha=1}
 function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
-  if(id==='walk')drawFigure(0,9,0,0,false,'#2fb9c9','#d9482b',false);
+  if(id==='walk'&&!ui.walk){ctx.strokeStyle='#e8eef0';ctx.fillStyle='#e8eef0';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.moveTo(0,-10);ctx.lineTo(0,10);ctx.stroke();for(let d=0;d<4;d++){ctx.save();ctx.rotate(d*Math.PI/2);ctx.beginPath();ctx.moveTo(13.5,0);ctx.lineTo(8,-4.2);ctx.lineTo(8,4.2);ctx.closePath();ctx.fill();ctx.restore()}}
+  else if(id==='walk')drawFigure(0,9,0,0,false,'#2fb9c9','#d9482b',false);
   else if(id==='belt'){ctx.translate(-14,0);beltStrip(0,28,(st.t*24)%8)}
   else if(id==='wide'){ctx.translate(-14,0);beltStrip(0,28,(st.t*24)%8,14)}
   else if(id==='cross'){ctx.scale(0.85,0.85);ctx.translate(-16,-16);drawCross({x:0,y:0,it:[-1,-1]})}
@@ -337,17 +338,19 @@ function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
   else if(id==='rot'){ctx.strokeStyle='#e6ecef';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,10,0.6,5.4);ctx.stroke();arrow(0,0,ui.rot,7,'#f0c21c')}
   else{const D=BT[id];rr(ctx,-14,-13,28,24,3);ctx.fillStyle=lg(ctx,-14,-13,14,11,[shade(D.col,0.3),shade(D.col,-0.3)]);ctx.fill();ctx.fillStyle='#0f1315';ctx.fillRect(-8,-9,16,13);mini(D.out,0,-2,0.6,0,0)}
   ctx.restore()}
+// Schalter am Feld Laufen (Till, 30.11.2026): Auf dem iPad lief die Figur bei jedem Verschieben der Karte mit. Der Zustand wird gemerkt.
+function setWalk(v){ui.walk=!!v;try{localStorage.setItem('festivalhangover-laufen',v?'1':'0')}catch(e){}if(!v)cam.follow=false;toast(v?'Laufen: Die Figur folgt dem Finger':'Karte: Ziehen bewegt die Karte, die Figur bleibt stehen')}
 function drawToolbar(){ctx.fillStyle=lg(ctx,0,726,0,800,['#232a2c','#161b1a']);ctx.fillRect(0,726,W,74);
   const now=performance.now();TOOLS.forEach((id,i)=>{const tw=(W-4)/TOOLS.length,x=3+i*tw,y=730,w=tw-2,h=66,cx=x+w/2,on=ui.tool===id,D=BT[id],p=id==='wide'?WIDE_COST:D?price(id):0,can=!D||st.money>=p,open=isOpen(id),fresh=open&&OPEN[id]===st.ph&&now-ui.newT<9000;
     rr(ctx,x,y,w,h,8);ctx.fillStyle=on?lg(ctx,0,y,0,y+h,['#3f7a8a','#2a5561']):open?'#2c3338':'#1f2427';ctx.fill();ctx.strokeStyle=fresh?'#ffe27a':on?'#7fd0e2':'#3c454b';ctx.lineWidth=fresh?2+Math.sin(now/150):on?2:1;ctx.stroke();
     if(HOTKEY[id])txt(HOTKEY[id],x+6,y+13,9.5,open?'#8f9aa0':'#4f585d','left',true);
     ctx.globalAlpha=open?1:0.28;ctx.save();ctx.translate(cx,y+17);ctx.scale(0.86,0.86);toolIcon(id,0,0);ctx.restore();ctx.globalAlpha=1;
-    const nm=id==='walk'?'Laufen':id==='demo'?'Abriss':id==='rot'?'Drehen':id==='wide'?'Doppelband':D.name;
+    const nm=id==='walk'?(ui.walk?'Laufen':'Karte'):id==='demo'?'Abriss':id==='rot'?'Drehen':id==='wide'?'Doppelband':D.name;
     ctx.font='600 11px '+FONT;const parts=({wide:['Doppel-','band'],split:['Ver-','teiler'],sort:['Sor-','tierer'],cross:['Kreu-','zung'],station:['Sammel-','station'],pd:['Dosen-','presse'],pp:['PET-','Presse'],kp:['Kisten-','packer'],pal:['Palet-','tierer'],ab:['Abbau-','trupp'],pl:['Planen-','presse'],sc:['Schrott-','presse']})[id]||[nm];
     parts.forEach((s,j)=>txt(s,cx,y+(parts.length>1?39:44)+j*10.5,10,open?'#fff':'#727c82','center',true));
     if(!open){txt('nach Ziel '+OPEN[id],cx,y+62,9,'#727c82','center');button(x,y,w,h,()=>toast(nm+' kommt nach Ziel '+OPEN[id]));return}
-    if(D||id==='wide')txt((D?'':'+')+euro(p),cx,y+62,9.5,can?'#ffe27a':'#8a949a','center',true);else txt(id==='rot'?'Taste R':id==='walk'?'Esc':'erstattet',cx,y+62,9,'#8f9aa0','center');
-    button(x,y,w,h,()=>{if(id==='rot')ui.rot=(ui.rot+1)%4;else{ui.tool=id;ui.move=null;if(id!=='walk')ui.sel=null}})})}
+    if(D||id==='wide')txt((D?'':'+')+euro(p),cx,y+62,9.5,can?'#ffe27a':'#8a949a','center',true);else txt(id==='rot'?'Taste R':id==='walk'?(on?'umschalten':'Esc'):'erstattet',cx,y+62,9,'#8f9aa0','center');
+    button(x,y,w,h,()=>{if(id==='rot')ui.rot=(ui.rot+1)%4;else if(id==='walk'&&on)setWalk(!ui.walk);else{ui.tool=id;ui.move=null;if(id!=='walk')ui.sel=null}})})}
 function drawTop(){ctx.fillStyle=lg(ctx,0,0,0,46,['#232a2c','#161b1a']);ctx.fillRect(0,0,W,46);
   txt('FESTIVALHANGOVER',14,22,14.5,'#f3efe2','left',true);txt('Montagmorgen',14,38,10.5,'#8f9aa0');
   rr(ctx,176,8,56,30,6);ctx.fillStyle='#2c3338';ctx.fill();txt('Menü',204,28,11.5,'#e6ecef','center',true);button(176,8,56,30,()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
@@ -457,4 +460,4 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   drawStart();
   drawMenu()}
 
-export {MM,S,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
+export {MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};

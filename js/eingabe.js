@@ -30,7 +30,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();wake();const p=toL(e);p
   const w=toW(p.x,p.y),tx=Math.floor(w.x/T),ty=Math.floor(w.y/T),o=tx>=0&&ty>=0&&tx<MW&&ty<MH?grid[ty*MW+tx]:null;ptr.wx=w.x;ptr.wy=w.y;
   if(ui.move){act={type:'move'};return}
   if(ui.tool!=='walk')stepBegin();
-  if(ui.tool==='walk'){if(o&&o.k!=='belt'){ui.sel=o;sfx('sel',null,null,o.k);return}ui.sel=null;act={type:'walk'};st.player.tx=Math.max(8,Math.min(WW-8,w.x));st.player.ty=Math.max(8,Math.min(WH-8,w.y));cam.follow=true}
+  if(ui.tool==='walk'){if(o&&o.k!=='belt'){ui.sel=o;sfx('sel',null,null,o.k);return}ui.sel=null;if(!ui.walk){act={type:'pan',x:p.x,y:p.y,camx:cam.x,camy:cam.y};cam.follow=false;return}act={type:'walk'};st.player.tx=Math.max(8,Math.min(WW-8,w.x));st.player.ty=Math.max(8,Math.min(WH-8,w.y));cam.follow=true}
   else if(ui.tool==='belt')act={type:'belt',lx:tx,ly:ty,dir:ui.rot,moved:false}
   else if(ui.tool==='demo'){act={type:'demo'};demolish(tx,ty)}
   else if(ui.tool==='wide'){act={type:'wide'};widen(tx,ty)}
@@ -57,6 +57,7 @@ window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,120)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();pause(document.hidden)});
 const BEST_KEY='festivalhangover-best';
+try{if(localStorage.getItem('festivalhangover-laufen')==='0')ui.walk=false}catch(e){}
 function start(fresh){ui.endT=0;ui.newBest=false;ui.newBestM=false;resetState();dropItemLayer();ui.tool='walk';ui.falls=[];ui.sel=null;ui.undo=[];ui.step=null;ui.move=null;ui.planA=null;ui.plan=null;ui.menu=false;ui.resetArm=0;ui.toast=null;ui.newT=-9;genWorld();if(!fresh)load();st.tt=foot.length;st.tl=foot.filter(f=>!f.o.gone).length;ui.busyT=st.t;cam.x=st.player.x+200;cam.y=st.player.y;cam.follow=true;resize();if(!spr.length)buildSprites();ui.groundDirty=false;buildGround();buildItemLayer();buildMini();ui.topoDirty=ui.orderDirty=true}
 let last=0,saveT=0;function frame(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;
   const pv=260*dt/cam.z;if(keys.a||keys.arrowleft){cam.x-=pv;cam.follow=false}if(keys.d||keys.arrowright){cam.x+=pv;cam.follow=false}if(keys.w||keys.arrowup){cam.y-=pv;cam.follow=false}if(keys.s||keys.arrowdown){cam.y+=pv;cam.follow=false}

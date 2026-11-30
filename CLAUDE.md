@@ -122,6 +122,9 @@ bewusst und nach Freigabe aendern.
   Importtabelle in `index.html` tragen dieselbe Nummer (`?v=N` an jedem Modul).
   Bei jedem Pull Request mit Spielcode beide um eins erhoehen. Der Rauchtest prueft,
   dass sie zusammenpassen und kein Modul fehlt. Das Menue zeigt die Version an.
+- Schalter Laufen/Karte (Version 44, von Till am 30.11.2026 gewuenscht): Ein zweiter Tipp auf das Feld Laufen schaltet `ui.walk` um (`setWalk` in `grafik.js`).
+  An: Die Figur folgt dem Finger. Aus: Ziehen verschiebt die Karte, die Figur bleibt stehen, Antippen waehlt weiter Gebaeude aus.
+  Grund: Auf dem iPad gibt es sonst kein Verschieben mit einem Finger, die Figur lief immer mit. Gemerkt in `localStorage` unter `festivalhangover-laufen`.
 - Tasten am PC: `HOT` in `konstanten.js` ordnet 1 bis 0, Q, E, T und X den Werkzeugen zu, `HOTKEY` ist die Umkehrung fuer die Beschriftung der Leiste.
   R dreht, Z macht rueckgaengig, Esc waehlt Laufen, W, A, S, D und die Pfeile bewegen die Kamera.
 - Ton (E-020): `sfx(name,x,y,k)` aus `ton.js` spielt ein Geraeusch aus `FX`, mit `name==='sel'` den Klang der Bauteilart `k` aus `SEL`.
