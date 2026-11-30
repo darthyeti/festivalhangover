@@ -411,6 +411,11 @@ function serve() {
       G.ui.walk = true; P.tx = P.x; P.ty = P.y; let c0 = G.cam.x; drag(); const a = (P.tx !== P.x || P.ty !== P.y) && G.cam.x === c0;
       G.ui.walk = false; P.tx = P.x; P.ty = P.y; c0 = G.cam.x; drag(); const b = P.tx === P.x && P.ty === P.y && G.cam.x > c0;
       o.walkSwitch = a + ' ' + b; G.ui.walk = w0; G.ui.tool = t0; G.ui.sel = sel0; P.tx = P.x; P.ty = P.y; }
+    // Auswaehlen im Baumodus: Ein gesetzter Sortierer ist sofort ausgewaehlt, ein zweiter Tipp wechselt die Sorte, mit anderem Werkzeug waehlt ein Tipp das Gebaeude aus.
+    { const cv = document.querySelector('canvas'), r = cv.getBoundingClientRect(), ev = t => cv.dispatchEvent(new PointerEvent(t, { pointerId: 8, pointerType: 'touch', button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true })), tap = () => { ev('pointerdown'); ev('pointerup'); };
+      const t0 = G.ui.tool, ph0 = G.st.ph, m0 = G.st.money, c = { x: G.cam.x, y: G.cam.y, z: G.cam.z, f: G.cam.follow }; G.st.ph = 7; G.st.money = 1e6; G.cam.follow = false; G.cam.z = 1; let tx = 40, ty = 26; while (G.grid[ty * G.MW + tx] || G.blocked[ty * G.MW + tx]) tx++; G.clear(tx, ty, tx, ty);
+      G.cam.x = tx * G.T + 16; G.cam.y = ty * G.T + 16; G.draw(); G.ui.tool = 'sort'; G.ui.sel = null; tap(); const sd = G.grid[ty * G.MW + tx], a = !!sd && sd.k === 'sort' && G.ui.sel === sd, f0 = sd && sd.filter; tap(); const b = !!sd && sd.filter !== f0;
+      G.ui.sel = null; G.ui.tool = 'pd'; tap(); const d = G.ui.sel === sd && G.ui.tool === 'pd'; o.buildSelect = a + ' ' + b + ' ' + d; G.ui.sel = null; G.demolish(tx, ty); G.ui.tool = t0; G.st.ph = ph0; G.st.money = m0; G.cam.x = c.x; G.cam.y = c.y; G.cam.z = c.z; G.cam.follow = c.f; G.st.player.bag.length = 0; }
     // Ton (E-020): Jedes Geraeusch wird ohne Lautsprecher gerechnet. Es muss hoerbar sein und darf nicht uebersteuern.
     { const Tn = G.ton, bad = []; let n = 0; const one = async (label, fn) => { const c = new OfflineAudioContext(2, 44100 * 2.5, 44100); Tn.setup(c, true); fn({ v: 1, pan: 0 }); const d = (await c.startRendering()).getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); n++; if (!(pk > 0.02 && pk < 0.8)) bad.push(label + ' ' + pk.toFixed(3)); };
       for (const k in Tn.FX) await one(k, Tn.FX[k]); for (const k in Tn.SEL) await one('sel:' + k, Tn.SEL[k]);
@@ -530,6 +535,7 @@ function serve() {
     ['Gewinnwertung: Bronze ab 1.000, Silber ab 1.750, Gold ab 2.500 Euro', m3.profit === '-/-/Bronze/Silber/Gold', m3.profit],
     ['Tasten waehlen alle Werkzeuge, gesperrte nicht', m3.hotkeys === 'belt/pal/ab/pl/sc/demo walk', m3.hotkeys],
     ['Schalter Laufen/Karte: Ziehen fuehrt die Figur oder verschiebt nur die Karte', m3.walkSwitch === 'true true', m3.walkSwitch],
+    ['Baumodus: neuer Sortierer ist ausgewaehlt, zweiter Tipp wechselt die Sorte, Tipp auf Gebaeude waehlt es aus', m3.buildSelect === 'true true true', m3.buildSelect],
     ['Zeichnen laeuft bei jedem Ziel und Werkzeug ohne Fehler, auch Start und Ende', m3.drawAll === '', m3.drawAll],
     ['Spielstand merkt sich das Ziel', m3.savedPhase && newSave.ph === 2, `${m3.savedPhase}/${newSave.ph}`],
     ['Alter Spielstand: alles frei, Ausbau der Annahme und gestrichene Bandstufen erstattet', oldSave.ph === 7 && oldSave.money === 2300 + 37500 + 93750 && oldSave.up.belt === 2 && oldSave.up.auto === undefined && oldSave.up.range === 0, JSON.stringify(oldSave)],

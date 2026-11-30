@@ -47,7 +47,12 @@ cv.addEventListener('pointermove',e=>{const p=toL(e);ptr.mouse=e.pointerType==='
 function pUp(e){const had=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)gest=null;if(!act||!had)return;const a=act;act=null;
   if(a.type==='belt'){if(a.moved){ui.planA=null;ui.plan=null;setBelt(a.lx,a.ly,a.dir)}else beltTap(a.lx,a.ly)}
   else if(a.type==='place'&&ptr.inView){const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;const g=ghostPos(),o=g.x>=0&&g.y>=0&&g.x<MW&&g.y<MH?grid[g.y*MW+g.x]:null;
-    if(ui.tool==='sort'&&o&&o.k==='sort')o.filter=nextSort(o.filter);else if(ui.tool==='cross'&&o&&o.k==='belt')crossOver(g.x,g.y);else if((ui.tool==='split'||ui.tool==='sort')&&o&&o.k==='belt')beltSwap(ui.tool,g.x,g.y);else build(ui.tool,g.x,g.y)}
+    // Im Baumodus waehlt ein Tipp auf ein vorhandenes Gebaeude es aus (Till, 30.11.2026: Nach dem Setzen kam man nicht an den Sortierer, ohne erst auf Laufen zu wechseln).
+    // Ein frisch gesetzter Sortierer ist sofort ausgewaehlt, damit Sorte und Auswurf gleich einstellbar sind. Das Werkzeug bleibt, Reihen lassen sich weiter bauen.
+    const tx=Math.floor(w.x/T),ty=Math.floor(w.y/T),u=tx>=0&&ty>=0&&tx<MW&&ty<MH?grid[ty*MW+tx]:null;let nb=null;
+    if(u&&u.k!=='belt'){if(ui.tool==='sort'&&u.k==='sort'&&ui.sel===u)u.filter=nextSort(u.filter);else{ui.sel=u;sfx('sel',null,null,u.k)}}
+    else if(ui.tool==='cross'&&o&&o.k==='belt')crossOver(g.x,g.y);else if((ui.tool==='split'||ui.tool==='sort')&&o&&o.k==='belt')nb=beltSwap(ui.tool,g.x,g.y);else nb=build(ui.tool,g.x,g.y);
+    if(nb&&nb.k==='sort')ui.sel=nb;else if(nb)ui.sel=null}
   else if(a.type==='move'&&ui.move&&ptr.inView){const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;const b=ui.move,g=movePos();if(moveTo(b,g.x,g.y)){ui.move=null;ui.sel=b}}
   stepEnd();if(e.pointerType!=='mouse')ptr.inView=false}
 cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);cv.addEventListener('contextmenu',e=>e.preventDefault());
