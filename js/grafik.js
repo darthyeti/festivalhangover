@@ -145,6 +145,8 @@ function resize(){DPR=Math.min(window.devicePixelRatio||1,2.5);const iw=window.i
   cv.width=Math.round(iw*DPR);cv.height=Math.round(ih*DPR);cv.style.width=iw+'px';cv.style.height=ih+'px'}
 
 let btns=[];
+// Hintergrund aller schwebenden Felder (Dock, Kopfleiste, Zielanzeige, Minikarte, Auswahlfenster): gleiche Farbe, gleicher Rand, weicher Schatten
+function card(x,y,w,h,r,a){rr(ctx,x+1,y+4,w,h,r);ctx.fillStyle='rgba(6,12,8,.28)';ctx.fill();rr(ctx,x,y,w,h,r);ctx.fillStyle='rgba(22,28,29,'+(a||0.88)+')';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.stroke()}
 function button(x,y,w,h,cb,on){btns.push({x,y,w,h,cb,on:on!==false})}
 function txt(s,x,y,size,col,align,bold){ctx.font=(bold?'600 ':'')+size+'px '+FONT;ctx.fillStyle=col;ctx.textAlign=align||'left';ctx.fillText(s,x,y)}
 function mini(m,x,y,sc,rot,v){const c=sp(m,v,rot);ctx.drawImage(c,x-15*sc,y-15*sc,30*sc,30*sc)}
@@ -315,8 +317,8 @@ function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VI
   ctx.restore()}
 // Zielanzeige oben links. Antippen klappt sie ein.
 function wrap(str,maxW){const out=[];let cur='';for(const w of str.split(' ')){const t=cur?cur+' '+w:w;if(cur&&ctx.measureText(t).width>maxW){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);return out}
-function drawGoal(){const G=GOALS[st.ph],x=20,y=TOPY+10,w=404,v=Math.min(G.need,G.val(st)),k=v/G.need,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
-  rr(ctx,x,y,w,h,10);ctx.fillStyle='rgba(16,22,20,.88)';ctx.fill();ctx.strokeStyle='rgba(155,226,138,.35)';ctx.lineWidth=1;ctx.stroke();
+function drawGoal(){const G=GOALS[st.ph],x=10,y=TOPY+8,w=404,v=Math.min(G.need,G.val(st)),k=v/G.need,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
+  card(x,y,w,h,14);
   const neu=Object.keys(OPEN).filter(q=>OPEN[q]===st.ph+1).map(q=>BT[q]?BT[q].name:'Doppelband');
   txt('ZIEL '+(st.ph+1)+' VON '+GOALS.length,x+12,y+16,9.5,'#9be28a','left',true);if(neu.length)txt('schaltet frei: '+neu.join(', '),x+w-12,y+16,9.5,'#ffe27a','right');
   txt(G.t,x+12,y+33,14,'#f3efe2','left',true);
@@ -325,7 +327,7 @@ function drawGoal(){const G=GOALS[st.ph],x=20,y=TOPY+10,w=404,v=Math.min(G.need,
   if(G.pct){const md=MEDALS.find(q=>st.t<q.m*60);txt(md?md.n+' bis '+md.m+':00':'Zeit für eine Medaille abgelaufen',x+w-12,y+16,9.5,md?md.col:'#8f9aa0','right',true)}rr(ctx,x+12,by,w-24,5,2.5);ctx.fillStyle='#0d1011';ctx.fill();if(k>0){rr(ctx,x+12,by,Math.max(5,(w-24)*k),5,2.5);ctx.fillStyle='#8fc15a';ctx.fill()}
   button(x,y,w,h,()=>{ui.goalMin=!ui.goalMin})}
 function drawToast(){const t=ui.toast;if(!t)return;const a=(performance.now()-t.t)/1000;if(a>4.5){ui.toast=null;return}ctx.globalAlpha=a>3.8?(4.5-a)/0.7:1;ctx.font='600 14px '+FONT;const w=ctx.measureText(t.txt).width+36;
-  rr(ctx,W/2-w/2,TOPY+118,w,34,17);ctx.fillStyle='rgba(40,62,38,.95)';ctx.fill();ctx.strokeStyle='#9be28a';ctx.lineWidth=1.5;ctx.stroke();txt(t.txt,W/2,TOPY+140,14,'#f3efe2','center',true);ctx.globalAlpha=1}
+  card(W/2-w/2,TOPY+118,w,34,17,0.94);ctx.strokeStyle='rgba(155,226,138,.7)';ctx.lineWidth=1.2;ctx.stroke();txt(t.txt,W/2,TOPY+140,14,'#f3efe2','center',true);ctx.globalAlpha=1}
 function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
   if(id==='walk'&&!ui.walk){ctx.strokeStyle='#e8eef0';ctx.fillStyle='#e8eef0';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(10,0);ctx.moveTo(0,-10);ctx.lineTo(0,10);ctx.stroke();for(let d=0;d<4;d++){ctx.save();ctx.rotate(d*Math.PI/2);ctx.beginPath();ctx.moveTo(13.5,0);ctx.lineTo(8,-4.2);ctx.lineTo(8,4.2);ctx.closePath();ctx.fill();ctx.restore()}}
   else if(id==='walk')drawFigure(0,9,0,0,false,'#2fb9c9','#d9482b',false);
@@ -375,7 +377,7 @@ function drawDockInfo(hov,now){const K=DOCK;let i=hov;if(i==null){if(ui.tool==='
 // Kopfleiste als drei schwebende Felder im Stil des Docks (E-022): links Menue und Fortschritt, mittig Bestand und Zeit, rechts Zoom, Rueckgaengig und Kasse.
 // TOPY ist die Hoehe, die sie oben belegen. Zielanzeige, Minikarte und Auswahlfenster beginnen darunter.
 const TOPY=46;
-function pill(x,w){const y=7,h=38;rr(ctx,x+1,y+4,w,h,14);ctx.fillStyle='rgba(6,12,8,.28)';ctx.fill();rr(ctx,x,y,w,h,14);ctx.fillStyle='rgba(22,28,29,.88)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.stroke();button(x,y,w,h,()=>{},false)}
+function pill(x,w){card(x,7,w,38,14);button(x,7,w,38,()=>{},false)}
 function topBtn(x,w,label,cb,on,size){rr(ctx,x,11,w,30,9);ctx.fillStyle=on===false?'rgba(255,255,255,.03)':'rgba(255,255,255,.09)';ctx.fill();txt(label,x+w/2,size?32:31,size||11.5,on===false?'#6f7a80':'#e6ecef','center',true);button(x,11,w,30,cb,on!==false)}
 function drawTop(){const left=st.left[0]+st.left[1]+st.left[2]+st.left[3],pr=st.total?(st.total-left)/st.total:0;
   {const x=10,bx=x+72,bw=176;pill(x,264);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
@@ -392,16 +394,16 @@ const LAST_N=40;
 function lastItems(){const L=st.left,n=L[0]+L[1]+L[2]+L[3];if(n<1||n>LAST_N||st.done)return null;const out=[];for(const it of items)if(it.alive)out.push(it);return out}
 // Die letzten Zelte: ab LAST_TENTS blinken sie wie die letzten Stuecke
 function lastTents(){if(st.tl<1||st.tl>LAST_TENTS||st.done)return null;return foot.filter(f=>!f.o.gone)}
-function drawMiniMap(){const x=1112,y=TOPY+8,w=160,h=104;rr(ctx,x-3,y-3,w+6,h+6,5);ctx.fillStyle='rgba(16,20,22,.85)';ctx.fill();ctx.imageSmoothingEnabled=false;ctx.drawImage(mmL,x,y,w,h);ctx.imageSmoothingEnabled=true;
+function drawMiniMap(){const x=MM.x,y=MM.y,w=MM.w,h=MM.h;card(x-6,y-6,w+12,h+12,14);ctx.save();rr(ctx,x,y,w,h,8);ctx.clip();ctx.imageSmoothingEnabled=false;ctx.drawImage(mmL,x,y,w,h);ctx.imageSmoothingEnabled=true;ctx.restore();
   const p=st.player;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+p.x/WW*w,y+p.y/WH*h,2.5,0,6.3);ctx.fill();
   const last=lastItems();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);for(const it of last){const px=x+it.x/WW*w,py=y+it.y/WH*h;ctx.strokeStyle='rgba(255,60,40,'+(0.9-0.5*k)+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,3+4*k,0,6.3);ctx.stroke();ctx.fillStyle='#ff4a36';ctx.beginPath();ctx.arc(px,py,2.2,0,6.3);ctx.fill()}}
   const lt=lastTents();if(lt){const k=0.5+0.5*Math.sin(performance.now()/160);for(const f of lt){const px=x+f.x/WW*w,py=y+f.y/WH*h;ctx.strokeStyle='rgba(255,60,40,'+(0.9-0.5*k)+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,3+4*k,0,6.3);ctx.stroke();ctx.fillStyle='#ff4a36';ctx.fillRect(px-2.2,py-2.2,4.4,4.4)}}
   const hw=VIEW.w/2/cam.z,hh=VIEW.h/2/cam.z;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.strokeStyle='#ffe27a';ctx.lineWidth=1.2;ctx.strokeRect(x+(cam.x-hw)/WW*w,y+(cam.y-hh)/WH*h,2*hw/WW*w,2*hh/WH*h);ctx.restore()}
-const MM={x:1112,y:TOPY+8,w:160,h:104};
-function panelBtn(x,y,w,label,cb,col,on){rr(ctx,x,y,w,28,6);ctx.fillStyle=on===false?'#3c454b':col||'#3f7a8a';ctx.fill();txt(label,x+w/2,y+18.5,11.5,on===false?'#8a949a':'#fff','center',true);button(x,y,w,28,cb,on)}
+const MM={x:1104,y:TOPY+14,w:160,h:104};
+function panelBtn(x,y,w,label,cb,col,on){rr(ctx,x,y,w,28,9);ctx.fillStyle=on===false?'#3c454b':col||'#3f7a8a';ctx.fill();txt(label,x+w/2,y+18.5,11.5,on===false?'#8a949a':'#fff','center',true);button(x,y,w,28,cb,on)}
 let panelRect=null;
-function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1052,y=TOPY+124,w=220,D=BT[b.k];let lines=[],h;
-  if(b.k==='auto'){h=64+UPS.length*52+6;rr(ctx,x,y,w,h,8);ctx.fillStyle='rgba(22,28,30,.94)';ctx.fill();ctx.strokeStyle='#4a5257';ctx.lineWidth=1;ctx.stroke();
+function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050,y=TOPY+136,w=220,D=BT[b.k];let lines=[],h;
+  if(b.k==='auto'){h=64+UPS.length*52+6;card(x,y,w,h,14,0.94);
     txt('Leergutannahme',x+12,y+22,14,'#fff','left',true);txt('zählt '+AUTO_RATE.toFixed(1).replace('.',',')+' Stück/s · Ballen,',x+12,y+40,10.5,'#aeb7bc');txt('Kästen und Paletten sofort',x+12,y+53,10.5,'#aeb7bc');
     UPS.forEach((u,i)=>{const by=y+64+i*52,l=st.up[u.k],mx=l>=u.max,p=upPrice(u),lock=u.ph>st.ph,can=!mx&&!lock&&st.money>=p;rr(ctx,x+10,by,w-20,46,6);ctx.fillStyle=can?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=can?'#7fd0e2':'#3c454b';ctx.stroke();
       txt(u.name,x+20,by+19,12,can?'#fff':'#aeb7bc','left',true);txt(lock?'nach Ziel '+u.ph:u.sub(l),x+20,by+35,10.5,'#8f9aa0');txt(mx?'max.':lock?'':euro(p),x+w-20,by+28,12.5,mx?'#7d878d':can?'#ffe27a':'#8a949a','right',true);button(x+10,by,w-20,46,()=>buyUp(i),can)})}
@@ -412,7 +414,7 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1052,y=T
     if(b.k==='station'){let n=0;near((b.x+1)*T,(b.y+1)*T,stR(),()=>{n++});lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · im Umkreis: '+n+' Stück')}
     if(b.k==='ab')lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · Zelte übrig: '+st.tl);
     const why=jam(b);lines.push(why?'Achtung: '+why:'');// Zeile bleibt immer frei, sonst springt die Fensterhoehe
-    const nb=b.k==='sort'?4:2;h=36+lines.length*15+nb*34+6;rr(ctx,x,y,w,h,8);ctx.fillStyle='rgba(22,28,30,.94)';ctx.fill();ctx.strokeStyle='#4a5257';ctx.lineWidth=1;ctx.stroke();
+    const nb=b.k==='sort'?4:2;h=36+lines.length*15+nb*34+6;card(x,y,w,h,14,0.94);
     txt(D.name,x+12,y+22,14,'#fff','left',true);lines.forEach((s,i)=>txt(s,x+12,y+42+i*15,10.5,s.startsWith('Achtung')?'#ffc94a':'#cfd8dc'));let by=y+36+lines.length*15;
     if(b.k==='sort'){panelBtn(x+10,by,w-20,'Sorte wechseln',()=>{b.filter=nextSort(b.filter)});by+=34;panelBtn(x+10,by,w-20,'Auswurf drehen',()=>{b.dir=(b.dir+1)%4});by+=34}
     panelBtn(x+10,by,w-20,ui.move===b?'Versetzen abbrechen':'Versetzen',()=>{ui.move=ui.move===b?null:b;ui.tool='walk'},ui.move===b?'#8a6a2a':undefined);by+=34;
@@ -420,7 +422,7 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1052,y=T
   rr(ctx,x+w-32,y+7,24,24,6);ctx.fillStyle='#3c454b';ctx.fill();txt('×',x+w-20,y+25,17,'#e6ecef','center',true);button(x+w-32,y+7,24,24,()=>{ui.sel=null;ui.move=null}); // Fenster schliessen
   panelRect={x,y,w,h}}
 function drawPlanBar(){if(ui.tool!=='belt')return;const P=ui.plan,y=DOCK.y-46,x=W/2-275,cr=isOpen('cross');if(!P&&!cr)return;
-  rr(ctx,P?x-8:x+422,y-7,P?(cr?566:436):136,48,11);ctx.fillStyle='rgba(16,22,20,.9)';ctx.fill();
+  card(P?x-8:x+422,y-7,P?(cr?566:436):136,48,14,0.92);
   if(P){const n=P.path.length-P.crosses,can=st.money>=P.cost,label='Bauen · '+n+(n===1?' Feld':' Felder')+(P.crosses?' · '+P.crosses+(P.crosses===1?' Kreuzung':' Kreuzungen'):'')+' · '+euro(P.cost);
     rr(ctx,x,y,300,34,7);ctx.fillStyle=can?'#3f8f4f':'#3c454b';ctx.fill();txt(label,x+150,y+22,12.5,can?'#fff':'#9aa4aa','center',true);button(x,y,300,34,()=>confirmPlan());
     rr(ctx,x+310,y,110,34,7);ctx.fillStyle='#6a4a44';ctx.fill();txt('Abbrechen',x+365,y+22,12.5,'#fff','center',true);button(x+310,y,110,34,()=>{ui.plan=null;ui.planA=null})}
