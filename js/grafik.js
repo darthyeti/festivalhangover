@@ -152,16 +152,28 @@ function lamp(x,y,col,blink){const on=!blink||(st.t*4%1)<0.6;ctx.fillStyle='#101
   if(on){const g=ctx.createRadialGradient(x,y,0,x,y,8);g.addColorStop(0,col);g.addColorStop(0.45,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,8,0,6.3);ctx.fill()}}
 function arrow(x,y,d,s,col){ctx.save();ctx.translate(x,y);ctx.rotate(d*Math.PI/2);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*0.5,-s*0.75);ctx.lineTo(-s*0.15,0);ctx.lineTo(-s*0.5,s*0.75);ctx.closePath();ctx.fill();ctx.restore()}
 
-function beltStrip(len0,len1,off,h){h=h||10;// im gedrehten System: von x=len0 bis len1, h = halbe Breite (Doppelband 14)
-  ctx.fillStyle='#14181a';ctx.fillRect(len0,-h,len1-len0,2*h);ctx.fillStyle=lg(ctx,0,2-h,0,h-2,['#3d464c','#343c42','#2a3136']);ctx.fillRect(len0,2-h,len1-len0,2*h-4);
-  ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=1.3;ctx.beginPath();for(let px=len0-8+off;px<len1;px+=8){if(px<len0||px+3>len1)continue;if(h>10){ctx.moveTo(px,-11);ctx.lineTo(px+3,-6.5);ctx.lineTo(px,-2);ctx.moveTo(px,2);ctx.lineTo(px+3,6.5);ctx.lineTo(px,11)}else{ctx.moveTo(px,-5);ctx.lineTo(px+3,0);ctx.lineTo(px,5)}}ctx.stroke();if(h>10){ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(len0,-0.6,len1-len0,1.2)}
-  ctx.fillStyle=h>10?'#c9a13a':'#7d878d';ctx.fillRect(len0,-h,len1-len0,1.6);ctx.fillRect(len0,h-1.6,len1-len0,1.6)}
-// Haelften eines Bandfelds: f(anfang,waagerecht) je Zulauf und fuer den Ablauf
-function beltHalves(t,f){const x=t.x*T,y=t.y*T;for(const d of t.feed){if(d%2)f(d===1?y:y+16,false);else f(d===0?x:x+16,true)}if(t.dir%2)f(t.dir===1?y+16:y,false);else f(t.dir===0?x+16:x,true)}
-function drawBelt(t){const cx=t.x*T+16,cy=t.y*T+16,off=(st.t*bspd()*T)%8,h=t.b?14:10;
-  for(const d of t.feed){ctx.save();ctx.translate(cx,cy);ctx.rotate(d*Math.PI/2);beltStrip(-16,0,off,h);ctx.restore()}
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(t.dir*Math.PI/2);beltStrip(0,16,off,h);ctx.restore();
-  if(t.feed.length>1||t.feed[0]!==t.dir){ctx.fillStyle='#343c42';ctx.beginPath();ctx.arc(cx,cy,h-2,0,6.3);ctx.fill();arrow(cx,cy,t.dir,4,'rgba(255,255,255,.25)')}}
+// Ein gerades Bandstueck im gedrehten System (Kreuzung, Leiste): von x=len0 bis len1, h = halbe Breite (Doppelband 14). Gleiche Schichten wie drawBelts.
+function beltStrip(len0,len1,off,h){h=h||10;const L=len1-len0,wide=h>10;
+  ctx.fillStyle=wide?BELT.railW:BELT.rail;ctx.fillRect(len0,-h,L,2*h);ctx.fillStyle=BELT.dark;ctx.fillRect(len0,1.6-h,L,2*h-3.2);ctx.fillStyle=BELT.top;ctx.fillRect(len0,2.4-h,L,2*h-4.8);ctx.fillStyle=BELT.mid;ctx.fillRect(len0,5-h,L,2*h-10);
+  if(wide){ctx.fillStyle=BELT.dark;ctx.fillRect(len0,-0.6,L,1.2)}
+  ctx.strokeStyle=BELT.chev;ctx.lineWidth=1.3;ctx.beginPath();for(let px=len0-8+off;px<len1;px+=8){if(px<len0||px+3>len1)continue;if(wide){ctx.moveTo(px,-11);ctx.lineTo(px+3,-6.5);ctx.lineTo(px,-2);ctx.moveTo(px,2);ctx.lineTo(px+3,6.5);ctx.lineTo(px,11)}else{ctx.moveTo(px,-5);ctx.lineTo(px+3,0);ctx.lineTo(px,5)}}ctx.stroke()}
+const BELT={rail:'#8a949a',railW:'#d9ae3c',dark:'#14181a',top:'#30383d',mid:'#3a4349',chev:'rgba(255,255,255,.16)',wall:'#4b5459',wallLo:'#262c2f'};
+// Baender in Schichten ueber alle sichtbaren Felder: Schatten, Vorderwand, Rand, Lauffuge, Laufflaeche, Pfeile. Jede Schicht ist ein einziger Pfad,
+// spaetere Schichten ueberdecken fruehere. So laeuft an Einmuendungen und Knicken kein Rand quer ueber die Laufflaeche, und Ecken schliessen sauber.
+// Ein seitlicher Zulauf hat die Breite des Bands, von dem er kommt.
+function beltParts(t){if(t.dp&&t.dpF===t.feed&&t.dpB===!!t.b&&t.dpD===t.dir){for(const p of t.dp.P)if(p.a<0&&p.d!==t.dir){const o=grid[(t.y-DY[p.d])*MW+t.x-DX[p.d]];p.w=o&&o.k==='belt'&&o.b?14:10}return t.dp}const cx=t.x*T+16,cy=t.y*T+16,h=t.b?14:10,P=[],thru=t.feed.includes(t.dir);
+  for(const d of t.feed){let w=h;if(d!==t.dir){const o=grid[(t.y-DY[d])*MW+t.x-DX[d]];w=o&&o.k==='belt'&&o.b?14:10}P.push({d,a:-16,b:0,w,c:d!==t.dir&&thru?-(h-2):0})}
+  P.push({d:t.dir,a:0,b:16,w:h,c:16});t.dp={cx,cy,h,P};t.dpF=t.feed;t.dpB=!!t.b;t.dpD=t.dir;return t.dp}
+function drawBelts(L){if(!L.length)return;const off=(st.t*bspd()*T)%8,Q=L.map(beltParts);
+  // k: Abzug von der halben Breite, ox/oy: Versatz, nur: 0 alle, 1 nur einfache, 2 nur doppelte Breite
+  const layer=(col,k,ox,oy,nur)=>{ctx.fillStyle=col;ctx.beginPath();for(const q of Q){for(const p of q.P){if(nur&&(p.w>10)!==(nur===2))continue;const w=p.w-k,x=q.cx+ox,y=q.cy+oy;if(p.d%2){const y0=y+DY[p.d]*p.a,y1=y+DY[p.d]*p.b;ctx.rect(x-w,Math.min(y0,y1),2*w,16)}else{const x0=x+DX[p.d]*p.a,x1=x+DX[p.d]*p.b;ctx.rect(Math.min(x0,x1),y-w,16,2*w)}}
+    if(!nur||(q.h>10)===(nur===2)){const w=q.h-k;ctx.rect(q.cx+ox-w,q.cy+oy-w,2*w,2*w)}}ctx.fill()};
+  layer('rgba(10,20,8,.3)',-1,3,4,0);layer(BELT.wallLo,0,0,4,0);layer(BELT.wall,0,0,3,0);
+  layer(BELT.rail,0,0,0,1);layer(BELT.railW,0,0,0,2);layer(BELT.dark,1.6,0,0,0);layer(BELT.top,2.4,0,0,0);layer(BELT.mid,5,0,0,0);
+  // Trennfuge der zwei Spuren und Pfeile in Laufrichtung
+  ctx.fillStyle=BELT.dark;ctx.beginPath();for(const q of Q)for(const p of q.P){if(p.w<=10)continue;const lim=p.c>p.a?p.c:p.b,n=lim-p.a;if(p.d%2)ctx.rect(q.cx-0.6,Math.min(q.cy+DY[p.d]*p.a,q.cy+DY[p.d]*lim),1.2,n);else ctx.rect(Math.min(q.cx+DX[p.d]*p.a,q.cx+DX[p.d]*lim),q.cy-0.6,n,1.2)}ctx.fill();
+  ctx.strokeStyle=BELT.chev;ctx.lineWidth=1.3;ctx.beginPath();for(const q of Q)for(const p of q.P){const ex=DX[p.d],ey=DY[p.d],lim=p.c>p.a?p.c:p.b,rows=p.w>10?[-6.5,6.5]:[0],r=p.w>10?4.5:5;
+    for(let px=p.a-8+off;px<lim;px+=8){if(px<p.a||px+3>lim)continue;for(const m of rows){const X=(u,v)=>q.cx+ex*u-ey*v,Y=(u,v)=>q.cy+ey*u+ex*v;ctx.moveTo(X(px,m-r),Y(px,m-r));ctx.lineTo(X(px+3,m),Y(px+3,m));ctx.lineTo(X(px,m+r),Y(px,m+r))}}}ctx.stroke()}
 function beltItem(t,l){const cx=t.x*T+16,cy=t.y*T+16,p=Math.min(1,l.prog),f=l.from;let x,y;if(p<0.5){x=cx-DX[f]*(0.5-p)*T;y=cy-DY[f]*(0.5-p)*T}else{x=cx+DX[t.dir]*(p-0.5)*T;y=cy+DY[t.dir]*(p-0.5)*T}
   if(t.b){const s=l===t?-6.5:6.5;x+=s*(-DY[f]*(1-p)-DY[t.dir]*p);y+=s*(DX[f]*(1-p)+DX[t.dir]*p)}// Spur links oder rechts der Laufrichtung
   mini(l.item,x,y,(l.item>=RAW?0.95:0.85)*(t.b?0.82:1),(t.x*3+t.y)%12,(t.x+t.y)%4)}
@@ -169,7 +181,8 @@ function drawCross(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16,off=(st.t*24)%8;
   ctx.save();ctx.translate(cx,cy);if(b.dr&&b.dr[0]===2)ctx.rotate(Math.PI);beltStrip(-16,16,off);ctx.restore();if(b.it[0]>=0)mini(b.it[0],cx,cy,0.85,3,1);
   ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(x+29,y+3,6,29);ctx.fillStyle=lg(ctx,x,y,x+32,y,['#aab4ba','#6d777d']);ctx.fillRect(x+3,y,26,32);
   ctx.save();ctx.translate(cx,cy);ctx.rotate(b.dr&&b.dr[1]===3?-Math.PI/2:Math.PI/2);beltStrip(-16,16,off);ctx.restore();if(b.it[1]>=0)mini(b.it[1],cx,cy,0.85,0,2);
-  ctx.fillStyle='#f0c21c';ctx.fillRect(x+3,y,2,32);ctx.fillRect(x+27,y,2,32);ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x+3,y,0.8,32);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x+28.2,y,0.8,32)}
+  ctx.fillStyle='#c5ced3';ctx.fillRect(x+3,y,2.2,32);ctx.fillRect(x+26.8,y,2.2,32);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+3,y,0.8,32);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x+28.2,y,0.8,32);
+  ctx.fillStyle=lg(ctx,0,y,0,y+32,['rgba(0,0,0,.28)','rgba(0,0,0,0)','rgba(0,0,0,0)','rgba(0,0,0,.28)']);ctx.fillRect(x+3,y,26,32)}
 function drawSmall(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16;
   const c0=b.k==='split'?'#7b868c':'#37707a';ctx.fillStyle='rgba(10,20,8,.3)';ctx.beginPath();ctx.moveTo(x+4,y+35);ctx.lineTo(x+31,y+35);ctx.lineTo(x+38,y+30);ctx.lineTo(x+38,y+6);ctx.lineTo(x+30,y+1);ctx.closePath();ctx.fill();
   rr(ctx,x+1,y+12,30,21,4);ctx.fillStyle=lg(ctx,0,y+24,0,y+33,[shade(c0,-0.35),shade(c0,-0.6)]);ctx.fill();ctx.strokeStyle=shade(c0,-0.75);ctx.lineWidth=1;ctx.stroke();ctx.translate(0,-5);
@@ -271,9 +284,7 @@ function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VI
   const vis=(x,y,m)=>x>x0-m&&x<x1+m&&y>y0-m&&y<y1+m,building=ui.tool!=='walk'||!!ui.move;
   if(building&&cam.z>=0.6){ctx.strokeStyle='rgba(255,255,255,.1)';ctx.lineWidth=1/cam.z;ctx.beginPath();for(let x=Math.ceil(x0/T)*T;x<=x1;x+=T){ctx.moveTo(x,y0);ctx.lineTo(x,y1)}for(let y=Math.ceil(y0/T)*T;y<=y1;y+=T){ctx.moveTo(x0,y);ctx.lineTo(x1,y)}ctx.stroke();
     ctx.fillStyle='rgba(255,70,50,.16)';for(let ty=Math.max(0,(y0/T)|0);ty<=Math.min(MH-1,(y1/T)|0);ty++)for(let tx=Math.max(0,(x0/T)|0);tx<=Math.min(MW-1,(x1/T)|0);tx++){const i=ty*MW+tx;if(!grid[i]&&(blocked[i]||cells[i].length))ctx.fillRect(tx*T,ty*T,T,T)}}
-  ctx.fillStyle='rgba(10,20,8,.3)';for(const t of belts)if(vis(t.x*T,t.y*T,40))beltHalves(t,(hx,hz)=>{const e=t.b?4:0;if(hz)ctx.fillRect(hx,t.y*T+9-e,16,23+2*e);else ctx.fillRect(t.x*T+9-e,hx,23+2*e,16)});
-  for(const t of belts)if(vis(t.x*T,t.y*T,40))beltHalves(t,(hx,hz)=>{const e=t.b?4:0;if(hz){ctx.fillStyle='#4b5459';ctx.fillRect(hx,t.y*T+26+e,16,3.5);ctx.fillStyle='#262c2f';ctx.fillRect(hx,t.y*T+28.6+e,16,0.9)}});
-  for(const t of belts)if(vis(t.x*T,t.y*T,40))drawBelt(t);
+  {const L=[];for(const t of belts)if(vis(t.x*T,t.y*T,40))L.push(t);drawBelts(L)}
   for(const t of belts)if(vis(t.x*T,t.y*T,40)){if(t.item>=0)beltItem(t,t);if(t.b&&t.b.item>=0)beltItem(t,t.b)}
   const ents=[];for(const b of blds){if(!vis(b.x*T,b.y*T,360))continue;ents.push([(b.y+b.h)*T-6,0,b]);if(isSt(b))for(const h of b.helpers)ents.push([h.y,1,h])}
   ents.push([st.player.y,2,null]);ents.sort((a,b)=>a[0]-b[0]);
