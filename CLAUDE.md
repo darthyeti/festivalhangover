@@ -133,6 +133,9 @@ bewusst und nach Freigabe aendern.
 - Schalter Laufen/Karte (Version 44, von Till am 30.11.2026 gewuenscht): Ein zweiter Tipp auf das Feld Laufen schaltet `ui.walk` um (`setWalk` in `grafik.js`).
   An: Die Figur folgt dem Finger. Aus: Ziehen verschiebt die Karte, die Figur bleibt stehen, Antippen waehlt weiter Gebaeude aus.
   Grund: Auf dem iPad gibt es sonst kein Verschieben mit einem Finger, die Figur lief immer mit. Gemerkt in `localStorage` unter `festivalhangover-laufen`.
+- Auswaehlen im Baumodus (Version 48, Till am 30.11.2026): Mit einem Bauwerkzeug waehlt ein Tipp auf ein vorhandenes Gebaeude es aus (`ui.sel`), das Werkzeug bleibt.
+  Ein frisch gesetzter Sortierer ist sofort ausgewaehlt, ein weiterer Tipp auf den ausgewaehlten Sortierer wechselt mit dem Sortierer-Werkzeug die Sorte.
+  Grund: Nach dem Setzen kam man nur ueber Laufen oder Karte an das Auswahlfenster. Die Stelle steht in `pUp` in `eingabe.js`.
 - Tasten am PC: `HOT` in `konstanten.js` ordnet 1 bis 0, Q, E, T und X den Werkzeugen zu, `HOTKEY` ist die Umkehrung fuer die Beschriftung der Leiste.
   R dreht, Z macht rueckgaengig, Esc waehlt Laufen, W, A, S, D und die Pfeile bewegen die Kamera.
 - Ton (E-020): `sfx(name,x,y,k)` aus `ton.js` spielt ein Geraeusch aus `FX`, mit `name==='sel'` den Klang der Bauteilart `k` aus `SEL`.
