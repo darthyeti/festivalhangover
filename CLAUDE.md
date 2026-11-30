@@ -138,6 +138,10 @@ bewusst und nach Freigabe aendern.
   zeichnet sie mit `itemShape` aus `grafik.js` neu, `--sheet datei.png` erzeugt ein Vergleichsblatt aller Motive. Die neuen Links im Seitenkopf tragen kein `?v=`,
   sonst wird die Versionspruefung rot. `display` steht bewusst auf `browser`: Als eigene App haette das Spiel auf dem iPad einen getrennten Speicher ohne Tills Spielstand.
   Kein Service Worker, keine Open-Graph-Tags (wenn, dann fuer alle Spiele gemeinsam).
+- Baender zeichnen (Version 42): `drawBelts(liste)` in `grafik.js` malt alle sichtbaren Bandfelder in Schichten (Schatten, Vorderwand, Rand, Fuge, Laufflaeche, Pfeile),
+  jede Schicht als ein Pfad. Spaetere Schichten ueberdecken fruehere, deshalb laeuft an Einmuendungen und Knicken kein Rand quer ueber die Laufflaeche.
+  Nicht wieder je Feld einzeln mit Rand zeichnen. `beltParts(t)` liefert die Haelften eines Felds, ein seitlicher Zulauf hat die Breite seines Herkunftsbands.
+  Farben stehen in `BELT`. Gelb ist dem Rand des Doppelbands vorbehalten, die Bruecke der Kreuzung hat ein Gelaender aus Stahl.
 - Optik: Bauteile haben einen Koerper (Deckflaeche nach oben versetzt, dunklere Vorderwand, Schlagschatten
   nach rechts unten). Maschinen unterscheiden sich durch Farbe und Sichtfenster, nicht durch Aufbauten
   (von Till am 20.11.2026 so gewuenscht).
