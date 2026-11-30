@@ -177,12 +177,15 @@ function drawBelts(L){if(!L.length)return;const off=(st.t*bspd()*T)%8,Q=L.map(be
 function beltItem(t,l){const cx=t.x*T+16,cy=t.y*T+16,p=Math.min(1,l.prog),f=l.from;let x,y;if(p<0.5){x=cx-DX[f]*(0.5-p)*T;y=cy-DY[f]*(0.5-p)*T}else{x=cx+DX[t.dir]*(p-0.5)*T;y=cy+DY[t.dir]*(p-0.5)*T}
   if(t.b){const s=l===t?-6.5:6.5;x+=s*(-DY[f]*(1-p)-DY[t.dir]*p);y+=s*(DX[f]*(1-p)+DX[t.dir]*p)}// Spur links oder rechts der Laufrichtung
   mini(l.item,x,y,(l.item>=RAW?0.95:0.85)*(t.b?0.82:1),(t.x*3+t.y)%12,(t.x+t.y)%4)}
-function drawCross(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16,off=(st.t*24)%8;
-  ctx.save();ctx.translate(cx,cy);if(b.dr&&b.dr[0]===2)ctx.rotate(Math.PI);beltStrip(-16,16,off);ctx.restore();if(b.it[0]>=0)mini(b.it[0],cx,cy,0.85,3,1);
-  ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(x+29,y+3,6,29);ctx.fillStyle=lg(ctx,x,y,x+32,y,['#aab4ba','#6d777d']);ctx.fillRect(x+3,y,26,32);
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(b.dr&&b.dr[1]===3?-Math.PI/2:Math.PI/2);beltStrip(-16,16,off);ctx.restore();if(b.it[1]>=0)mini(b.it[1],cx,cy,0.85,0,2);
-  ctx.fillStyle='#c5ced3';ctx.fillRect(x+3,y,2.2,32);ctx.fillRect(x+26.8,y,2.2,32);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+3,y,0.8,32);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x+28.2,y,0.8,32);
-  ctx.fillStyle=lg(ctx,0,y,0,y+32,['rgba(0,0,0,.28)','rgba(0,0,0,0)','rgba(0,0,0,0)','rgba(0,0,0,.28)']);ctx.fillRect(x+3,y,26,32)}
+// Kreuzung: unten das waagerechte Band, darueber die Bruecke mit dem senkrechten. Liegt an einer Achse ein Doppelband an, wird sie dort genauso breit gezeichnet.
+function drawCross(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16,off=(st.t*24)%8,wd=(dx,dy)=>{const X=b.x+dx,Y=b.y+dy;if(X<0||Y<0||X>=MW||Y>=MH)return false;const o=grid[Y*MW+X];return!!(o&&o.k==='belt'&&o.b)},
+    hL=wd(-1,0)||wd(1,0)?14:10,hT=wd(0,-1)||wd(0,1)?14:10,e=hT-10;
+  ctx.fillStyle=BELT.wallLo;ctx.fillRect(x,cy+hL,32,4);ctx.fillStyle=BELT.wall;ctx.fillRect(x,cy+hL,32,3);
+  ctx.save();ctx.translate(cx,cy);if(b.dr&&b.dr[0]===2)ctx.rotate(Math.PI);beltStrip(-16,16,off,hL);ctx.restore();if(b.it[0]>=0)mini(b.it[0],cx,cy,0.85,3,1);
+  ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(x+29+e,y+3,6,29);ctx.fillStyle=lg(ctx,x,y,x+32,y,['#aab4ba','#6d777d']);ctx.fillRect(x+3-e,y,26+2*e,32);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(b.dr&&b.dr[1]===3?-Math.PI/2:Math.PI/2);beltStrip(-16,16,off,hT);ctx.restore();if(b.it[1]>=0)mini(b.it[1],cx,cy,0.85,0,2);
+  ctx.fillStyle='#c5ced3';ctx.fillRect(x+3-e,y,2.2,32);ctx.fillRect(x+26.8+e,y,2.2,32);ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(x+3-e,y,0.8,32);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(x+28.2+e,y,0.8,32);
+  ctx.fillStyle=lg(ctx,0,y,0,y+32,['rgba(0,0,0,.28)','rgba(0,0,0,0)','rgba(0,0,0,0)','rgba(0,0,0,.28)']);ctx.fillRect(x+3-e,y,26+2*e,32)}
 function drawSmall(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16;
   const c0=b.k==='split'?'#7b868c':'#37707a';ctx.fillStyle='rgba(10,20,8,.3)';ctx.beginPath();ctx.moveTo(x+4,y+35);ctx.lineTo(x+31,y+35);ctx.lineTo(x+38,y+30);ctx.lineTo(x+38,y+6);ctx.lineTo(x+30,y+1);ctx.closePath();ctx.fill();
   rr(ctx,x+1,y+12,30,21,4);ctx.fillStyle=lg(ctx,0,y+24,0,y+33,[shade(c0,-0.35),shade(c0,-0.6)]);ctx.fill();ctx.strokeStyle=shade(c0,-0.75);ctx.lineWidth=1;ctx.stroke();ctx.translate(0,-5);
