@@ -143,6 +143,6 @@ function update(dt){if(st.done)return;st.t+=dt;updBelts(dt);for(const b of blds)
   goals();
   if(st.t-jamT>1||st.t<jamT){jamT=st.t;let n=0;for(const b of blds)if(jam(b))n++;if(n>jamN)sfx('warn');jamN=n}
   if(ui.busyT>st.t)ui.busyT=st.t;
-  if(st.left[0]+st.left[1]+st.left[2]+st.left[3]===0&&!st.tl&&!st.player.bag.length&&!AUTO.q.length&&st.t-ui.busyT>3&&blds.every(b=>!isSt(b)||(!b.buf.length&&b.helpers.every(h=>!h.load.length))))finish()}
+  if(!ui.tut&&st.left[0]+st.left[1]+st.left[2]+st.left[3]===0&&!st.tl&&!st.player.bag.length&&!AUTO.q.length&&st.t-ui.busyT>3&&blds.every(b=>!isSt(b)||(!b.buf.length&&b.helpers.every(h=>!h.load.length))))finish()}
 
 export {jam,msg,pop,straightOut,tryPush,update};

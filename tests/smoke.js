@@ -475,10 +475,19 @@ function serve() {
     const tentsIn = G.foot.filter(f => S[((f.y / T) | 0) * MW + ((f.x / T) | 0)]).length; G.st.money = 1e6; G.clear(40, 20, 70, 32); const bl = G.blocked.slice(); for (let i = 0; i < bl.length; i++) G.blocked[i] = S[i];
     const plan = G.planBelt(44, 20, 60, 32), cells = plan && (plan.cells || plan.path || plan), wet = Array.isArray(cells) ? cells.filter(c => S[(c.y != null ? c.y : c[1]) * MW + (c.x != null ? c.x : c[0])]).length : -1;
     const blockedBuild = !G.build('station', 54, 26); G.save(); return { hard: G.ui.hard, total: G.st.total, solid, onSolid, tentsIn, plan: !!plan, n: Array.isArray(cells) ? cells.length : -1, wet, blockedBuild, key: !!localStorage.getItem('montagmorgen2-v1-schwer2'), old: !!localStorage.getItem('montagmorgen2-v1') }; });
+  // Tutorial (E-024): eigene Uebungswiese, vier Schritte, nichts wird gespeichert, danach ist die normale Wiese wieder da.
+  const ctx5 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const page5 = await ctx5.newPage(); page5.on('pageerror', e => errors.push('tutorial: ' + e.message)); await page5.goto(url); await page5.waitForFunction(() => window.__G && window.__G.st);
+  const tut = await page5.evaluate(() => { const G = window.__G, o = {}, s = []; G.startTut(); o.total = G.st.total; o.tents = G.foot.length; o.money = G.st.money; G.draw(); s.push(G.ui.tut.step);
+    for (let i = 0; i < 10; i++) G.st.player.bag.push(0); G.draw(); s.push(G.ui.tut.step); G.st.player.bag.length = 0; G.st.earned = 5; G.draw(); s.push(G.ui.tut.step);
+    o.station = !!G.build('station', 14, 23); G.draw(); s.push(G.ui.tut.step); const p = G.planBelt(14, 24, 2, 26); o.plan = !!p; if (p) G.buildPlan(p); G.step(40); G.draw(); s.push(G.ui.tut.step); o.via = G.st.viaBelt; o.done = G.st.done;
+    G.save(); o.saved = JSON.parse(localStorage.getItem('montagmorgen2-v1') || '{}').n; G.endTut(); o.steps = s.join(''); o.after = G.st.total; o.tutOff = G.ui.tut === null && G.ui.start; return o; });
   await browser.close();
   server.close();
 
   const checks = [
+    ['Tutorial: Uebungswiese mit 94 Stueck und einem Zelt, 100 Euro Startgeld', tut.total === 94 && tut.tents === 1 && tut.money === 10000, JSON.stringify(tut)],
+    ['Tutorial: die vier Schritte schalten nacheinander weiter', tut.steps === '01234' && tut.station && tut.plan && tut.via >= 3 && !tut.done, JSON.stringify(tut)],
+    ['Tutorial: speichert nichts, danach ist die normale Wiese zurueck', tut.saved === 12390 && tut.after === 12390 && tut.tutOff, JSON.stringify(tut)],
     ['Stufe Schwer: 16520 Stueck, See und Wald sperren Felder, nichts liegt darauf', hard.hard && hard.total === 16520 && hard.solid > 200 && hard.onSolid === 0 && hard.tentsIn === 0, JSON.stringify(hard)],
     ['Stufe Schwer: Bandplaner fuehrt durch einen Durchgang im Waldstreifen, Bauen im See wird abgelehnt', hard.plan && hard.n > 30 && hard.wet === 0 && hard.blockedBuild, JSON.stringify(hard)],
     ['Stufe Schwer: eigener Spielstand, der normale bleibt unberuehrt', hard.key && !hard.old, `${hard.key}/${hard.old}`],
