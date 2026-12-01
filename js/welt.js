@@ -7,15 +7,16 @@ import {eraseItem} from './grafik.js';
 
 let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid;
 // Stufe Schwer (E-023): feste Hindernisse, um die Baender und Wege herum muessen. Ein See und Baumgruppen als Ellipsen, solid haelt je Feld 0 frei, 1 See, 2 Wald.
-const OBS=[{t:'see',x:1730,y:845,rx:235,ry:150},{t:'wald',x:445,y:835,rx:86,ry:112},{t:'wald',x:945,y:840,rx:150,ry:118},{t:'wald',x:1010,y:1462,rx:150,ry:92},{t:'wald',x:2345,y:250,rx:128,ry:92}];
-const obsList=()=>ui.hard?OBS:[],inObs=(x,y,m)=>obsList().some(o=>((x-o.x)/(o.rx+m))**2+((y-o.y)/(o.ry+m))**2<1);
+const OBS=[{t:'see',x:1730,y:845,rx:235,ry:150},{t:'wald',x:2345,y:250,rx:128,ry:92},
+  {t:'wald',x:434,y:848,rx:82,ry:64,p:5},{t:'wald',x:939,y:848,rx:327,ry:64,p:5},{t:'wald',x:1436,y:848,rx:74,ry:64,p:5},{t:'wald',x:2006,y:848,rx:52,ry:64,p:5},{t:'wald',x:2360,y:848,rx:206,ry:64,p:5}]; // Waldstreifen quer (Version 60, von Till so gewuenscht): teilt die Wiese ab dem Hof in oben und unten, Durchgaenge nur an den drei Laengswegen, der See liegt im Streifen. p macht die Ellipse eckig
+const obsList=()=>ui.hard?OBS:[],inO=(o,x,y,m)=>Math.abs((x-o.x)/(o.rx+m))**(o.p||2)+Math.abs((y-o.y)/(o.ry+m))**(o.p||2)<1,inObs=(x,y,m)=>obsList().some(o=>inO(o,x,y,m));
 const PYS=[WH*0.27,WH*0.74],PXS=[WW*0.22,WW*0.52,WW*0.83];
 const pathY=(k,x)=>PYS[k]+26*Math.sin(x/160+k*2),pathX=(k,y)=>PXS[k]+20*Math.sin(y/90+k);
 function pathDist(x,y){let d=1e9;for(let k=0;k<2;k++)d=Math.min(d,Math.abs(y-pathY(k,x)));for(let k=0;k<3;k++)d=Math.min(d,Math.abs(x-pathX(k,y)));return d}
 const inYard=(x,y)=>x<9.5*T&&y>21.5*T&&y<31.5*T;
 function genWorld(){
   const r=rng(WORLD_SEED);camps=[];foot=[];let tries=0;solid=new Uint8Array(MW*MH);
-  for(const o of obsList())for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)if(((tx*T+16-o.x)/o.rx)**2+((ty*T+16-o.y)/o.ry)**2<1)solid[ty*MW+tx]=o.t==='see'?1:2;
+  for(const o of obsList())for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)if(inO(o,tx*T+16,ty*T+16,0))solid[ty*MW+tx]=o.t==='see'?1:2;
   const HUES=['#d9482b','#2f7fc1','#e2a21d','#4d9b54','#7b4fa8','#d8d2c0','#1f9c9c','#e06a9a'];
   while(camps.length<105&&tries++<40000){
     const x=80+r()*(WW-160),y=70+r()*(WH-140);
