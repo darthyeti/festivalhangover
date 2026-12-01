@@ -5,7 +5,7 @@ import {medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPr
 import {belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
 import {buyUp,canBuild,canMove,confirmPlan,demolish,freeTile,price,save,toggleCross,topo,undo} from './bauen.js';
 import {jam} from './logik.js';
-import {setVol,volName} from './ton.js';
+import {setVol,sfx,volName} from './ton.js';
 import {start} from './eingabe.js';
 
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -409,7 +409,7 @@ function topBtn(x,w,label,cb,on,size){rr(ctx,x,11,w,30,9);ctx.fillStyle=on===fal
 function drawTop(){const pr=GOALS[GOALS.length-1].val(st); // ein Wert fuer Pfand und Zelte, derselbe wie im letzten Ziel
   {const x=10,bx=x+72,bw=176;pill(x,264);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
     rr(ctx,bx,15,bw,9,4.5);ctx.fillStyle='#0d1011';ctx.fill();if(pr>0){rr(ctx,bx,15,Math.max(9,bw*pr),9,4.5);ctx.fillStyle=lg(ctx,bx,0,bx+bw,0,['#6fa544','#a4c964']);ctx.fill()}
-    const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(st.ph>=GOALS.length-1){const md=medals().find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
+    const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(ui.tut)txt('Tutorial · Übungswiese',bx+bw/2,38,10.5,'#cfd8cf','center');else if(st.ph>=GOALS.length-1){const md=medals().find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
   {const w=412,x=Math.round((W-w)/2);pill(x,w);for(let m=0;m<4;m++){mini(m,x+24+m*66,26,1,1,m);txt(String(st.left[m]),x+39+m*66,31,12.5,'#e6ecef','left',true)}
     const tx=x+288;ctx.beginPath();ctx.moveTo(tx-11,33);ctx.quadraticCurveTo(tx-9,17,tx,16);ctx.quadraticCurveTo(tx+9,17,tx+11,33);ctx.closePath();ctx.fillStyle='#e0703a';ctx.fill();ctx.strokeStyle='#7a3414';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#1b2226';ctx.beginPath();ctx.moveTo(tx-3,33);ctx.lineTo(tx,23);ctx.lineTo(tx+3,33);ctx.closePath();ctx.fill();txt(String(st.tl),tx+15,31,12.5,'#e6ecef','left',true);
     ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x+342,15,1,22);const mm=Math.floor(st.t/60),ss=Math.floor(st.t%60);txt(mm+':'+(ss<10?'0':'')+ss,x+w-14,31.5,14,'#f3efe2','right',true)}
@@ -516,6 +516,34 @@ function startScene(x,sy,w,yb){const h1=k=>((k*2654435761)>>>0)/4294967296,TE=[[
       pl('#a93322',[[-9,-17],[9,-17],[13,-20],[-5,-20]]);pl('#d64a32',[[-9,-17],[9,-17],[8,-14.6],[-8,-14.6]]);
       ln('#c9d0d4',1.2,[-11,0,9,-17,11,0,-9,-17,-9,-17,-10,-28,9,-17,8,-28]);ln('#1b2226',1.8,[-11,0,-11.2,0.2,11,0,11.2,0.2,-7,-3,-7.2,-2.8,15,-3,15.2,-2.8]);
       ln('#8f2a1c',2.3,[-10,-28,-6.4,-31,8,-28,12,-31]);ctx.lineCap='butt';ctx.lineJoin='miter';ctx.restore()}}
+// Tutorial (E-024 a, erster Teil, Version 61): eigene Uebungswiese (ui.tut, genWorld baut sie), nichts wird gespeichert, die Zeit zaehlt nicht.
+// Jeder Schritt hat eine Bedingung (ok) und liefert je Bild, was hervorzuheben ist: sp (Rechteck in Bildkoordinaten), tap oder drag (Geste der Hand), b (zwei Zeilen Text).
+// Die Fuehrung sperrt keine Eingaben, sie zeigt nur. Positionen im Dock und in der Planleiste kommen aus DOCK, nie feste Zahlen.
+const sX=x=>VIEW.x+VIEW.w/2+(x-cam.x)*cam.z,sY=y=>VIEW.y+VIEW.h/2+(y-cam.y)*cam.z,wr=(x,y,w,h)=>({x:sX(x),y:sY(y),w:w*cam.z,h:h*cam.z,r:14}),bR=(b,m)=>wr(b.x*T-m,b.y*T-m,b.w*T+2*m,b.h*T+2*m),dockR=id=>({x:DOCK.xs[TOOLS.indexOf(id)]-1,y:DOCK.ty-1,w:DOCK.s+2,h:DOCK.s+2,r:13,dock:true});
+const TUT=[
+  {t:'Pfand einsammeln',ok:()=>st.player.bag.length>=10,f:()=>({sp:wr(520,750,290,200),drag:[sX(560),sY(915),sX(770),sY(800)],b:['Zieh mit dem Finger über das Pfand.','Die Figur läuft hinterher und sammelt es in die Tüte.']})},
+  {t:'Zur Annahme bringen',ok:()=>st.earned>0&&!st.player.bag.length,f:()=>{const A=blds.find(b=>b.k==='auto');return{sp:bR(A,26),tap:[sX((A.x+A.w)*T+14),sY((A.y+A.h/2)*T)],b:['Tipp neben die Annahme links, die Figur läuft hin.','Dort wird die Tüte geleert und bezahlt.']}}},
+  {t:'Sammelstation setzen',ok:()=>blds.some(b=>b.k==='station'),f:()=>ui.tool!=='station'?{sp:dockR('station'),b:['Tipp unten in der Leiste auf die Sammelstation.','Ihre Helfer sammeln für dich.']}:{sp:wr(14*T,23*T,2*T,2*T),tap:[sX(15*T),sY(24*T)],b:['Tipp auf das markierte Feld neben dem Lager.','Die Helfer räumen alles im Umkreis der Station.']}},
+  {t:'Band zur Annahme',ok:()=>st.viaBelt>=3,f:()=>{const S=blds.find(b=>b.k==='station'),A=blds.find(b=>b.k==='auto');if(belts.length>=3)return{b:['Gut. Die Helfer bringen Pfand zur Station,','das Band fährt es zur Annahme.']};
+    if(ui.tool!=='belt')return{sp:dockR('belt'),b:['Tipp unten in der Leiste auf das Band.','Ein Band bringt das Pfand von selbst zur Annahme.']};
+    if(ui.plan)return{sp:{x:W/2-276,y:DOCK.y-47,w:302,h:36,r:8},tap:[W/2-125,DOCK.y-26],b:['Das Spiel schlägt einen Weg vor.','Tipp auf Bauen.']};
+    if(ui.planA)return{sp:bR(A,10),tap:[sX((A.x+A.w/2)*T),sY((A.y+A.h/2)*T)],b:['Jetzt die Annahme antippen:','Dort soll das Band enden.']};
+    return{sp:bR(S,10),tap:[sX((S.x+S.w/2)*T),sY((S.y+S.h/2)*T)],b:['Tipp auf die Sammelstation:','Dort beginnt das Band.']}}},
+  {t:'Das waren die Grundlagen',ok:()=>false,f:()=>({end:true,b:['Sammeln, abgeben, Station und Band kannst du jetzt.','Sortierer, Pressen und Zelte folgen im zweiten Teil.']})}];
+function startTut(){if(!ui.tut)save();ui.tut={step:0};start(true);ui.start=false;ui.walk=true;cam.z=1.1;cam.x=560;cam.y=850;cam.follow=false} // die Kamera folgt im Tutorial nicht: Annahme und Lager bleiben zusammen im Bild
+function endTut(){ui.tut=null;start(false);ui.start=true;ui.resetArm=0}
+function tutHand(x,y,k){ctx.save();ctx.translate(x,y+4);ctx.scale(1-0.08*k,1-0.08*k);ctx.strokeStyle='rgba(255,255,255,'+(0.9-0.6*k)+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-4,10+10*k,0,6.3);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.strokeStyle='#1b2226';ctx.lineWidth=2;rr(ctx,-6,-6,12,28,6);ctx.fill();ctx.stroke();rr(ctx,-16,10,32,26,11);ctx.fill();ctx.stroke();rr(ctx,-6,-6,12,24,6);ctx.fill();ctx.restore()}
+function drawTut(){const U=ui.tut;if(!U||ui.menu)return;while(U.step<TUT.length-1&&TUT[U.step].ok()){U.step++;sfx('goal')}const D=TUT[U.step],q=D.f(),now=performance.now(),n=TUT.length-1,sp=q.sp;
+  if(sp){ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);const r=Math.min(sp.r,sp.w/2,sp.h/2),x=sp.x,y=sp.y,w=sp.w,h=sp.h;ctx.moveTo(x+r,y);ctx.arcTo(x,y,x,y+h,r);ctx.arcTo(x,y+h,x+w,y+h,r);ctx.arcTo(x+w,y+h,x+w,y,r);ctx.arcTo(x+w,y,x,y,r);ctx.closePath();ctx.fillStyle='rgba(8,14,12,.5)';ctx.fill();ctx.restore();
+    const k=0.5+0.5*Math.sin(now/260);rr(ctx,x-3,y-3,w+6,h+6,r+3);ctx.strokeStyle='#ffe27a';ctx.lineWidth=3;ctx.stroke();rr(ctx,x-9-4*k,y-9-4*k,w+18+8*k,h+18+8*k,r+10);ctx.strokeStyle='rgba(255,226,122,'+(0.45-0.3*k)+')';ctx.lineWidth=2;ctx.stroke();
+    if(sp.dock){const ax=x+w/2,ay=y-14-6*k;ctx.strokeStyle='#ffe27a';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay-44);ctx.lineTo(ax,ay);ctx.moveTo(ax-10,ay-12);ctx.lineTo(ax,ay);ctx.lineTo(ax+10,ay-12);ctx.stroke();ctx.lineCap='butt';tutHand(ax,y+h/2,(now/700)%1)}}
+  if(q.drag){const g=q.drag,t=(now/1900)%1,e=t<0.8?t/0.8:1;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.setLineDash([9,8]);ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(g[2],g[3]);ctx.stroke();ctx.setLineDash([]);tutHand(g[0]+(g[2]-g[0])*e,g[1]+(g[3]-g[1])*e,0)}
+  if(q.tap)tutHand(q.tap[0],q.tap[1],(now/700)%1);
+  const x=10,y=TOPY+8,w=440,h=q.end?150:128;card(x,y,w,h,14,0.96);rr(ctx,x,y,w,h,14);ctx.strokeStyle='rgba(255,226,122,.6)';ctx.lineWidth=1.4;ctx.stroke();
+  txt(q.end?'TUTORIAL · TEIL 1 GESCHAFFT':'TUTORIAL · SCHRITT '+(U.step+1)+' VON '+n,x+16,y+22,10,'#9be28a','left',true);for(let k=0;k<n;k++){rr(ctx,x+w-16-(n-k)*14,y+15,10,5,2.5);ctx.fillStyle=k<U.step||q.end?'#9be28a':k===U.step?'#ffe27a':'rgba(255,255,255,.18)';ctx.fill()}
+  txt(D.t,x+16,y+47,18,'#f3efe2','left',true);q.b.forEach((s,i)=>txt(s,x+16,y+68+i*17,12.5,'#cfd8dc'));
+  if(q.end)bigBtn(x+16,y+h-48,200,36,'Zurück zum Start','go',()=>endTut(),13.5);else{rr(ctx,x+w-128,y+h-32,112,22,11);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();txt('Tutorial beenden',x+w-72,y+h-17,10.5,'#aeb7bc','center');button(x+w-128,y+h-34,112,26,()=>endTut())}}
 // Stufe wechseln (E-023): Jede Stufe hat ihren eigenen Spielstand, der Wechsel laedt ihn oder beginnt neu. Der Startbildschirm bleibt offen.
 function setHard(v){if(ui.hard===v)return;save();ui.hard=v;try{localStorage.setItem('festivalhangover-stufe',v?'schwer':'normal')}catch(e){}start(false);ui.start=true;ui.resetArm=0}
 // Startbildschirm (E-020): Titel, Sonnenaufgang, Zelte. Haelt das Spiel an, bis ein Knopf getippt wird (ui.start).
@@ -529,6 +557,7 @@ function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H
   txt('Das Festival ist vorbei. Die Wiese räumt sich nicht von selbst.',W/2,y+156,15,'#fff0d0','center');
   [['Normal','12.000 Stück',false],['Schwer','16.000 Stück, geteilte Wiese',true]].forEach((q,i)=>{const bw=178,bx=W/2-bw-4+i*(bw+8),by=y+172,on=ui.hard===q[2];rr(ctx,bx,by,bw,40,12);ctx.fillStyle=on?'rgba(22,28,29,.86)':'rgba(22,28,29,.42)';ctx.fill();ctx.strokeStyle=on?'#ffe27a':'rgba(255,255,255,.22)';ctx.lineWidth=on?1.6:1;ctx.stroke();
     txt(q[0],bx+bw/2,by+17,13,on?'#ffe27a':'#e9f2e0','center',true);txt(q[1],bx+bw/2,by+32,10,on?'#f3efe2':'#cfd8cf','center');button(bx,by,bw,40,()=>setHard(q[2]))});
+  {const bw=150,bx=x+w-bw-18,by=y+18;rr(ctx,bx,by,bw,34,12);ctx.fillStyle='rgba(22,28,29,.6)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.stroke();txt('Tutorial · 5 Minuten',bx+bw/2,by+22,12,'#fff6e0','center',true);button(bx,by,bw,34,()=>startTut())}
   const bb=(bx,bw,label,art,cb)=>bigBtn(bx,y+h-112,bw,52,label,art,cb,17);
   if(has){bb(W/2-250,300,'Weiterspielen · '+tm(st.t),'go',()=>{ui.start=false;ui.resetArm=0});bb(W/2+70,180,ui.resetArm>0?'Wirklich neu?':'Neue Partie',ui.resetArm>0?'warn':'dark',()=>{if(ui.resetArm>0){try{localStorage.removeItem(saveKey())}catch(e){}start(true);ui.start=false}else ui.resetArm=3})}
   else bb(W/2-130,260,"Los geht's",'go',()=>{ui.start=false});
@@ -538,16 +567,16 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   if(ui.tool!=='belt'&&(ui.planA||ui.plan)){ui.planA=null;ui.plan=null}
   if(ui.groundDirty){const R=ui.groundDirty;ui.groundDirty=false;buildGround(R===true?null:R)}
   if(ui.topoDirty)topo();if(st.t-ui.mmT>0.6||st.t<ui.mmT){ui.mmT=st.t;buildMini();updFresh(false)}
-  if(endE()>=0){cam.follow=false;ui.sel=null;cam.z+=(0.5-cam.z)*0.04;cam.x+=(WW/2-cam.x)*0.04;cam.y+=(WH/2-cam.y)*0.04;endBloom()}else{if(endN)endBloom();if(cam.follow&&ui.tool==='walk'){cam.x+=(st.player.x-cam.x)*0.08;cam.y+=(st.player.y-cam.y)*0.08}}clampCam();
+  if(endE()>=0){cam.follow=false;ui.sel=null;cam.z+=(0.5-cam.z)*0.04;cam.x+=(WW/2-cam.x)*0.04;cam.y+=(WH/2-cam.y)*0.04;endBloom()}else{if(endN)endBloom();if(cam.follow&&ui.tool==='walk'&&!ui.tut){cam.x+=(st.player.x-cam.x)*0.08;cam.y+=(st.player.y-cam.y)*0.08}}clampCam();
   const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;
   drawWorld();drawLight();
   if(st.done){drawTop();drawToast();drawEnd();drawStart();drawMenu();return} // Abschluss: freier Blick auf die Wiese, nur die Kopfleiste bleibt
   drawGoal();
   if(ui.move||ui.tool!=='walk'){const tip=ui.move?'Neuen Platz antippen · Laufen oder Esc bricht ab':ui.tool==='belt'?(ui.plan?'Vorschlag prüfen · anderes Ziel ändert ihn':ui.planA?'Ziel antippen · Start nochmal: Einzelfeld':'Start antippen, dann Ziel · Ziehen legt direkt'):ui.tool==='demo'?'Tippen oder ziehen reißt ab · Zelt antippen baut es für '+euro(TENT_COST)+' ab':ui.tool==='sort'?'Tippen setzt, auch direkt auf ein Band · der neue Sortierer ist gleich ausgewählt: Sorte und Auswurf im Fenster rechts, noch ein Tipp auf ihn wechselt die Sorte':ui.tool==='ab'?'Tippen setzt · der Trupp baut Zelte auf der ganzen Wiese ab, nahe zuerst · ein Band führt Planen und Gestänge zu den Pressen':ui.tool==='split'?'Tippen setzt, auch direkt auf ein Band':ui.tool==='wide'?'Über vorhandene Bänder tippen oder ziehen: zweite Spur, doppelte Menge':'Tippen setzt · ein vorhandenes Gebäude antippen wählt es aus · Karte mit zwei Fingern, rechter Maustaste oder WASD verschieben';
     if(performance.now()-dockT>6000){ctx.font='11px '+FONT;const tw=ctx.measureText(tip).width+24,tx=Math.max(20,(W-tw)/2);rr(ctx,tx,DOCK.y-32,tw,22,11);ctx.fillStyle='rgba(16,22,20,.8)';ctx.fill();txt(tip,tx+12,DOCK.y-17,11,'#cfd8dc')}}// erst wenn die Infokarte weg ist
-  drawMiniMap();drawPanel();drawTop();drawToolbar();drawPlanBar();drawToast();
+  drawMiniMap();drawPanel();drawTop();drawToolbar();drawPlanBar();drawToast();drawTut();
   drawEnd();
   drawStart();
   drawMenu()}
 
-export {DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
+export {startTut,endTut,DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
