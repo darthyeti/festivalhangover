@@ -97,7 +97,7 @@ bewusst und nach Freigabe aendern.
 - Stufe Schwer (E-023 c, erster Schritt, Version 58): Auswahl auf dem Startbildschirm (`setHard` in `grafik.js`), gemerkt in `localStorage` unter `festivalhangover-stufe`, im Spiel `ui.hard`.
   Gleiche Flaeche, `HARD_ITEMS` Stueck Pfand, dazu ein See und vier Baumgruppen (`OBS` in `welt.js`, Ellipsen). `solid` haelt je Feld 0 frei, 1 See, 2 Wald, `calcBlocked()` beginnt damit.
   Auf Hindernissen entstehen keine Lager und kein Pfand, Bauen, Bandplaner und Wege behandeln sie wie Zelte, die nie weggehen. `drawObs()` zeichnet sie mit eigener Zufallsfolge in die Bodenebene.
-  Eigene Wertung (`MEDALS_H`, `PROFIT_H`, geschaetzt, nach Tills ersten Partien nachziehen), eigener Spielstand und eigene Bestwerte: `medals()`, `profit()`, `saveKey()`, `lvl()` aus `zustand.js`.
+  Eigene Wertung (`MEDALS_H`, `PROFIT_H`: seit Version 59 Gold 43 min und 4.500 €, gesetzt nach Tills erster Partie mit 45:21 und 3.494 €, weiter beobachten), eigener Spielstand und eigene Bestwerte: `medals()`, `profit()`, `saveKey()`, `lvl()` aus `zustand.js`.
   Nirgends `MEDALS`, `PROFIT` oder `SAVE_KEY` direkt benutzen. Die doppelt so grosse Wiese (Option b) kommt erst, wenn sich die Hindernisse bewaehrt haben.
 - Preise: `price(k)` in `bauen.js`. Stationen werden je Stueck 12 % teurer, Maschinen je weiterer
   derselben Art um den Faktor `MORE`. Der Abriss erstattet immer den gezahlten Preis (`b.paid`).
