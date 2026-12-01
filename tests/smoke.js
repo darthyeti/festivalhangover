@@ -474,7 +474,7 @@ function serve() {
   const hard = await page4.evaluate(() => { const G = window.__G, T = G.T, MW = G.MW; let solid = 0, onSolid = 0; const S = G.solid; for (let i = 0; i < S.length; i++) if (S[i]) { solid++; if (G.cells[i].length) onSolid++; }
     const tentsIn = G.foot.filter(f => S[((f.y / T) | 0) * MW + ((f.x / T) | 0)]).length; G.st.money = 1e6; G.clear(40, 20, 70, 32); const bl = G.blocked.slice(); for (let i = 0; i < bl.length; i++) G.blocked[i] = S[i];
     const plan = G.planBelt(44, 20, 60, 32), cells = plan && (plan.cells || plan.path || plan), wet = Array.isArray(cells) ? cells.filter(c => S[(c.y != null ? c.y : c[1]) * MW + (c.x != null ? c.x : c[0])]).length : -1;
-    const blockedBuild = !G.build('station', 54, 26); G.save(); return { hard: G.ui.hard, total: G.st.total, solid, onSolid, tentsIn, plan: !!plan, n: Array.isArray(cells) ? cells.length : -1, wet, blockedBuild, key: !!localStorage.getItem('montagmorgen2-v1-schwer'), old: !!localStorage.getItem('montagmorgen2-v1') }; });
+    const blockedBuild = !G.build('station', 54, 26); G.save(); return { hard: G.ui.hard, total: G.st.total, solid, onSolid, tentsIn, plan: !!plan, n: Array.isArray(cells) ? cells.length : -1, wet, blockedBuild, key: !!localStorage.getItem('montagmorgen2-v1-schwer2'), old: !!localStorage.getItem('montagmorgen2-v1') }; });
   await browser.close();
   server.close();
 

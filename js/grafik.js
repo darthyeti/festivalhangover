@@ -527,7 +527,7 @@ function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H
   rr(ctx,x,y,w,h,22);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.2;ctx.stroke();
   txt('MONTAGMORGEN, 6 UHR',W/2,y+58,13,'#ffe9b0','center',true);ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;txt('FESTIVALHANGOVER',W/2,y+122,58,'#fff6e0','center',true);ctx.restore();
   txt('Das Festival ist vorbei. Die Wiese räumt sich nicht von selbst.',W/2,y+156,15,'#fff0d0','center');
-  [['Normal','12.000 Stück',false],['Schwer','16.000 Stück, See und Wald',true]].forEach((q,i)=>{const bw=178,bx=W/2-bw-4+i*(bw+8),by=y+172,on=ui.hard===q[2];rr(ctx,bx,by,bw,40,12);ctx.fillStyle=on?'rgba(22,28,29,.86)':'rgba(22,28,29,.42)';ctx.fill();ctx.strokeStyle=on?'#ffe27a':'rgba(255,255,255,.22)';ctx.lineWidth=on?1.6:1;ctx.stroke();
+  [['Normal','12.000 Stück',false],['Schwer','16.000 Stück, geteilte Wiese',true]].forEach((q,i)=>{const bw=178,bx=W/2-bw-4+i*(bw+8),by=y+172,on=ui.hard===q[2];rr(ctx,bx,by,bw,40,12);ctx.fillStyle=on?'rgba(22,28,29,.86)':'rgba(22,28,29,.42)';ctx.fill();ctx.strokeStyle=on?'#ffe27a':'rgba(255,255,255,.22)';ctx.lineWidth=on?1.6:1;ctx.stroke();
     txt(q[0],bx+bw/2,by+17,13,on?'#ffe27a':'#e9f2e0','center',true);txt(q[1],bx+bw/2,by+32,10,on?'#f3efe2':'#cfd8cf','center');button(bx,by,bw,40,()=>setHard(q[2]))});
   const bb=(bx,bw,label,art,cb)=>bigBtn(bx,y+h-112,bw,52,label,art,cb,17);
   if(has){bb(W/2-250,300,'Weiterspielen · '+tm(st.t),'go',()=>{ui.start=false;ui.resetArm=0});bb(W/2+70,180,ui.resetArm>0?'Wirklich neu?':'Neue Partie',ui.resetArm>0?'warn':'dark',()=>{if(ui.resetArm>0){try{localStorage.removeItem(saveKey())}catch(e){}start(true);ui.start=false}else ui.resetArm=3})}

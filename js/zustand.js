@@ -16,8 +16,8 @@ const upPrice=u=>Math.round(u.base*Math.pow(u.g,st.up[u.k])/10)*10;
 const stR=()=>(8+3*st.up.range)*T,abR=()=>1e9,bspd=()=>3+1.5*st.up.belt,isOpen=k=>!(OPEN[k]>st.ph),isSt=b=>b.k==='station'||b.k==='ab';
 // Sorten, die ein Sortierer waehlen kann. Mit jeder Presse kommt ihr Ballen dazu, mit dem Abbautrupp Plane und Gestaenge
 const sorts=()=>{const a=[0,1,2,3];if(isOpen('pd'))a.push(4);if(isOpen('pp'))a.push(5);if(isOpen('ab'))a.push(8,9);return a},nSort=()=>sorts().length,nextSort=f=>{const a=sorts();return a[(a.indexOf(f)+1)%a.length]};
-// Stufe (E-023): Schwer hat eigene Wertung, eigenen Spielstand und eigene Bestwerte (Anhang '-schwer')
-const medals=()=>ui.hard?MEDALS_H:MEDALS,profit=()=>ui.hard?PROFIT_H:PROFIT,lvl=()=>ui.hard?'-schwer':'',saveKey=()=>SAVE_KEY+lvl();
+// Stufe (E-023): Schwer hat eigene Wertung, eigenen Spielstand und eigene Bestwerte (Anhang '-schwer2': die 2 seit Version 60, weil der Waldstreifen die Wiese geaendert hat, alte Staende und Bestwerte gelten nicht mehr)
+const medals=()=>ui.hard?MEDALS_H:MEDALS,profit=()=>ui.hard?PROFIT_H:PROFIT,lvl=()=>ui.hard?'-schwer2':'',saveKey=()=>SAVE_KEY+lvl();
 function toast(txt){ui.toast={txt,t:performance.now()}}
 
 export {medals,profit,lvl,saveKey,abR,bspd,cam,isOpen,isSt,nSort,nextSort,sorts,resetState,st,stR,toast,ui,upPrice};
