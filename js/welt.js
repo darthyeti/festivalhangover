@@ -86,6 +86,9 @@ function findPath(ax,ay,bx,by){const cl=(v,m)=>v<0?0:v>=m?m-1:v,sx=cl((ax/T)|0,M
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const m=ny*MW+nx;if(!free(m))continue;
       if(dx&&dy&&(blocked[y*MW+nx]||blocked[ny*MW+x]))continue;const c=pG[q]+(dx&&dy?1.414:1);if(pS[m]===pStamp&&pG[m]<=c)continue;pS[m]=pStamp;pG[m]=c;pF[m]=q;push(m,c+h(m))}}
   const pts=[];for(let q=found?g:best;q!==s&&q>=0;q=pF[q])pts.push({x:(q%MW)*T+16,y:((q/MW)|0)*T+16});pts.reverse();if(found&&pts.length)pts[pts.length-1]={x:bx,y:by};return pts}
+// Nachschub fuer das Tutorial: n Stueck der Sorte m rund um das Lager der Uebungswiese. Die Grafik baut danach die Pfandebene neu.
+function addItems(n,m){const r=rng(777+items.length);let k=0,g=0;while(k<n&&g++<n*40){const a=r()*6.28,d=40+r()*90,x=660+Math.cos(a)*d*1.3,y=850+Math.sin(a)*d*0.85,c=((y/T)|0)*MW+((x/T)|0);if(grid[c]||blocked[c])continue;
+    const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c};items.push(it);cells[c].push(it);st.left[m]++;st.total++;k++}}
 function removeItem(it){if(!it.alive)return;it.alive=false;const c=cells[it.c];c.splice(c.indexOf(it),1);st.left[it.m]--;eraseItem(it)}
 
-export {obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
+export {addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
