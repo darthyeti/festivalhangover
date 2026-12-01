@@ -2,7 +2,7 @@
 // Vorgerenderte Ebenen, Sprites, Zeichenfunktionen, Oberflaeche.
 import {PROFIT,HOTKEY,LAST_TENTS,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,BT,DX,DY,FONT,H,LS,MH,MW,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,TY,UPS,VERSION,VIEW,W,WH,WIDE_COST,WW,euro,rng} from './konstanten.js';
 import {medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
-import {belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
+import {addItems,belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
 import {buyUp,canBuild,canMove,confirmPlan,demolish,freeTile,price,save,toggleCross,topo,undo} from './bauen.js';
 import {jam} from './logik.js';
 import {setVol,sfx,volName} from './ton.js';
@@ -414,13 +414,13 @@ function drawTop(){const pr=GOALS[GOALS.length-1].val(st); // ein Wert fuer Pfan
     const tx=x+288;ctx.beginPath();ctx.moveTo(tx-11,33);ctx.quadraticCurveTo(tx-9,17,tx,16);ctx.quadraticCurveTo(tx+9,17,tx+11,33);ctx.closePath();ctx.fillStyle='#e0703a';ctx.fill();ctx.strokeStyle='#7a3414';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#1b2226';ctx.beginPath();ctx.moveTo(tx-3,33);ctx.lineTo(tx,23);ctx.lineTo(tx+3,33);ctx.closePath();ctx.fill();txt(String(st.tl),tx+15,31,12.5,'#e6ecef','left',true);
     ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x+342,15,1,22);const mm=Math.floor(st.t/60),ss=Math.floor(st.t%60);txt(mm+':'+(ss<10?'0':'')+ss,x+w-14,31.5,14,'#f3efe2','right',true)}
   {ctx.font='600 22px '+FONT;const mw=Math.max(96,ctx.measureText(euro(st.money)).width),w=mw+196,x=W-10-w,n=ui.undo.length;pill(x,w);
-    topBtn(x+4,30,'−',()=>{cam.z=Math.max(0.4,cam.z/1.25)},true,18);topBtn(x+38,30,'+',()=>{cam.z=Math.min(2.2,cam.z*1.25)},true,18);topBtn(x+72,92,'Rückgängig',()=>undo(),n>0);
+    topBtn(x+4,30,'−',()=>{cam.z=Math.max(0.4,cam.z/1.25)},true,18);topBtn(x+38,30,'+',()=>{cam.z=Math.min(2.2,cam.z*1.25)},true,18);topBtn(x+72,92,'Rückgängig',()=>undo(),n>0);undoR.x=x+72;
     ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x+173,15,1,22);txt(euro(st.money),x+w-14,34,22,'#ffe27a','right',true)}}
 // Die letzten Stuecke auf der Wiese: ab LAST_N werden sie auf Karte und Minikarte markiert, sonst sucht man sie von Hand
 const LAST_N=40;
-function lastItems(){const L=st.left,n=L[0]+L[1]+L[2]+L[3];if(n<1||n>LAST_N||st.done)return null;const out=[];for(const it of items)if(it.alive)out.push(it);return out}
+function lastItems(){const L=st.left,n=L[0]+L[1]+L[2]+L[3];if(n<1||n>LAST_N||st.done||ui.tut)return null;const out=[];for(const it of items)if(it.alive)out.push(it);return out}
 // Die letzten Zelte: ab LAST_TENTS blinken sie wie die letzten Stuecke
-function lastTents(){if(st.tl<1||st.tl>LAST_TENTS||st.done)return null;return foot.filter(f=>!f.o.gone)}
+function lastTents(){if(st.tl<1||st.tl>LAST_TENTS||st.done||ui.tut)return null;return foot.filter(f=>!f.o.gone)}
 function drawMiniMap(){const x=MM.x,y=MM.y,w=MM.w,h=MM.h;card(x-6,y-6,w+12,h+12,14);ctx.save();rr(ctx,x,y,w,h,8);ctx.clip();ctx.imageSmoothingEnabled=false;ctx.drawImage(mmL,x,y,w,h);ctx.imageSmoothingEnabled=true;ctx.restore();
   const p=st.player;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+p.x/WW*w,y+p.y/WH*h,2.5,0,6.3);ctx.fill();
   const last=lastItems();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);for(const it of last){const px=x+it.x/WW*w,py=y+it.y/WH*h;ctx.strokeStyle='rgba(255,60,40,'+(0.9-0.5*k)+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,3+4*k,0,6.3);ctx.stroke();ctx.fillStyle='#ff4a36';ctx.beginPath();ctx.arc(px,py,2.2,0,6.3);ctx.fill()}}
@@ -520,6 +520,7 @@ function startScene(x,sy,w,yb){const h1=k=>((k*2654435761)>>>0)/4294967296,TE=[[
 // Jeder Schritt hat eine Bedingung (ok) und liefert je Bild, was hervorzuheben ist: sp (Rechteck in Bildkoordinaten), tap oder drag (Geste der Hand), b (zwei Zeilen Text).
 // Die Fuehrung sperrt keine Eingaben, sie zeigt nur. Positionen im Dock und in der Planleiste kommen aus DOCK, nie feste Zahlen.
 const sX=x=>VIEW.x+VIEW.w/2+(x-cam.x)*cam.z,sY=y=>VIEW.y+VIEW.h/2+(y-cam.y)*cam.z,wr=(x,y,w,h)=>({x:sX(x),y:sY(y),w:w*cam.z,h:h*cam.z,r:14}),bR=(b,m)=>wr(b.x*T-m,b.y*T-m,b.w*T+2*m,b.h*T+2*m),dockR=id=>({x:DOCK.xs[TOOLS.indexOf(id)]-1,y:DOCK.ty-1,w:DOCK.s+2,h:DOCK.s+2,r:13,dock:true});
+const undoR={x:0,y:11,w:92,h:30};
 const TUT=[
   {t:'Pfand einsammeln',ok:()=>st.player.bag.length>=10,f:()=>({sp:wr(520,750,290,200),drag:[sX(560),sY(915),sX(770),sY(800)],b:['Zieh mit dem Finger über das Pfand.','Die Figur läuft hinterher und sammelt es in die Tüte.']})},
   {t:'Zur Annahme bringen',ok:()=>st.earned>0&&!st.player.bag.length,f:()=>{const A=blds.find(b=>b.k==='auto');return{sp:bR(A,26),tap:[sX((A.x+A.w)*T+14),sY((A.y+A.h/2)*T)],b:['Tipp neben die Annahme links, die Figur läuft hin.','Dort wird die Tüte geleert und bezahlt.']}}},
@@ -529,19 +530,39 @@ const TUT=[
     if(ui.plan)return{sp:{x:W/2-276,y:DOCK.y-47,w:302,h:36,r:8},tap:[W/2-125,DOCK.y-26],b:['Das Spiel schlägt einen Weg vor.','Tipp auf Bauen.']};
     if(ui.planA)return{sp:bR(A,10),tap:[sX((A.x+A.w/2)*T),sY((A.y+A.h/2)*T)],b:['Jetzt die Annahme antippen:','Dort soll das Band enden.']};
     return{sp:bR(S,10),tap:[sX((S.x+S.w/2)*T),sY((S.y+S.h/2)*T)],b:['Tipp auf die Sammelstation:','Dort beginnt das Band.']}}},
-  {t:'Das waren die Grundlagen',ok:()=>false,f:()=>({end:true,b:['Sammeln, abgeben, Station und Band kannst du jetzt.','Sortierer, Pressen und Zelte folgen im zweiten Teil.']})}];
-function startTut(){if(!ui.tut)save();ui.tut={step:0};start(true);ui.start=false;ui.walk=true;cam.z=1.1;cam.x=560;cam.y=850;cam.follow=false} // die Kamera folgt im Tutorial nicht: Annahme und Lager bleiben zusammen im Bild
+  {t:'Sortierer ins Band',ok:()=>blds.some(b=>b.k==='sort'),f:U=>{if(!U.e){U.e={};if(st.left[0]<45){addItems(45-st.left[0],0);buildItemLayer()}const A=blds.find(b=>b.k==='auto');
+      U.e.t=belts.find(t=>Math.abs(t.x-A.x)+Math.abs(t.y-A.y)>5&&[0,1,2,3].some(d=>d%2!==t.dir%2&&canBuild(d===0?t.x+1:d===2?t.x-2:t.x,d===1?t.y+1:d===3?t.y-2:t.y,2,2)))||belts[belts.length>>1]}
+    const t=U.e.t;return ui.tool!=='sort'?{sp:dockR('sort'),b:['Tipp unten in der Leiste auf den Sortierer.','Er holt eine Sorte aus dem Band heraus.']}:t?{sp:wr(t.x*T-4,t.y*T-4,T+8,T+8),tap:[sX(t.x*T+16),sY(t.y*T+16)],b:['Tipp auf das markierte Bandfeld.','Der Sortierer sitzt mitten im Band und holt die Dosen.']}:{b:['Setz den Sortierer auf ein Bandfeld.','']}}},
+  {t:'Dosen pressen',ok:()=>st.sold[4]>=1,f:U=>{U.e=U.e||{};const so=blds.find(b=>b.k==='sort'),P=blds.find(b=>b.k==='pd'),A=blds.find(b=>b.k==='auto');if(!so)return{sp:dockR('sort'),b:['Der Sortierer fehlt.','Setz ihn wieder auf das Band.']};
+    if(!P){const d=so.dir,px=d===0?so.x+1:d===2?so.x-2:so.x,py=d===1?so.y+1:d===3?so.y-2:so.y;if(!canBuild(px,py,2,2))return ui.sel===so&&panelRect?{sp:{x:panelRect.x,y:panelRect.y,w:panelRect.w,h:panelRect.h,r:14},b:['Tipp rechts auf Auswurf drehen,','bis der Pfeil auf freie Wiese zeigt.']}:{sp:bR(so,6),tap:[sX(so.x*T+16),sY(so.y*T+16)],b:['Tipp auf den Sortierer.','Sein Pfeil muss auf freie Wiese zeigen.']};
+      return ui.tool!=='pd'?{sp:dockR('pd'),b:['Tipp unten in der Leiste auf die Dosenpresse.','Sie presst zwölf Dosen zu einem Ballen.']}:{sp:wr(px*T,py*T,2*T,2*T),tap:[sX((px+1)*T),sY((py+1)*T)],b:['Tipp auf das markierte Feld.','Der Pfeil des Sortierers zeigt dann in die Presse.']}}
+    if(U.e.n0==null)U.e.n0=belts.length;if(belts.length>U.e.n0)return{b:['Die Presse sammelt zwölf Dosen und presst sie.','Der Ballen fährt zur Annahme: mehr Geld für weniger Stücke.']};
+    if(ui.tool!=='belt')return{sp:dockR('belt'),b:['Jetzt ein Band von der Presse zur Annahme.','Tipp unten in der Leiste auf das Band.']};
+    if(ui.plan)return{sp:{x:W/2-276,y:DOCK.y-47,w:302,h:36,r:8},tap:[W/2-125,DOCK.y-26],b:['Tipp auf Bauen.','Kreuzt der Weg ein Band, setzt das Spiel eine Kreuzung.']};
+    if(ui.planA)return{sp:bR(A,10),tap:[sX((A.x+A.w/2)*T),sY((A.y+A.h/2)*T)],b:['Jetzt die Annahme antippen.','']};
+    return{sp:bR(P,10),tap:[sX((P.x+1)*T),sY((P.y+1)*T)],b:['Tipp auf die Presse:','Dort beginnt das Band für die Ballen.']}}},
+  {t:'Karte bewegen',ok:U=>!!(U.e&&U.e.done),f:U=>{if(!U.e)U.e={x:cam.x,y:cam.y};if(ui.tool==='walk'&&!ui.walk&&Math.hypot(cam.x-U.e.x,cam.y-U.e.y)>70)U.e.done=true;
+    return ui.tool!=='walk'||ui.walk?{sp:dockR('walk'),b:['Tipp auf Laufen, bis dort Karte steht.','Dann bleibt die Figur stehen und du verschiebst die Wiese.']}:{drag:[W/2+120,H/2+40,W/2-120,H/2-30],b:['Zieh die Wiese mit dem Finger.','Plus und Minus oben rechts zoomen.']}}},
+  {t:'Abriss und Rückgängig',ok:U=>!!(U.e&&U.e.done),f:U=>{const n=belts.length+blds.length;if(!U.e)U.e={n};if(n<U.e.n)U.e.cut=true;if(U.e.cut&&n>=U.e.n)U.e.done=true;
+    if(U.e.cut)return{sp:{x:undoR.x-2,y:undoR.y-2,w:undoR.w+4,h:undoR.h+4,r:10},tap:[undoR.x+undoR.w/2,undoR.y+undoR.h/2],b:['Tipp oben auf Rückgängig.','Das Bandfeld steht wieder.']};
+    const t=belts[belts.length-1];return ui.tool!=='demo'?{sp:dockR('demo'),b:['Tipp unten in der Leiste auf Abriss.','Abriss erstattet den vollen Preis.']}:t?{sp:wr(t.x*T-4,t.y*T-4,T+8,T+8),tap:[sX(t.x*T+16),sY(t.y*T+16)],b:['Tipp auf das markierte Bandfeld.','Was darauf lag, wandert in deine Tüte.']}:{b:['Reiß ein beliebiges Teil ab.','']}}},
+  {t:'Zelte abbauen',ok:()=>foot.every(f=>f.o.gone),f:U=>{if(blds.some(b=>b.k==='ab'))return{b:['Der Trupp zerlegt das Zelt und bringt Planen und Gestänge.','In der Partie pressen zwei weitere Maschinen daraus Ballen.']};
+    if(ui.tool!=='ab')return{sp:dockR('ab'),b:['Tipp unten in der Leiste auf den Abbautrupp.','Auch die Zelte müssen am Ende weg.']};
+    if(!U.e||!canBuild(U.e.x,U.e.y,2,2)){U.e=null;let bd=1e9;for(let y=20;y<34;y++)for(let x=12;x<30;x++)if(canBuild(x,y,2,2)){const d=Math.hypot(x-21,y-30);if(d<bd){bd=d;U.e={x,y}}}}
+    return U.e?{sp:wr(U.e.x*T,U.e.y*T,2*T,2*T),tap:[sX((U.e.x+1)*T),sY((U.e.y+1)*T)],b:['Tipp auf das markierte Feld.','Der Trupp baut Zelte auf der ganzen Wiese ab.']}:{b:['Setz den Abbautrupp auf ein freies Feld.','']}}},
+  {t:'Tutorial geschafft',ok:()=>false,f:()=>({end:true,b:['Du kennst jetzt alle Handgriffe.','Die Ziele oben links führen dich durch die Partie.']})}];
+function startTut(){if(!ui.tut)save();ui.tut={step:0,e:null};start(true);ui.start=false;ui.walk=true;cam.z=1.1;cam.x=560;cam.y=850;cam.follow=false} // die Kamera folgt im Tutorial nicht: Annahme und Lager bleiben zusammen im Bild
 function endTut(){ui.tut=null;start(false);ui.start=true;ui.resetArm=0}
 function tutHand(x,y,k){ctx.save();ctx.translate(x,y+4);ctx.scale(1-0.08*k,1-0.08*k);ctx.strokeStyle='rgba(255,255,255,'+(0.9-0.6*k)+')';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,-4,10+10*k,0,6.3);ctx.stroke();
   ctx.fillStyle='#fff';ctx.strokeStyle='#1b2226';ctx.lineWidth=2;rr(ctx,-6,-6,12,28,6);ctx.fill();ctx.stroke();rr(ctx,-16,10,32,26,11);ctx.fill();ctx.stroke();rr(ctx,-6,-6,12,24,6);ctx.fill();ctx.restore()}
-function drawTut(){const U=ui.tut;if(!U||ui.menu)return;while(U.step<TUT.length-1&&TUT[U.step].ok()){U.step++;sfx('goal')}const D=TUT[U.step],q=D.f(),now=performance.now(),n=TUT.length-1,sp=q.sp;
+function drawTut(){const U=ui.tut;if(!U||ui.menu)return;while(U.step<TUT.length-1&&TUT[U.step].ok(U)){U.step++;U.e=null;sfx('goal')}const D=TUT[U.step],q=D.f(U),now=performance.now(),n=TUT.length-1,sp=q.sp;
   if(sp){ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);const r=Math.min(sp.r,sp.w/2,sp.h/2),x=sp.x,y=sp.y,w=sp.w,h=sp.h;ctx.moveTo(x+r,y);ctx.arcTo(x,y,x,y+h,r);ctx.arcTo(x,y+h,x+w,y+h,r);ctx.arcTo(x+w,y+h,x+w,y,r);ctx.arcTo(x+w,y,x,y,r);ctx.closePath();ctx.fillStyle='rgba(8,14,12,.5)';ctx.fill();ctx.restore();
     const k=0.5+0.5*Math.sin(now/260);rr(ctx,x-3,y-3,w+6,h+6,r+3);ctx.strokeStyle='#ffe27a';ctx.lineWidth=3;ctx.stroke();rr(ctx,x-9-4*k,y-9-4*k,w+18+8*k,h+18+8*k,r+10);ctx.strokeStyle='rgba(255,226,122,'+(0.45-0.3*k)+')';ctx.lineWidth=2;ctx.stroke();
     if(sp.dock){const ax=x+w/2,ay=y-14-6*k;ctx.strokeStyle='#ffe27a';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ax,ay-44);ctx.lineTo(ax,ay);ctx.moveTo(ax-10,ay-12);ctx.lineTo(ax,ay);ctx.lineTo(ax+10,ay-12);ctx.stroke();ctx.lineCap='butt';tutHand(ax,y+h/2,(now/700)%1)}}
   if(q.drag){const g=q.drag,t=(now/1900)%1,e=t<0.8?t/0.8:1;ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.setLineDash([9,8]);ctx.beginPath();ctx.moveTo(g[0],g[1]);ctx.lineTo(g[2],g[3]);ctx.stroke();ctx.setLineDash([]);tutHand(g[0]+(g[2]-g[0])*e,g[1]+(g[3]-g[1])*e,0)}
   if(q.tap)tutHand(q.tap[0],q.tap[1],(now/700)%1);
   const x=10,y=TOPY+8,w=440,h=q.end?150:128;card(x,y,w,h,14,0.96);rr(ctx,x,y,w,h,14);ctx.strokeStyle='rgba(255,226,122,.6)';ctx.lineWidth=1.4;ctx.stroke();
-  txt(q.end?'TUTORIAL · TEIL 1 GESCHAFFT':'TUTORIAL · SCHRITT '+(U.step+1)+' VON '+n,x+16,y+22,10,'#9be28a','left',true);for(let k=0;k<n;k++){rr(ctx,x+w-16-(n-k)*14,y+15,10,5,2.5);ctx.fillStyle=k<U.step||q.end?'#9be28a':k===U.step?'#ffe27a':'rgba(255,255,255,.18)';ctx.fill()}
+  txt(q.end?'TUTORIAL · ALLE SCHRITTE GESCHAFFT':'TUTORIAL · SCHRITT '+(U.step+1)+' VON '+n,x+16,y+22,10,'#9be28a','left',true);for(let k=0;k<n;k++){rr(ctx,x+w-16-(n-k)*14,y+15,10,5,2.5);ctx.fillStyle=k<U.step||q.end?'#9be28a':k===U.step?'#ffe27a':'rgba(255,255,255,.18)';ctx.fill()}
   txt(D.t,x+16,y+47,18,'#f3efe2','left',true);q.b.forEach((s,i)=>txt(s,x+16,y+68+i*17,12.5,'#cfd8dc'));
   if(q.end)bigBtn(x+16,y+h-48,200,36,'Zurück zum Start','go',()=>endTut(),13.5);else{rr(ctx,x+w-128,y+h-32,112,22,11);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();txt('Tutorial beenden',x+w-72,y+h-17,10.5,'#aeb7bc','center');button(x+w-128,y+h-34,112,26,()=>endTut())}}
 // Stufe wechseln (E-023): Jede Stufe hat ihren eigenen Spielstand, der Wechsel laedt ihn oder beginnt neu. Der Startbildschirm bleibt offen.

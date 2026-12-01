@@ -480,13 +480,17 @@ function serve() {
   const tut = await page5.evaluate(() => { const G = window.__G, o = {}, s = []; G.startTut(); o.total = G.st.total; o.tents = G.foot.length; o.money = G.st.money; G.draw(); s.push(G.ui.tut.step);
     for (let i = 0; i < 10; i++) G.st.player.bag.push(0); G.draw(); s.push(G.ui.tut.step); G.st.player.bag.length = 0; G.st.earned = 5; G.draw(); s.push(G.ui.tut.step);
     o.station = !!G.build('station', 14, 23); G.draw(); s.push(G.ui.tut.step); const p = G.planBelt(14, 24, 2, 26); o.plan = !!p; if (p) G.buildPlan(p); G.step(40); G.draw(); s.push(G.ui.tut.step); o.via = G.st.viaBelt; o.done = G.st.done;
+    const bt = G.ui.tut.e && G.ui.tut.e.t; G.draw(); const t5 = G.ui.tut.e.t; o.sort = !!G.beltSwap('sort', t5.x, t5.y); G.draw(); s.push(G.ui.tut.step); G.st.sold[4] = 1; G.draw(); s.push(G.ui.tut.step);
+    G.draw(); G.ui.tool = 'walk'; G.ui.walk = false; G.cam.x += 120; G.draw(); G.draw(); s.push(G.ui.tut.step); G.ui.walk = true;
+    G.draw(); const lb = G.belts[G.belts.length - 1]; G.demolish(lb.x, lb.y); G.draw(); G.undo(); G.draw(); G.draw(); s.push(G.ui.tut.step);
+    o.ab = !!G.build('ab', 21, 30); G.step(60); G.draw(); s.push(G.ui.tut.step);
     G.save(); o.saved = JSON.parse(localStorage.getItem('montagmorgen2-v1') || '{}').n; G.endTut(); o.steps = s.join(''); o.after = G.st.total; o.tutOff = G.ui.tut === null && G.ui.start; return o; });
   await browser.close();
   server.close();
 
   const checks = [
-    ['Tutorial: Uebungswiese mit 94 Stueck und einem Zelt, 100 Euro Startgeld', tut.total === 94 && tut.tents === 1 && tut.money === 10000, JSON.stringify(tut)],
-    ['Tutorial: die vier Schritte schalten nacheinander weiter', tut.steps === '01234' && tut.station && tut.plan && tut.via >= 3 && !tut.done, JSON.stringify(tut)],
+    ['Tutorial: Uebungswiese mit 94 Stueck und einem Zelt, 500 Euro Startgeld', tut.total === 94 && tut.tents === 1 && tut.money === 50000, JSON.stringify(tut)],
+    ['Tutorial: die neun Schritte schalten nacheinander weiter', tut.steps === '0123456789' && tut.station && tut.plan && tut.sort && tut.ab && tut.via >= 3 && !tut.done, JSON.stringify(tut)],
     ['Tutorial: speichert nichts, danach ist die normale Wiese zurueck', tut.saved === 12390 && tut.after === 12390 && tut.tutOff, JSON.stringify(tut)],
     ['Stufe Schwer: 16520 Stueck, See und Wald sperren Felder, nichts liegt darauf', hard.hard && hard.total === 16520 && hard.solid > 200 && hard.onSolid === 0 && hard.tentsIn === 0, JSON.stringify(hard)],
     ['Stufe Schwer: Bandplaner fuehrt durch einen Durchgang im Waldstreifen, Bauen im See wird abgelehnt', hard.plan && hard.n > 30 && hard.wet === 0 && hard.blockedBuild, JSON.stringify(hard)],

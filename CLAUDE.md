@@ -101,10 +101,11 @@ bewusst und nach Freigabe aendern.
   Eigene Wertung (`MEDALS_H`, `PROFIT_H`: seit Version 59 Gold 43 min und 4.500 €, gesetzt nach Tills erster Partie mit 45:21 und 3.494 €, weiter beobachten), eigener Spielstand und eigene Bestwerte: `medals()`, `profit()`, `saveKey()`, `lvl()` aus `zustand.js`.
   Nirgends `MEDALS`, `PROFIT` oder `SAVE_KEY` direkt benutzen. Die doppelt so grosse Wiese (Option b) kommt erst, wenn sich die Hindernisse bewaehrt haben.
 - Tutorial (E-024 a, erster Teil, Version 61): Knopf auf dem Startbildschirm, `startTut()` und `endTut()` in `grafik.js`. Solange `ui.tut` gesetzt ist, baut `genWorld()` eine Uebungswiese
-  (ein Lager mit einem Zelt nahe am Hof, 94 Stueck), alles ist freigeschaltet, 100 Euro Startgeld, `save()` und `finish()` tun nichts, die Kamera folgt der Figur nicht.
+  (ein Lager mit einem Zelt nahe am Hof, 94 Stueck), alles ist freigeschaltet, 500 Euro Startgeld, `save()` und `finish()` tun nichts, die Kamera folgt der Figur nicht.
   `TUT` haelt die Schritte: `ok()` ist die Bedingung zum Weiterschalten, `f()` liefert je Bild, was hervorzuheben ist (Rechteck, Geste der Hand, zwei Zeilen Text). `drawTut()` dunkelt ab, zeichnet Rahmen, Hand und die Karte oben links.
   Die Fuehrung sperrt keine Eingaben. Positionen kommen aus `DOCK` und aus den Gebaeuden, nie feste Zahlen: Wer Dock, Planleiste oder Bandplanung aendert, prueft das Tutorial mit.
-  Teil 1 hat vier Schritte (sammeln, abgeben, Station, Band). Teil 2 (Sortierer, Presse, Karte, Abriss, Abbautrupp) steht noch aus. Der Rauchtest schaltet alle Schritte einmal durch.
+  Neun Schritte seit Version 62: sammeln, abgeben, Station, Band, Sortierer, Dosenpresse mit Band, Karte bewegen, Abriss und Rueckgaengig, Abbautrupp. `U.e` haelt den Zustand eines Schritts und wird beim Weiterschalten geleert.
+  Zum Sortierer-Schritt legt `addItems()` Dosen nach, falls zu wenige uebrig sind. Der Rauchtest schaltet alle Schritte einmal durch.
 - Preise: `price(k)` in `bauen.js`. Stationen werden je Stueck 12 % teurer, Maschinen je weiterer
   derselben Art um den Faktor `MORE`. Der Abriss erstattet immer den gezahlten Preis (`b.paid`).
 - Doppelband (E-015): `widen(x,y)` in `bauen.js` gibt einem Bandfeld eine zweite Spur, sie haengt als `b`
