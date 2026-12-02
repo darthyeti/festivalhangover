@@ -105,6 +105,7 @@ bewusst und nach Freigabe aendern.
   `TUT` haelt die Schritte: `ok()` ist die Bedingung zum Weiterschalten, `f()` liefert je Bild, was hervorzuheben ist (Rechteck, Geste der Hand, zwei Zeilen Text). `drawTut()` dunkelt ab, zeichnet Rahmen, Hand und die Karte oben links.
   Die Fuehrung sperrt keine Eingaben. Positionen kommen aus `DOCK` und aus den Gebaeuden, nie feste Zahlen: Wer Dock, Planleiste oder Bandplanung aendert, prueft das Tutorial mit.
   Neun Schritte seit Version 62: sammeln, abgeben, Station, Band, Sortierer, Dosenpresse mit Band, Karte bewegen, Abriss und Rueckgaengig, Abbautrupp. `U.e` haelt den Zustand eines Schritts und wird beim Weiterschalten geleert.
+  Seit Version 63 (Till am 02.12.2026: mehr Baender) sitzt der Sortierer mitten im Band, die Presse steht drei Felder entfernt frei (`tutPr`), dazwischen plant der Spieler einen Abzweig, dann das Band zur Annahme. Der Abriss-Schritt markiert das Bandfeld naechst der Bildmitte.
   Zum Sortierer-Schritt legt `addItems()` Dosen nach, falls zu wenige uebrig sind. Der Rauchtest schaltet alle Schritte einmal durch.
 - Preise: `price(k)` in `bauen.js`. Stationen werden je Stueck 12 % teurer, Maschinen je weiterer
   derselben Art um den Faktor `MORE`. Der Abriss erstattet immer den gezahlten Preis (`b.paid`).

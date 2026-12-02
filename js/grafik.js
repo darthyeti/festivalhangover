@@ -521,6 +521,7 @@ function startScene(x,sy,w,yb){const h1=k=>((k*2654435761)>>>0)/4294967296,TE=[[
 // Die Fuehrung sperrt keine Eingaben, sie zeigt nur. Positionen im Dock und in der Planleiste kommen aus DOCK, nie feste Zahlen.
 const sX=x=>VIEW.x+VIEW.w/2+(x-cam.x)*cam.z,sY=y=>VIEW.y+VIEW.h/2+(y-cam.y)*cam.z,wr=(x,y,w,h)=>({x:sX(x),y:sY(y),w:w*cam.z,h:h*cam.z,r:14}),bR=(b,m)=>wr(b.x*T-m,b.y*T-m,b.w*T+2*m,b.h*T+2*m),dockR=id=>({x:DOCK.xs[TOOLS.indexOf(id)]-1,y:DOCK.ty-1,w:DOCK.s+2,h:DOCK.s+2,r:13,dock:true});
 const undoR={x:0,y:11,w:92,h:30};
+const DV=[[1,0],[0,1],[-1,0],[0,-1]],tutPr=(x,y,d)=>{const v=DV[d];for(let k=1;k<4;k++)if(!canBuild(x+v[0]*k,y+v[1]*k,1,1))return null;const px=d===2?x-5:x+v[0]*4,py=d===3?y-5:y+v[1]*4;return canBuild(px,py,2,2)?{x:px,y:py}:null}; // Platz der Presse: drei Bandfelder vom Auswurf entfernt
 const TUT=[
   {t:'Pfand einsammeln',ok:()=>st.player.bag.length>=10,f:()=>({sp:wr(520,750,290,200),drag:[sX(560),sY(915),sX(770),sY(800)],b:['Zieh mit dem Finger über das Pfand.','Die Figur läuft hinterher und sammelt es in die Tüte.']})},
   {t:'Zur Annahme bringen',ok:()=>st.earned>0&&!st.player.bag.length,f:()=>{const A=blds.find(b=>b.k==='auto');return{sp:bR(A,26),tap:[sX((A.x+A.w)*T+14),sY((A.y+A.h/2)*T)],b:['Tipp neben die Annahme links, die Figur läuft hin.','Dort wird die Tüte geleert und bezahlt.']}}},
@@ -531,21 +532,28 @@ const TUT=[
     if(ui.planA)return{sp:bR(A,10),tap:[sX((A.x+A.w/2)*T),sY((A.y+A.h/2)*T)],b:['Jetzt die Annahme antippen:','Dort soll das Band enden.']};
     return{sp:bR(S,10),tap:[sX((S.x+S.w/2)*T),sY((S.y+S.h/2)*T)],b:['Tipp auf die Sammelstation:','Dort beginnt das Band.']}}},
   {t:'Sortierer ins Band',ok:()=>blds.some(b=>b.k==='sort'),f:U=>{if(!U.e){U.e={};if(st.left[0]<45){addItems(45-st.left[0],0);buildItemLayer()}const A=blds.find(b=>b.k==='auto');
-      U.e.t=belts.find(t=>Math.abs(t.x-A.x)+Math.abs(t.y-A.y)>5&&[0,1,2,3].some(d=>d%2!==t.dir%2&&canBuild(d===0?t.x+1:d===2?t.x-2:t.x,d===1?t.y+1:d===3?t.y-2:t.y,2,2)))||belts[belts.length>>1]}
+      const m=belts.length>>1;U.e.t=belts.map((t,i)=>[t,Math.abs(i-m)]).sort((p,q)=>p[1]-q[1]).map(p=>p[0]).find(t=>Math.abs(t.x-A.x)+Math.abs(t.y-A.y)>5&&[0,1,2,3].some(d=>d%2!==t.dir%2&&tutPr(t.x,t.y,d)))||belts[m]}
     const t=U.e.t;return ui.tool!=='sort'?{sp:dockR('sort'),b:['Tipp unten in der Leiste auf den Sortierer.','Er holt eine Sorte aus dem Band heraus.']}:t?{sp:wr(t.x*T-4,t.y*T-4,T+8,T+8),tap:[sX(t.x*T+16),sY(t.y*T+16)],b:['Tipp auf das markierte Bandfeld.','Der Sortierer sitzt mitten im Band und holt die Dosen.']}:{b:['Setz den Sortierer auf ein Bandfeld.','']}}},
   {t:'Dosen pressen',ok:()=>st.sold[4]>=1,f:U=>{U.e=U.e||{};const so=blds.find(b=>b.k==='sort'),P=blds.find(b=>b.k==='pd'),A=blds.find(b=>b.k==='auto');if(!so)return{sp:dockR('sort'),b:['Der Sortierer fehlt.','Setz ihn wieder auf das Band.']};
-    if(!P){const d=so.dir,px=d===0?so.x+1:d===2?so.x-2:so.x,py=d===1?so.y+1:d===3?so.y-2:so.y;if(!canBuild(px,py,2,2))return ui.sel===so&&panelRect?{sp:{x:panelRect.x,y:panelRect.y,w:panelRect.w,h:panelRect.h,r:14},b:['Tipp rechts auf Auswurf drehen,','bis der Pfeil auf freie Wiese zeigt.']}:{sp:bR(so,6),tap:[sX(so.x*T+16),sY(so.y*T+16)],b:['Tipp auf den Sortierer.','Sein Pfeil muss auf freie Wiese zeigen.']};
-      return ui.tool!=='pd'?{sp:dockR('pd'),b:['Tipp unten in der Leiste auf die Dosenpresse.','Sie presst zwölf Dosen zu einem Ballen.']}:{sp:wr(px*T,py*T,2*T,2*T),tap:[sX((px+1)*T),sY((py+1)*T)],b:['Tipp auf das markierte Feld.','Der Pfeil des Sortierers zeigt dann in die Presse.']}}
+    if(!P){const q=tutPr(so.x,so.y,so.dir);if(!q)return ui.sel===so&&panelRect?{sp:{x:panelRect.x,y:panelRect.y,w:panelRect.w,h:panelRect.h,r:14},b:['Tipp rechts auf Auswurf drehen,','bis der Pfeil auf freie Wiese zeigt.']}:{sp:bR(so,6),tap:[sX(so.x*T+16),sY(so.y*T+16)],b:['Tipp auf den Sortierer.','Sein Pfeil muss auf freie Wiese zeigen.']};
+      return ui.tool!=='pd'?{sp:dockR('pd'),b:['Tipp unten in der Leiste auf die Dosenpresse.','Sie presst zwölf Dosen zu einem Ballen.']}:{sp:wr(q.x*T,q.y*T,2*T,2*T),tap:[sX((q.x+1)*T),sY((q.y+1)*T)],b:['Tipp auf das markierte Feld.','Die Presse steht frei, ein Band bringt ihr gleich die Dosen.']}}
+    const ex=so.x+DV[so.dir][0],ey=so.y+DV[so.dir][1],bar={sp:{x:W/2-276,y:DOCK.y-47,w:302,h:36,r:8},tap:[W/2-125,DOCK.y-26]};
+    if(!belts.some(t=>t.x===ex&&t.y===ey)&&!(ex>=P.x&&ex<P.x+2&&ey>=P.y&&ey<P.y+2)){ // Abzweig: Band vom Auswurf des Sortierers zur Presse
+      if(ui.tool!=='belt')return{sp:dockR('belt'),b:['Jetzt ein Band vom Sortierer zur Presse.','Tipp unten in der Leiste auf das Band.']};
+      if(ui.plan)return{...bar,b:['Tipp auf Bauen.','Der Abzweig bringt die Dosen zur Presse.']};
+      if(ui.planA)return{sp:bR(P,10),tap:[sX((P.x+1)*T),sY((P.y+1)*T)],b:['Jetzt die Presse antippen:','Dort endet der Abzweig.']};
+      return{sp:bR(so,6),tap:[sX(so.x*T+16),sY(so.y*T+16)],b:['Tipp auf den Sortierer:','An seinem Pfeil beginnt der Abzweig.']}}
     if(U.e.n0==null)U.e.n0=belts.length;if(belts.length>U.e.n0)return{b:['Die Presse sammelt zwölf Dosen und presst sie.','Der Ballen fährt zur Annahme: mehr Geld für weniger Stücke.']};
     if(ui.tool!=='belt')return{sp:dockR('belt'),b:['Jetzt ein Band von der Presse zur Annahme.','Tipp unten in der Leiste auf das Band.']};
-    if(ui.plan)return{sp:{x:W/2-276,y:DOCK.y-47,w:302,h:36,r:8},tap:[W/2-125,DOCK.y-26],b:['Tipp auf Bauen.','Kreuzt der Weg ein Band, setzt das Spiel eine Kreuzung.']};
+    if(ui.plan)return{...bar,b:['Tipp auf Bauen.','Kreuzt der Weg ein Band, setzt das Spiel eine Kreuzung.']};
     if(ui.planA)return{sp:bR(A,10),tap:[sX((A.x+A.w/2)*T),sY((A.y+A.h/2)*T)],b:['Jetzt die Annahme antippen.','']};
     return{sp:bR(P,10),tap:[sX((P.x+1)*T),sY((P.y+1)*T)],b:['Tipp auf die Presse:','Dort beginnt das Band für die Ballen.']}}},
   {t:'Karte bewegen',ok:U=>!!(U.e&&U.e.done),f:U=>{if(!U.e)U.e={x:cam.x,y:cam.y};if(ui.tool==='walk'&&!ui.walk&&Math.hypot(cam.x-U.e.x,cam.y-U.e.y)>70)U.e.done=true;
     return ui.tool!=='walk'||ui.walk?{sp:dockR('walk'),b:['Tipp auf Laufen, bis dort Karte steht.','Dann bleibt die Figur stehen und du verschiebst die Wiese.']}:{drag:[W/2+120,H/2+40,W/2-120,H/2-30],b:['Zieh die Wiese mit dem Finger.','Plus und Minus oben rechts zoomen.']}}},
   {t:'Abriss und Rückgängig',ok:U=>!!(U.e&&U.e.done),f:U=>{const n=belts.length+blds.length;if(!U.e)U.e={n};if(n<U.e.n)U.e.cut=true;if(U.e.cut&&n>=U.e.n)U.e.done=true;
     if(U.e.cut)return{sp:{x:undoR.x-2,y:undoR.y-2,w:undoR.w+4,h:undoR.h+4,r:10},tap:[undoR.x+undoR.w/2,undoR.y+undoR.h/2],b:['Tipp oben auf Rückgängig.','Das Bandfeld steht wieder.']};
-    const t=belts[belts.length-1];return ui.tool!=='demo'?{sp:dockR('demo'),b:['Tipp unten in der Leiste auf Abriss.','Abriss erstattet den vollen Preis.']}:t?{sp:wr(t.x*T-4,t.y*T-4,T+8,T+8),tap:[sX(t.x*T+16),sY(t.y*T+16)],b:['Tipp auf das markierte Bandfeld.','Was darauf lag, wandert in deine Tüte.']}:{b:['Reiß ein beliebiges Teil ab.','']}}},
+    let t=null,bd=1e9;for(const q of belts){const d=Math.hypot(q.x*T+16-cam.x,q.y*T+16-cam.y);if(d<bd){bd=d;t=q}} // das Bandfeld naechst der Bildmitte: nach dem Verschieben der Karte liegt nicht jedes im Bild
+    return ui.tool!=='demo'?{sp:dockR('demo'),b:['Tipp unten in der Leiste auf Abriss.','Abriss erstattet den vollen Preis.']}:t?{sp:wr(t.x*T-4,t.y*T-4,T+8,T+8),tap:[sX(t.x*T+16),sY(t.y*T+16)],b:['Tipp auf das markierte Bandfeld.','Was darauf lag, wandert in deine Tüte.']}:{b:['Reiß ein beliebiges Teil ab.','']}}},
   {t:'Zelte abbauen',ok:()=>foot.every(f=>f.o.gone),f:U=>{if(blds.some(b=>b.k==='ab'))return{b:['Der Trupp zerlegt das Zelt und bringt Planen und Gestänge.','In der Partie pressen zwei weitere Maschinen daraus Ballen.']};
     if(ui.tool!=='ab')return{sp:dockR('ab'),b:['Tipp unten in der Leiste auf den Abbautrupp.','Auch die Zelte müssen am Ende weg.']};
     if(!U.e||!canBuild(U.e.x,U.e.y,2,2)){U.e=null;let bd=1e9;for(let y=20;y<34;y++)for(let x=12;x<30;x++)if(canBuild(x,y,2,2)){const d=Math.hypot(x-21,y-30);if(d<bd){bd=d;U.e={x,y}}}}
