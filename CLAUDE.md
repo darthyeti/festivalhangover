@@ -63,6 +63,8 @@ bewusst und nach Freigabe aendern.
   Der Stapel liegt in `ui.undo`, fasst 40 Schritte und wird nicht gespeichert.
 - Stauanzeige: `jam(b)` in `logik.js` liefert den Grund als Text oder einen leeren
   String und aendert nichts am Zustand. Die Grafik zeichnet daraus das Warnzeichen.
+  Eine Kreuzung warnt seit Version 71 nicht, wenn das wartende Stueck nur vor einer Maschine steht, die von dieser Sorte genug hat, oder vor einem vollen Zwischenlager (`sated()`).
+  Till am 04.12.2026: Seine Kistenpacker waren mit Leerkaesten satt, die Warnung sah nach einem Fehler aus. Rueckstau vor satten Abnehmern ist kein Stau.
 - Die Welt ist deterministisch (`WORLD_SEED`). Spielstand lokal in `localStorage`,
   Schluessel `montagmorgen2-v1` (der Name bleibt, sonst gingen Staende verloren).
   Format Version 2 (`v:2`): enthaelt auch Ware auf Baendern, in Sortierern,

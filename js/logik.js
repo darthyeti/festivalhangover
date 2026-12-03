@@ -44,6 +44,11 @@ function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d
 function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
     if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))))c++}}return c+(pass?sideOuts(b,-1).length/3:0)}
+// Wartet ein Stueck nur, weil die Maschine am Ende der Strecke von dieser Sorte genug hat (oder ein Zwischenlager voll ist)? Dann ist das Rueckstau, kein Fehler.
+// Seit Version 71 warnt eine Kreuzung in dem Fall nicht mehr: Tills Kistenpacker waren mit Leerkaesten satt, die Kreuzung davor zeigte dauernd ein Warnzeichen.
+function sated(x,y,d,ty){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;
+    if(o.k==='belt'){if(o.dir===(d+2)%4)return false;d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return o.buf.length>=BT.lager.cap;
+    const R=BT[o.k]&&BT[o.k].inp;return!!(R&&R[ty]!=null&&o.buf[ty]>=R[ty]*2)}return false}
 // Warum ein Gebaeude gerade nicht weiterkommt, leer wenn alles laeuft. Aendert nichts am Zustand.
 function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Band wegführen';
   if(b.k==='auto')return b.q.length>=AUTO_CAP?(st.ph>=2?'Voll. Pressen entlasten':'Warteschlange voll'):'';
@@ -53,7 +58,7 @@ function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Ban
   // Sortierer am Ende einer Strecke: Eine fremde Sorte (Ueberlauf von weiter vorn) kommt nie wieder heraus. Das ist kein Stau, es fehlt der Weiterweg
   if(b.k==='sort'&&b.item>=0&&b.item!==b.filter&&b.wait<-1&&!straightOut(b)&&!sideOuts(b,b.dir).length)return'Falsche Sorte, kein Weiterweg';
   if(b.k==='split'||b.k==='sort')return b.item>=0&&b.wait<-1?stuck():'';
-  if(b.k==='cross')return(b.it[0]>=0&&b.wt[0]<-1)||(b.it[1]>=0&&b.wt[1]<-1)?'Stau hinter der Kreuzung':'';
+  if(b.k==='cross'){for(let a=0;a<2;a++)if(b.it[a]>=0&&b.wt[a]<-1&&!sated(b.x,b.y,b.dr[a],b.it[a]))return'Stau hinter der Kreuzung';return''}
   return BT[b.k].inp&&b.out>=2?stuck():''}
 // Ueberlauf am Sortierer: Ist der Auswurf voll, laeuft die eigene Sorte nur weiter, wenn der Weiterweg irgendwo ankommt, wo sie
 // angenommen wird (Annahme oder passende Maschine). Sonst wartet sie, bis der Auswurf frei ist. Ohne diese Pruefung landet sie in
