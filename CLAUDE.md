@@ -144,6 +144,10 @@ bewusst und nach Freigabe aendern.
   aus `pl` und `sc`. `st.tl` und `st.tt` (Zelte uebrig, gesamt) setzt `goals()` in jedem Schritt. Die Partie endet erst bei `st.tl===0`.
   Die Sorten sind nicht mehr fortlaufend: `sorts()` liefert die waehlbaren, `nextSort(f)` die naechste. Arrays ueber Sorten haben zwoelf Plaetze.
   Der Testspieler kennt die Kette nicht und baut Zelte von Hand ab, sobald Geld uebrig ist.
+- Zweite Stufe der kurzen Ketten (E-027 b, Version 67, Till am 03.12.2026: eine weitere Verarbeitungsebene fuer das spaete Spiel): Kastenstapler `ks` macht aus 12 vollen Kaesten eine Getraenkepalette (Sorte 12),
+  die Containerpresse `cp` aus 3 Planenballen und 2 Schrottbuendeln einen Wertstoffcontainer (Sorte 13), je das Anderthalbfache der Zutaten. Beide oeffnen erst mit dem letzten Ziel (`OPEN` 7), Tasten F und G.
+  Der Sortierer kennt dann auch volle Kaesten, Planenballen und Schrottbuendel. Arrays ueber Sorten haben jetzt 14 Plaetze (`st.sold`). Das Dock hat zehn Maschinenkacheln (`G` in `DOCK`): Wer `TOOLS` aendert, passt die Gruppengroessen an, sonst fallen Abriss und Drehen heraus.
+  Till will darauf die Verladerampe (E-027 a) aufsetzen und fragte nach einem Pufferlager, das steht als E-028 im Board.
 - Stuehle, Grills und Feuerstellen (Version 56, Till am 30.11.2026): Sie gehoeren zu einem Lager (`camps`) und verschwinden, sobald dessen letztes Zelt oder Pavillon abgebaut ist.
   `buildGround` laesst sie dann weg (`o.ce`), `setTentGone` baut dafuer das Rechteck des ganzen Lagers neu. Abgeleitet aus dem Zeltstand, nichts Neues im Spielstand.
 - Boden nach Zeltabbau: `buildGround(R)` wuerfelt ausserhalb des Rechtecks nur und zeichnet nicht (`inR`), `grassNear` merkt sich die Halme am Weg.

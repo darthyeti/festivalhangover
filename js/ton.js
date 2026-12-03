@@ -47,9 +47,12 @@ const SEL={
   pd:o=>{tone('square',310,290,0.12,0.12,o);noise('highpass',3000,3000,1,0.08,0.16,o);tone('triangle',930,900,0.2,0.08,o)}, // Blech
   pp:o=>{for(let k=0;k<4;k++)noise('highpass',4200+k*500,4200,1,0.035,0.15,{d:k*0.045})}, // Plastik knistert
   kp:o=>{tone('sine',2100,2090,0.22,0.14,o);tone('sine',3150,3140,0.16,0.08,o);tone('sine',2500,2490,0.2,0.1,{d:0.09})}, // Glas klirrt
+
+  ks:o=>{tone('sine',2100,2090,0.22,0.14,o);tone('sine',3150,3140,0.16,0.08,o);tone('sine',2500,2490,0.2,0.1,{d:0.09})}, // Kastenstapler klingt wie der Kistenpacker
   pal:o=>{tone('sine',150,70,0.2,0.28,o);noise('bandpass',350,350,3,0.08,0.4,o)}, // Holz, schwer
   pl:o=>{noise('lowpass',1200,400,1,0.16,0.4,o);tone('sine',180,110,0.16,0.25,{d:0.05})},
   sc:o=>{tone('square',220,200,0.1,0.1,o);tone('triangle',1480,1440,0.3,0.09,o);tone('triangle',2210,2180,0.24,0.06,o)}, // Rohre scheppern
+  cp:o=>{tone('square',220,200,0.1,0.1,o);tone('triangle',1480,1440,0.3,0.09,o);tone('triangle',2210,2180,0.24,0.06,o)}, // Containerpresse klingt wie die Schrottpresse
   sort:o=>{tone('square',900,900,0.03,0.1,o);tone('square',1200,1200,0.03,0.1,{d:0.07})},
   split:o=>{tone('sawtooth',260,520,0.16,0.16,o)},
   cross:o=>{tone('square',700,700,0.03,0.1,o)}};
