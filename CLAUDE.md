@@ -50,6 +50,8 @@ bewusst und nach Freigabe aendern.
   Kreuzung. Der Planer quert mit `ui.planCross` nur gerade Baender rechtwinklig
   (`straightBelt`, braucht aktuelles `topo()`), eine Kreuzung zaehlt wie sieben Bandfelder.
 - `ui.menu` haelt das Spiel an: Die Schleife ruft `update()` dann nicht auf.
+- Pause mit Bauen (E-026 a, Version 64, Till am 03.12.2026): `ui.pau`, Knopf neben Menue in der Kopfleiste und Leertaste. `update()` laeuft nicht, die Uhr steht, Eingaben und Bauen gehen weiter (anders als im Menue).
+  Gilt auf allen Stufen. Die Zeitwertung misst damit die Anlage, nicht das Bautempo: Medaillen nach Tills naechsten Partien nachziehen. `drawPause()` zeichnet Rahmen und Hinweis, die Minikarte wird in der Pause weiter erneuert (`pauN`).
 - Zelte abbauen: `welt.js` haelt die Fussabdruecke (`foot`, mit Verweis auf das
   gezeichnete Objekt) und berechnet `blocked` daraus neu (`setTentGone`). Abgebaute
   Zelte tragen `gone` und stehen im Spielstand als Indexliste `tents`. Die Bodenebene

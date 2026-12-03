@@ -477,6 +477,10 @@ function serve() {
     const blockedBuild = !G.build('station', 54, 26); G.save(); return { hard: G.ui.hard, total: G.st.total, solid, onSolid, tentsIn, plan: !!plan, n: Array.isArray(cells) ? cells.length : -1, wet, blockedBuild, key: !!localStorage.getItem('montagmorgen2-v1-schwer2'), old: !!localStorage.getItem('montagmorgen2-v1') }; });
   // Tutorial (E-024): eigene Uebungswiese, vier Schritte, nichts wird gespeichert, danach ist die normale Wiese wieder da.
   const ctx5 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); const page5 = await ctx5.newPage(); page5.on('pageerror', e => errors.push('tutorial: ' + e.message)); await page5.goto(url); await page5.waitForFunction(() => window.__G && window.__G.st);
+  // Pause (E-026): Leertaste haelt die Zeit an, gebaut wird weiter, ein zweiter Druck setzt fort.
+  await page5.waitForTimeout(300); const pz = { t0: await page5.evaluate(() => window.__G.st.t) }; await page5.keyboard.press(' '); await page5.waitForTimeout(150);
+  pz.t1 = await page5.evaluate(() => window.__G.st.t); await page5.waitForTimeout(500); Object.assign(pz, await page5.evaluate(() => { const G = window.__G; G.st.money = 5000; return { t2: G.st.t, on: G.ui.pau, built: (() => { for (let x = 8; x < 40; x++) if (G.build('station', x, 26)) return true; return false; })(), n: G.blds.length }; }));
+  await page5.keyboard.press(' '); await page5.waitForTimeout(400); pz.t3 = await page5.evaluate(() => window.__G.st.t); pz.off = await page5.evaluate(() => !window.__G.ui.pau);
   const tut = await page5.evaluate(() => { const G = window.__G, o = {}, s = []; G.startTut(); o.total = G.st.total; o.tents = G.foot.length; o.money = G.st.money; G.draw(); s.push(G.ui.tut.step);
     for (let i = 0; i < 10; i++) G.st.player.bag.push(0); G.draw(); s.push(G.ui.tut.step); G.st.player.bag.length = 0; G.st.earned = 5; G.draw(); s.push(G.ui.tut.step);
     o.station = !!G.build('station', 14, 23); G.draw(); s.push(G.ui.tut.step); const p = G.planBelt(14, 24, 2, 26); o.plan = !!p; if (p) G.buildPlan(p); G.step(40); G.draw(); s.push(G.ui.tut.step); o.via = G.st.viaBelt; o.done = G.st.done;
@@ -489,6 +493,7 @@ function serve() {
   server.close();
 
   const checks = [
+    ['Pause: die Zeit steht, Bauen geht weiter, danach laeuft die Uhr wieder', pz.t0 > 0 && pz.on && pz.t2 === pz.t1 && pz.built && pz.off && pz.t3 > pz.t2 + 0.2, JSON.stringify(pz)],
     ['Tutorial: Uebungswiese mit 94 Stueck und einem Zelt, 500 Euro Startgeld', tut.total === 94 && tut.tents === 1 && tut.money === 50000, JSON.stringify(tut)],
     ['Tutorial: die neun Schritte schalten nacheinander weiter', tut.steps === '0123456789' && tut.station && tut.plan && tut.sort && tut.ab && tut.via >= 3 && !tut.done, JSON.stringify(tut)],
     ['Tutorial: speichert nichts, danach ist die normale Wiese zurueck', tut.saved === 12390 && tut.after === 12390 && tut.tutOff, JSON.stringify(tut)],
