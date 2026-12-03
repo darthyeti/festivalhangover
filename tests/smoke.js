@@ -505,6 +505,10 @@ function serve() {
     const put = (x, y, ty) => { const t = G.belts.find(q => q.x === x && q.y === y); if (t && t.item < 0) { t.item = ty; t.prog = 0; t.from = 2; return true; } return false; };
     const L = [7, 7, 7, 7, 7, 12, 13]; let i = 0; const m0 = G.st.money; for (let k = 0; k < 200 && i < L.length; k++) { if (put(7, 20, L[i])) i++; G.step(0.4); } G.step(14);
     o.made = R.made; o.sold = G.st.sold[14]; o.paid = G.st.money - m0; o.out = R.out; o.open = G.isOpen('rampe'); G.endTut(); G.ui.start = false; o.early = G.isOpen('rampe'); return o; });
+  // Kreuzung vor einer satten Maschine warnt nicht (Version 71), vor einem Band ohne Abnehmer weiterhin.
+  const crs = await page5.evaluate(() => { const G = window.__G, o = {}; G.startTut(); G.st.money = 1e6; const P = G.build('pd', 14, 20); for (let x = 6; x < 14; x++) G.setBelt(x, 20, 0); const C = G.crossOver(10, 20) || G.blds.find(b => b.k === 'cross');
+    const put = (x, y, ty) => { const t = G.belts.find(q => q.x === x && q.y === y); if (t && t.item < 0) { t.item = ty; t.prog = 0; t.from = 2; return true; } return false; };
+    for (let i = 0; i < 400; i++) { put(6, 20, 0); G.step(0.3); } o.full = P.buf[0]; o.out = P.out; o.quiet = G.jam(C); G.demolish(14, 20); G.setBelt(14, 20, 0); for (let i = 0; i < 60; i++) { put(6, 20, 0); G.step(0.3); } o.loud = G.jam(C); G.endTut(); G.ui.start = false; return o; });
   // Lange Partie (E-025 b): 120 Felder breit, hinten die Buehnenwiese hinter dem Bauzaun, er oeffnet bei 70 % vorn. Wechsel der Stufe stellt die Kartengroesse um.
   const ctx6 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx6.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('festivalhangover-stufe', 'lang'); } } catch (e) {} });
   const page6 = await ctx6.newPage(); page6.on('pageerror', e => errors.push('lang: ' + e.message)); await page6.goto(url); await page6.waitForFunction(() => window.__G && window.__G.st);
@@ -517,6 +521,7 @@ function serve() {
   server.close();
 
   const checks = [
+    ['Kreuzung vor einer satten Maschine zeigt keine Warnung, vor einem Band, das nirgends hinfuehrt, schon', crs.full === 24 && crs.quiet === '' && crs.loud === 'Stau hinter der Kreuzung', JSON.stringify(crs)],
     ['Verladerampe: 3 x 3 Felder, eine Ladung aus 5 Paletten, 1 Getraenkepalette und 1 Container bringt sofort 460 Euro, frei erst mit dem letzten Ziel', rmp.size === '3x3' && rmp.made === 1 && rmp.sold === 1 && rmp.paid === 46000 && rmp.out === 0 && rmp.open && !rmp.early, JSON.stringify(rmp)],
     ['Zwischenlager: fasst 40 Stueck, meldet Lager voll, laeuft leer, sobald es weitergeht, Abriss gibt den Vorrat zurueck', lag.full === 40 && lag.jam === 'Lager voll' && lag.empty === 0 && lag.made * 12 + 24 >= lag.fed - 12 && lag.bag === 10, JSON.stringify(lag)],
     ['Zweite Stufe: Kastenstapler macht aus 12 Kaesten eine Getraenkepalette, Containerpresse aus 3 Planenballen und 2 Schrottbuendeln einen Container, frei erst mit dem letzten Ziel', st2.ks === 1 && st2.cp === 1 && st2.out === '12,13' && st2.open && st2.shutEarly, JSON.stringify(st2)],
