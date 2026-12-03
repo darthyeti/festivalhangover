@@ -46,6 +46,7 @@ function itemShape(g,m,v){
     g.strokeStyle='rgba(40,12,8,.6)';g.lineWidth=0.6;g.strokeRect(-9.4,-9,18.8,14.8)} // Getraenkepalette: vier volle Kaesten auf Holz
   else if(m===13){rr(g,-10,-7,20,14,1.5);g.fillStyle=lg(g,-10,-7,10,7,['#63b890','#3d8f6a','#235740']);g.fill();g.strokeStyle='rgba(8,40,26,.75)';g.lineWidth=0.8;g.stroke();g.strokeStyle='rgba(8,40,26,.4)';g.lineWidth=0.7;for(let q=-7;q<=7;q+=2.8){g.beginPath();g.moveTo(q,-6);g.lineTo(q,6);g.stroke()}
     g.fillStyle='rgba(255,255,255,.28)';g.fillRect(-9.2,-6.2,18.4,1.2);g.fillStyle='#e9b91c';g.fillRect(-10,3.6,20,1.6);g.fillStyle='#1b2226';g.fillRect(-8.5,7,3,1.6);g.fillRect(5.5,7,3,1.6)} // Wertstoffcontainer: gerippter Kasten mit gelbem Streifen
+  else if(m===14)truck(g,-11,-6,0.62,1); // Lkw-Ladung: kleiner Lkw
   else if(m===8){rr(g,-8.5,-6,17,12,2);g.fillStyle=lg(g,-8,-6,8,6,['#6fd0bd','#3fa392','#23695d']);g.fill();g.strokeStyle='rgba(10,50,44,.7)';g.lineWidth=0.7;g.stroke();
     g.strokeStyle='rgba(10,50,44,.45)';g.lineWidth=0.7;g.beginPath();g.moveTo(-8.5,-1.5);g.lineTo(8.5,-1.5);g.moveTo(-8.5,2.5);g.lineTo(8.5,2.5);g.stroke();g.fillStyle='rgba(255,255,255,.3)';g.fillRect(-7.5,-5.2,15,1.2);g.fillStyle='#d9dfe2';g.beginPath();g.arc(-6,4.3,0.9,0,6.3);g.arc(6,4.3,0.9,0,6.3);g.fill()}
   else if(m===9){for(let q=0;q<3;q++){const y=-3.6+q*3.6;rr(g,-10,y-1.2,20,2.4,1.2);g.fillStyle=lg(g,0,y-1.2,0,y+1.2,['#f1f4f6','#aab3b9','#6c757b']);g.fill();g.strokeStyle='rgba(30,36,40,.6)';g.lineWidth=0.5;g.stroke()}
@@ -267,6 +268,25 @@ function drawMachine(b){const D=BT[b.k],x=b.x*T,y=b.y*T,work=b.t>=0,pr=work?b.t/
   {const now=performance.now(),fx=x+9.3,fy=Y+9,pk=b.puT?(now-b.puT)/1500:9;
     if(work)for(let q=0;q<3;q++){const kk=((b.anim*0.7+q/3)%1);ctx.fillStyle='rgba(240,244,246,'+(0.42*(1-kk)).toFixed(3)+')';ctx.beginPath();ctx.arc(fx-kk*7+Math.sin(kk*6+q)*2,fy-kk*26,2.5+kk*5,0,6.3);ctx.fill()}
     if(pk<1)for(let q=0;q<6;q++){const kk=Math.min(1,pk*1.25+q*0.07);if(kk>=1)continue;ctx.fillStyle='rgba(246,248,250,'+(0.85*(1-kk)*(1-kk)).toFixed(3)+')';ctx.beginPath();ctx.arc(fx+10+Math.sin(q*2.4)*13-kk*10,fy-6-kk*(38+q*5),6+kk*15,0,6.3);ctx.fill()}}}
+// Lkw von der Seite, Fahrtrichtung rechts: Auflieger mit Ladung (f 0 bis 1), Fahrerhaus, drei Raeder. Fuer Rampe, Sorte 14 und das Dock
+function truck(g,x,y,s,f){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='rgba(8,18,10,.22)';g.beginPath();g.ellipse(18,20,21,3.2,0,0,6.3);g.fill();
+  rr(g,0,0,25,15,1.5);g.fillStyle='#e9edf0';g.fill();g.strokeStyle='#59646a';g.lineWidth=0.9;g.stroke();if(f>0){g.fillStyle='#c9a16a';g.fillRect(1.5,15-13.5*f,22,13.5*f-1);g.fillStyle='#b23a2e';g.fillRect(1.5,15-13.5*f,22,Math.min(3,13.5*f-1))}
+  g.strokeStyle='rgba(60,70,76,.5)';g.lineWidth=0.6;for(let q=5;q<25;q+=5){g.beginPath();g.moveTo(q,0.5);g.lineTo(q,14.5);g.stroke()}
+  rr(g,26,3.5,10,11.5,1.8);g.fillStyle='#d9482b';g.fill();g.strokeStyle='#7a2415';g.lineWidth=0.9;g.stroke();g.fillStyle='#bfe3f2';g.fillRect(30.5,5,4.5,4.5);g.fillStyle='#3a4146';g.fillRect(0,15,36,2);
+  for(const wx of [5.5,12,30]){g.fillStyle='#1b2226';g.beginPath();g.arc(wx,18,3.1,0,6.3);g.fill();g.fillStyle='#8f9aa0';g.beginPath();g.arc(wx,18,1.2,0,6.3);g.fill()}g.restore()}
+// Verladerampe (E-028 a, 3 x 3 Felder): Halle links, davor steht der Lkw. Er fuellt sich mit dem Vorrat, faehrt nach jeder Ladung nach rechts ab und ein leerer rollt nach.
+// Der Lkw war in Version 35 blosse Kulisse und flog raus. Hier hat er eine Aufgabe: Seine Abfahrt ist der Verkauf.
+function drawRampe(b){const D=BT.rampe,x=b.x*T,y=b.y*T,Y=y-7,work=b.t>=0,pr=work?b.t/D.time:0,c=D.col,now=performance.now();
+  ctx.fillStyle='rgba(8,18,10,.26)';rr(ctx,x+9,y+14,92,84,7);ctx.fill();rr(ctx,x+3,y+8,90,86,6);ctx.fillStyle=lg(ctx,0,y+8,0,y+94,['#9aa3a8','#7b858b']);ctx.fill();ctx.strokeStyle='#4f585d';ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle='#e9b91c';for(let q=0;q<7;q++)ctx.fillRect(x+10+q*12,y+86,7,3);
+  rr(ctx,x+7,y+26,84,30,4);ctx.fillStyle=lg(ctx,0,y+36,0,y+56,[shade(c,-0.3),shade(c,-0.56)]);ctx.fill();ctx.strokeStyle=shade(c,-0.7);ctx.stroke();
+  rr(ctx,x+7,Y+1,84,44,5);ctx.fillStyle=lg(ctx,x+7,Y,x+91,Y+44,[shade(c,0.42),c,shade(c,-0.2)]);ctx.fill();ctx.strokeStyle=shade(c,-0.62);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(x+11,Y+2.4,76,1.3);
+  for(let q=0;q<3;q++){const gx=x+14+q*25;rr(ctx,gx,Y+12,20,24,2);ctx.fillStyle='#0f1315';ctx.fill();const k=[7,12,13][q],have=b.buf[k]>=D.inp[k]||work;if(have){ctx.globalAlpha=0.9;mini(k,gx+10,Y+25,0.72,0,0);ctx.globalAlpha=1}ctx.strokeStyle='#b9c3c8';ctx.lineWidth=1;rr(ctx,gx,Y+12,20,24,2);ctx.stroke()}
+  let need=false;for(const q in D.inp)if(b.buf[q]<D.inp[q])need=true;lamp(x+12,y+50,work?'#57d06a':need?'#e8c03a':'#57d06a',false);rr(ctx,x+20,y+48,66,4,2);ctx.fillStyle='#14181a';ctx.fill();if(pr>0){rr(ctx,x+20,y+48,66*pr,4,2);ctx.fillStyle='#57d06a';ctx.fill()}
+  {if(b.gm==null)b.gm=b.made;else if(b.gm!==b.made){b.gm=b.made;b.puT=now}const k=b.puT?(now-b.puT)/1000:9,ctxc=ctx;ctx.save();ctx.beginPath();ctx.rect(x-40,y+56,200,40);ctx.clip();
+    if(k<1.3){const e=k/1.3;ctx.globalAlpha=1-e*e;truck(ctxc,x+18+e*e*130,y+62,1.55,1);ctx.globalAlpha=1}
+    const a=k<0.7?0:Math.min(1,(k-0.7)/0.8),fill=work?pr:0;if(a>0){ctx.globalAlpha=Math.min(1,a*1.5);truck(ctxc,x+18-(1-a)*60,y+62,1.55,fill)}ctx.restore();ctx.globalAlpha=1}
+  if(cam.z>=0.7){let i=0;const ks=Object.keys(D.inp),tw=ks.length*34;for(const q of ks){const px=x+48-tw/2+i*34;rr(ctx,px,Y-13,32,12,4);ctx.fillStyle='rgba(16,20,22,.82)';ctx.fill();mini(+q,px+7,Y-7,0.42,1,0);txt(b.buf[q]+'/'+D.inp[q],px+30,Y-3.5,8,b.buf[q]>=D.inp[q]?'#9be28a':'#e6ecef','right',true);i++}}}
 // Zwischenlager (E-028 a): Regal mit acht Faechern, sie fuellen sich mit dem Vorrat. Das vorderste Stueck steht als kleines Bild am Ausgang
 function drawLager(b){const x=b.x*T,y=b.y*T,Y=y-7,n=b.buf.length,cap=BT.lager.cap,c='#6d7f8c';
   ctx.fillStyle='rgba(8,18,10,.26)';rr(ctx,x+9,y+12,58,52,6);ctx.fill();
@@ -340,7 +360,7 @@ function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VI
   for(const t of belts)if(vis(t.x*T,t.y*T,40)&&!gone(t.x)){if(t.item>=0)beltItem(t,t);if(t.b&&t.b.item>=0)beltItem(t,t.b)}
   const ents=[];for(const b of blds){if(!vis(b.x*T,b.y*T,360)||gone(b.x))continue;ents.push([(b.y+b.h)*T-6,0,b]);if(isSt(b))for(const h of b.helpers)ents.push([h.y,1,h])}
   ents.push([st.player.y,2,null]);ents.sort((a,b)=>a[0]-b[0]);
-  for(const e of ents){if(e[1]===1)drawHelper(e[2]);else if(e[1]===2)drawPlayer();else{const b=e[2];if(b.k==='cross')drawCross(b);else if(b.k==='split'||b.k==='sort')drawSmall(b);else if(isSt(b))drawStation(b);else if(b.k==='lager')drawLager(b);else if(b.k==='auto')drawAuto(b);else drawMachine(b)}}
+  for(const e of ents){if(e[1]===1)drawHelper(e[2]);else if(e[1]===2)drawPlayer();else{const b=e[2];if(b.k==='cross')drawCross(b);else if(b.k==='split'||b.k==='sort')drawSmall(b);else if(isSt(b))drawStation(b);else if(b.k==='lager')drawLager(b);else if(b.k==='rampe')drawRampe(b);else if(b.k==='auto')drawAuto(b);else drawMachine(b)}}
   {const last=lastItems();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);ctx.strokeStyle='rgba(255,70,50,'+(0.85-0.45*k)+')';ctx.lineWidth=2.5/cam.z;for(const it of last)if(vis(it.x,it.y,40)){ctx.beginPath();ctx.arc(it.x,it.y,16+8*k,0,6.3);ctx.stroke()}}}
   {const last=lastTents();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);ctx.strokeStyle='rgba(255,70,50,'+(0.85-0.45*k)+')';ctx.lineWidth=2.5/cam.z;for(const f of last)if(vis(f.x,f.y,60)){ctx.beginPath();ctx.arc(f.x,f.y-10,34+8*k,0,6.3);ctx.stroke()}}}
   if(E>=0&&E<3){ctx.fillStyle='#f3f0dc';const pf=(x,y,r,q)=>{const k=(E-endAt(q))/0.5;if(k<=0||k>=1)return;ctx.globalAlpha=0.75*(1-k);ctx.beginPath();ctx.arc(x,y-k*10,r*(0.5+k),0,6.3);ctx.fill()};
@@ -390,6 +410,7 @@ function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
   else if(id==='station'||id==='ab'){const ab=id==='ab';ctx.fillStyle=ab?'#4f9be0':'#ff9a3a';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(-14,-12);ctx.lineTo(14,-12);ctx.closePath();ctx.fill();ctx.fillStyle='#f6f1e4';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(14,-12);ctx.lineTo(14,12);ctx.closePath();ctx.fill();ctx.fillStyle=ab?'#2a66b8':'#e0650a';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(14,12);ctx.lineTo(-14,12);ctx.closePath();ctx.fill();ctx.fillStyle='#f6f1e4';ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(-14,12);ctx.lineTo(-14,-12);ctx.closePath();ctx.fill()}
   else if(id==='demo'){ctx.strokeStyle='#ff7a6b';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-9,-9);ctx.lineTo(9,9);ctx.moveTo(9,-9);ctx.lineTo(-9,9);ctx.stroke()}
   else if(id==='rot'){ctx.strokeStyle='#e6ecef';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(0,0,10,0.6,5.4);ctx.stroke();arrow(0,0,ui.rot,7,'#f0c21c')}
+  else if(id==='rampe')truck(ctx,-14,-9,0.78,1);
   else if(id==='lager'){rr(ctx,-14,-13,28,24,3);ctx.fillStyle=lg(ctx,-14,-13,14,11,['#9aabb7','#4b5a66']);ctx.fill();for(let q=0;q<6;q++){ctx.fillStyle=q<4?['#c9d2d8','#7fc4e8','#b23a2e','#c9a16a'][q]:'#0f1315';ctx.fillRect(-10+(q%3)*7,-9+((q/3)|0)*9,5.5,7)}}
   else{const D=BT[id];rr(ctx,-14,-13,28,24,3);ctx.fillStyle=lg(ctx,-14,-13,14,11,[shade(D.col,0.3),shade(D.col,-0.3)]);ctx.fill();ctx.fillStyle='#0f1315';ctx.fillRect(-8,-9,16,13);mini(D.out,0,-2,0.6,0,0)}
   ctx.restore()}
@@ -397,7 +418,7 @@ function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
 function setWalk(v){ui.walk=!!v;try{localStorage.setItem('festivalhangover-laufen',v?'1':'0')}catch(e){}if(!v)cam.follow=false;toast(v?'Laufen: Die Figur folgt dem Finger':'Karte: Ziehen bewegt die Karte, die Figur bleibt stehen')}
 // Baumenue als schwebendes Dock (E-022 a): abgerundete Leiste unten mittig ueber der Wiese, Kacheln in vier Gruppen (Bewegen, Baender, Sammeln und Maschinen,
 // Werkzeug), je Kachel nur Symbol und Preis. Name und Wirkung stehen in der Infokarte darueber (drawDockInfo).
-const DOCK=(()=>{const G=[1,5,11,2],s=56,g=4,gg=15,pad=8,xs=[],seps=[];let x=0;G.forEach((n,k)=>{for(let j=0;j<n;j++){xs.push(x);x+=s+(j<n-1?g:0)}if(k<G.length-1){seps.push(x+gg/2);x+=gg}});
+const DOCK=(()=>{const G=[1,5,12,2],s=54,g=3,gg=10,pad=8,xs=[],seps=[];let x=0;G.forEach((n,k)=>{for(let j=0;j<n;j++){xs.push(x);x+=s+(j<n-1?g:0)}if(k<G.length-1){seps.push(x+gg/2);x+=gg}});
   const w=x+2*pad,X=Math.round((W-w)/2),Y=H-s-2*pad-8;return{x:X,y:Y,w,h:s+2*pad,s,ty:Y+pad,xs:xs.map(v=>X+pad+v),seps:seps.map(v=>X+pad+v)}})();
 const toolName=id=>id==='walk'?(ui.walk?'Laufen':'Karte'):id==='demo'?'Abriss':id==='rot'?'Drehen':id==='wide'?'Doppelband':BT[id].name;
 const TOOL_INFO={walk:'Die Figur folgt dem Finger. Noch ein Tipp schaltet auf Karte.',wide:'Zweite Spur für ein vorhandenes Band: gleiches Tempo, doppelte Menge.',demo:'Reißt ab und erstattet den vollen Preis. Ware wandert in die Tüte.',rot:'Dreht die Richtung für das nächste Bauteil.',
@@ -461,8 +482,8 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050,y=T
     txt('Leergutannahme',x+12,y+22,14,'#fff','left',true);txt('zählt '+AUTO_RATE.toFixed(1).replace('.',',')+' Stück/s · Ballen,',x+12,y+40,10.5,'#aeb7bc');txt('Kästen und Paletten sofort',x+12,y+53,10.5,'#aeb7bc');
     UPS.forEach((u,i)=>{const by=y+64+i*52,l=st.up[u.k],mx=l>=u.max,p=upPrice(u),lock=u.ph>st.ph,can=!mx&&!lock&&st.money>=p;rr(ctx,x+10,by,w-20,46,6);ctx.fillStyle=can?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=can?'#7fd0e2':'#3c454b';ctx.stroke();
       txt(u.name,x+20,by+19,12,can?'#fff':'#aeb7bc','left',true);txt(lock?'nach Ziel '+u.ph:u.sub(l),x+20,by+35,10.5,'#8f9aa0');txt(mx?'max.':lock?'':euro(p),x+w-20,by+28,12.5,mx?'#7d878d':can?'#ffe27a':'#8a949a','right',true);button(x+10,by,w-20,46,()=>buyUp(i),can)})}
-  else{if(D.inp){const rate=k=>(D.inp[k]/D.time).toFixed(2).replace('.',',');lines.push(Object.keys(D.inp).map(k=>D.inp[k]+' '+TY[k].n).join(' + '));lines.push('→ 1 '+TY[D.out].n+' in '+D.time+' s');
-      lines.push('Bedarf: '+Object.keys(D.inp).map(k=>rate(k)+' '+TY[k].n+'/s').join(', '));lines.push('Wert: '+euro(TY[D.out].val)+' · gefertigt: '+b.made)}
+  else{if(D.inp){const rate=k=>(D.inp[k]/D.time).toFixed(2).replace('.',',');const ks=Object.keys(D.inp);if(ks.length>2)for(const k of ks)lines.push(D.inp[k]+' '+TY[k].n);else lines.push(ks.map(k=>D.inp[k]+' '+TY[k].n).join(' + '));lines.push('→ 1 '+TY[D.out].n+' in '+D.time+' s'+(D.sell?', sofort bezahlt':''));
+      if(ks.length<3)lines.push('Bedarf: '+ks.map(k=>rate(k)+' '+TY[k].n+'/s').join(', '));lines.push('Wert: '+euro(TY[D.out].val)+' · gefertigt: '+b.made)}
     else lines=D.info.slice();
     if(b.k==='sort')lines.push('Sorte: '+TY[b.filter].n);
     if(b.k==='station'){let n=0;near((b.x+1)*T,(b.y+1)*T,stR(),()=>{n++});lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · im Umkreis: '+n+' Stück')}
@@ -511,7 +532,7 @@ function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000-E
   medalIcon(L,y+128,md);txt('ZEIT',L,y+186,10.5,'#8f9aa0','center',true);txt(tm(st.t),L,y+222,36,'#f3efe2','center',true);txt(md?md.n:'ohne Medaille',L,y+244,15,md?md.col:'#8f9aa0','center',true);txt(ui.newBest?'Neue Bestzeit':'Bestzeit '+tm(ui.best||st.t),L,y+262,11.5,ui.newBest?'#ffd23e':'#8f9aa0','center',true);
   coinIcon(R,y+118,pf);txt('GEWINN',R,y+186,10.5,'#8f9aa0','center',true);txt(euro(st.money),R,y+222,32,'#f3efe2','center',true);txt(pf?pf.n:'unter '+euro(profit()[profit().length-1].e),R,y+244,15,pf?pf.col:'#8f9aa0','center',true);txt(ui.newBestM?'Neuer Bestwert':'Bestwert '+euro(ui.bestM||st.money),R,y+262,11.5,ui.newBestM?'#ffd23e':'#8f9aa0','center',true);
   if(md&&pf&&md.n==='Gold'&&pf.n==='Gold')txt('Gold in beiden Wertungen. Besser geht es nicht.',W/2,y+290,13,'#ffd23e','center',true);else txt('Tempo kostet Gewinn, Gewinn kostet Tempo. Gold in beiden ist die Königsdisziplin.',W/2,y+290,11.5,'#8f9aa0','center');
-  txt('eingenommen '+euro(st.earned)+'  ·  Paletten '+st.sold[7]+' · Ballen '+(st.sold[4]+st.sold[5])+' · volle Kästen '+st.sold[6]+' · Planenballen '+st.sold[10]+' · Schrottbündel '+st.sold[11]+(st.sold[12]||st.sold[13]?' · Getränkepaletten '+st.sold[12]+' · Container '+st.sold[13]:''),W/2,y+314,11.5,'#9be28a','center');
+  txt('eingenommen '+euro(st.earned)+'  ·  Paletten '+st.sold[7]+' · Ballen '+(st.sold[4]+st.sold[5])+' · volle Kästen '+st.sold[6]+' · Planenballen '+st.sold[10]+' · Schrottbündel '+st.sold[11]+(st.sold[12]||st.sold[13]?' · Getränkepaletten '+st.sold[12]+' · Container '+st.sold[13]:'')+(st.sold[14]?' · Lkw-Ladungen '+st.sold[14]:''),W/2,y+314,11.5,'#9be28a','center');
   if(st.rest&&st.rest.n)txt('Reste in der Anlage: '+st.rest.n+' Stück, '+euro(st.rest.v)+' gutgeschrieben',W/2,y+332,11,'#aeb7bc','center');
   bigBtn(W/2-100,y+352,200,48,'Nochmal','go',()=>{try{localStorage.removeItem(saveKey())}catch(e){}start(true)},17);ctx.globalAlpha=1}
 // Kulisse des Startbildschirms: der Morgen danach. Zelte von der Seite (schief, eins eingefallen), Schnuere zum Boden, Matsch, viel Muell.
