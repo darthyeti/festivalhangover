@@ -51,6 +51,7 @@ const SEL={
 
   ks:o=>{tone('sine',2100,2090,0.22,0.14,o);tone('sine',3150,3140,0.16,0.08,o);tone('sine',2500,2490,0.2,0.1,{d:0.09})}, // Kastenstapler klingt wie der Kistenpacker
   pal:o=>{tone('sine',150,70,0.2,0.28,o);noise('bandpass',350,350,3,0.08,0.4,o)}, // Holz, schwer
+  rampe:o=>{tone('sine',150,70,0.2,0.28,o);noise('bandpass',350,350,3,0.08,0.4,o)}, // Verladerampe klingt wie der Palettierer
   pl:o=>{noise('lowpass',1200,400,1,0.16,0.4,o);tone('sine',180,110,0.16,0.25,{d:0.05})},
   sc:o=>{tone('square',220,200,0.1,0.1,o);tone('triangle',1480,1440,0.3,0.09,o);tone('triangle',2210,2180,0.24,0.06,o)}, // Rohre scheppern
   cp:o=>{tone('square',220,200,0.1,0.1,o);tone('triangle',1480,1440,0.3,0.09,o);tone('triangle',2210,2180,0.24,0.06,o)}, // Containerpresse klingt wie die Schrottpresse

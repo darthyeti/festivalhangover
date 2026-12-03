@@ -156,6 +156,11 @@ bewusst und nach Freigabe aendern.
   `b.buf` ist eine Warteschlange bis `BT.lager.cap` (40), `accept()` nimmt jede Sorte, `updBld` gibt das vorderste Stueck auf jedes Band, das wegfuehrt. Fuer `sink` und `drains` zaehlt es als Abnehmer.
   `jam()` meldet 'Lager voll' oder fehlenden Ausgang. Abriss, Spielende, Speichern und Laden behandeln den Vorrat eigens: Ein Lager hat kein Rezept, Code mit `BT[k].inp` trifft es nicht.
   Es faengt Schuebe ab, keine dauerhafte Ueberproduktion. Maschinen nehmen ohnehin das Doppelte ihres Rezepts als Vorrat an (`accept`).
+- Verladerampe (E-028 a, Version 70): Bauteil `rampe`, 3 x 3 Felder, 1.000 €, frei mit dem letzten Ziel, Taste J. Rezept 5 Paletten, 1 Getraenkepalette, 1 Wertstoffcontainer in 10 s zu einer Lkw-Ladung (Sorte 14, 460 €, einzeln 327,50 €).
+  `sell:true` in `BT`: Die fertige Ladung wird in `updBld` sofort bezahlt und gezaehlt (`st.sold[14]`), sie braucht kein Band zur Annahme und hat keinen Ausgang. Das Verhaeltnis folgt den Mengen der Wiese (auf Lang rund 234 Paletten, 43 Getraenkepaletten, 43 Container).
+  `drawRampe()` zeichnet Halle und Lkw (`truck()`): Er fuellt sich, faehrt nach jeder Ladung ab, ein leerer rollt nach. Damit hat der Lkw eine echte Aufgabe (vorher Kulisse, siehe Kein Lkw weiter unten).
+  Der Sortierer kennt mit der Rampe auch Paletten, Getraenkepaletten und Container. `st.sold` hat 15 Plaetze. Das Dock hat 20 Kacheln und ist bei 1280 Breite voll (`s` 54, engere Abstaende): Fuer weitere Bauteile braucht es eine andere Loesung.
+  Das Auswahlfenster schreibt Rezepte mit mehr als zwei Zutaten untereinander.
 - Stuehle, Grills und Feuerstellen (Version 56, Till am 30.11.2026): Sie gehoeren zu einem Lager (`camps`) und verschwinden, sobald dessen letztes Zelt oder Pavillon abgebaut ist.
   `buildGround` laesst sie dann weg (`o.ce`), `setTentGone` baut dafuer das Rechteck des ganzen Lagers neu. Abgeleitet aus dem Zeltstand, nichts Neues im Spielstand.
 - Boden nach Zeltabbau: `buildGround(R)` wuerfelt ausserhalb des Rechtecks nur und zeichnet nicht (`inR`), `grassNear` merkt sich die Halme am Weg.
