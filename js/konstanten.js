@@ -1,7 +1,9 @@
 // Montagmorgen: Konstanten
 // Kartengroesse, Sorten, Gebaeudetypen, Rezepte, Verbesserungen. Importiert nichts.
 
-const W=1280,H=800,T=32,MW=80,MH=52,WW=MW*T,WH=MH*T,LS=1.25,PS=2;
+const W=1280,H=800,T=32,LS=1.25,PS=2;
+// Kartengroesse je Stufe (E-025): die lange Partie hat 120 Felder Breite. Importe sind lebendig, setMap() stellt um. Felder mit fester Groesse nehmen MAXC.
+let MW=80,MH=52,WW=MW*T,WH=MH*T;const BIG_W=120,FRONT_W=80,MAXC=BIG_W*52,BACK_ITEMS=9000,OPEN2=0.7;function setMap(w,h){MW=w;MH=h;WW=w*T;WH=h*T}
 const VIEW={x:0,y:0,w:1280,h:800}; // ganze Flaeche: Dock und Kopfleiste schweben ueber der Wiese (E-022)
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
@@ -15,7 +17,7 @@ const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Gl
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=64,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=65,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 const BT={
  belt:{name:'Band',cost:50,w:1,h:1,info:['Ziehen legt eine Strecke.']},
@@ -61,10 +63,11 @@ const MEDALS=[{m:38,n:'Gold',col:'#ffd23e'},{m:45,n:'Silber',col:'#cfd8dc'},{m:6
 // Gewinnwertung am Ende (E-021): was nach allen Ausgaben in der Kasse bleibt, Grenzen in Cent. Aus Tills Partien: 100 bis 500 € oder rund 2.100 €
 // Stufe Schwer (E-023): nach Tills erster Partie gesetzt, weiter beobachten
 const MEDALS_H=[{m:43,n:'Gold',col:'#ffd23e'},{m:52,n:'Silber',col:'#cfd8dc'},{m:68,n:'Bronze',col:'#d08a4a'}],PROFIT_H=[{e:450000,n:'Gold',col:'#ffd23e'},{e:350000,n:'Silber',col:'#cfd8dc'},{e:250000,n:'Bronze',col:'#d08a4a'}]; // Version 59: Tills erste Partie 45:21 und 3.494 € war mit den Schaetzwerten (50 min, 3.300 €) gleich doppelt Gold
+const MEDALS_L=[{m:72,n:'Gold',col:'#ffd23e'},{m:85,n:'Silber',col:'#cfd8dc'},{m:105,n:'Bronze',col:'#d08a4a'}],PROFIT_L=[{e:800000,n:'Gold',col:'#ffd23e'},{e:600000,n:'Silber',col:'#cfd8dc'},{e:400000,n:'Bronze',col:'#d08a4a'}]; // lange Partie (E-025 b): geschaetzt, nach Tills erster Partie setzen
 const PROFIT=[{e:250000,n:'Gold',col:'#ffd23e'},{e:175000,n:'Silber',col:'#cfd8dc'},{e:100000,n:'Bronze',col:'#d08a4a'}];
 const WIDE_COST=100; // Aufpreis je Bandfeld fuer die zweite Spur (E-015), in Cent
 const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,ab:5,pl:5,sc:5};
 const euro=c=>(c/100).toFixed(2).replace('.',',')+' €';
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-export {HARD_ITEMS,MEDALS_H,PROFIT_H,PROFIT,HOT,HOTKEY,JUNK,LAST_TENTS,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,MORE,BT,DX,DY,FONT,H,LS,MH,MW,N_CRATES,N_ITEMS,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,WIDE_COST,TY,UPS,VERSION,VIEW,W,WH,WORLD_SEED,WW,euro,rng};
+export {BACK_ITEMS,BIG_W,FRONT_W,MAXC,MEDALS_L,OPEN2,PROFIT_L,setMap,HARD_ITEMS,MEDALS_H,PROFIT_H,PROFIT,HOT,HOTKEY,JUNK,LAST_TENTS,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,MORE,BT,DX,DY,FONT,H,LS,MH,MW,N_CRATES,N_ITEMS,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,WIDE_COST,TY,UPS,VERSION,VIEW,W,WH,WORLD_SEED,WW,euro,rng};

@@ -102,6 +102,14 @@ bewusst und nach Freigabe aendern.
   Auf Hindernissen entstehen keine Lager und kein Pfand, Bauen, Bandplaner und Wege behandeln sie wie Zelte, die nie weggehen. `drawObs()` zeichnet sie mit eigener Zufallsfolge in die Bodenebene.
   Eigene Wertung (`MEDALS_H`, `PROFIT_H`: seit Version 59 Gold 43 min und 4.500 €, gesetzt nach Tills erster Partie mit 45:21 und 3.494 €, weiter beobachten), eigener Spielstand und eigene Bestwerte: `medals()`, `profit()`, `saveKey()`, `lvl()` aus `zustand.js`.
   Nirgends `MEDALS`, `PROFIT` oder `SAVE_KEY` direkt benutzen. Die doppelt so grosse Wiese (Option b) kommt erst, wenn sich die Hindernisse bewaehrt haben.
+- Lange Partie (E-025 b, Version 65, Till am 03.12.2026): dritte Stufe `Lang` (`ui.big`, immer zusammen mit `ui.hard`, in `localStorage` als `lang`). Die Wiese ist 120 statt 80 Felder breit.
+  Die Kartengroesse ist dafuer einstellbar: `MW`, `MH`, `WW`, `WH` sind `let` in `konstanten.js`, `setMap()` stellt um, Importe sind lebendig. `start()` ruft bei einem Wechsel `setMap()` und `dropLayers()` (alle Ebenen neu, Minikarte breiter).
+  Nichts beim Laden eines Moduls aus der Kartengroesse berechnen: feste Felder nehmen `MAXC`. Der Testzugang liefert `__G.MW` als Getter.
+  Vorn (`FW()`, 80 Felder) liegt unveraendert die Schwer-Wiese, dahinter erzeugt `genBack()` mit eigener Zufallsfolge die Buehnenwiese (58 Lager angestrebt, `BACK_ITEMS` Stueck, dichter, vierter Laengsweg `nPX()`).
+  Bauzaun: `locked()` aus `zustand.js` gilt, bis vorn `OPEN2` (70 %) sauber sind. Solange sind alle Felder hinten `blocked`, die Stuecke hinten tragen `z` und liegen nicht in `cells` (niemand findet sie), `shut(x)` nimmt Zelte hinten aus.
+  `goals()` zaehlt einmal je Sekunde (`frontDone()`, Anzeige `st.fp`) und ruft `openBack()`. `st.o2` steht im Spielstand (`o2`). Beim Laden toter Stuecke mit `z` nicht in `cells` suchen. `drawFence()` zeichnet Zaun, Abdunklung und Schild.
+  Der Zaun ist eine echte Sperre mit Ansage, keine Kulisse. Grund fuer die zwei Abschnitte: Mehr Flaeche allein loest keinen zweiten Umbau aus, das Oeffnen schon.
+  Wertung `MEDALS_L` und `PROFIT_L` sind geschaetzt (72 / 85 / 105 min, 8.000 / 6.000 / 4.000 €), nach Tills erster Partie setzen. Spielstand und Bestwerte mit Anhang `-lang1`. Auf dem iPad ist die Leistung noch nicht gemessen.
 - Tutorial (E-024 a, erster Teil, Version 61): Knopf auf dem Startbildschirm, `startTut()` und `endTut()` in `grafik.js`. Solange `ui.tut` gesetzt ist, baut `genWorld()` eine Uebungswiese
   (ein Lager mit einem Zelt nahe am Hof, 94 Stueck), alles ist freigeschaltet, 500 Euro Startgeld, `save()` und `finish()` tun nichts, die Kamera folgt der Figur nicht.
   `TUT` haelt die Schritte: `ok()` ist die Bedingung zum Weiterschalten, `f()` liefert je Bild, was hervorzuheben ist (Rechteck, Geste der Hand, zwei Zeilen Text). `drawTut()` dunkelt ab, zeichnet Rahmen, Hand und die Karte oben links.

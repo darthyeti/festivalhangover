@@ -1,8 +1,8 @@
 // Montagmorgen: Grafik
 // Vorgerenderte Ebenen, Sprites, Zeichenfunktionen, Oberflaeche.
-import {PROFIT,HOTKEY,LAST_TENTS,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,BT,DX,DY,FONT,H,LS,MH,MW,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,TY,UPS,VERSION,VIEW,W,WH,WIDE_COST,WW,euro,rng} from './konstanten.js';
-import {medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
-import {addItems,belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
+import {FRONT_W,MAXC,OPEN2,PROFIT,HOTKEY,LAST_TENTS,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,BT,DX,DY,FONT,H,LS,MH,MW,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,TY,UPS,VERSION,VIEW,W,WH,WIDE_COST,WW,euro,rng} from './konstanten.js';
+import {locked,medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
+import {nPX,addItems,belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
 import {buyUp,canBuild,canMove,confirmPlan,demolish,freeTile,price,save,toggleCross,topo,undo} from './bauen.js';
 import {jam} from './logik.js';
 import {setVol,sfx,volName} from './ton.js';
@@ -11,6 +11,7 @@ import {start} from './eingabe.js';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let S=1,DPR=1,offX=0,offY=0,groundL,itemL,itemG,mmL,spr=[];
 function dropItemLayer(){itemG=null}
+function dropLayers(){groundL=null;freshL=null;mmL=null;grassNear=null;itemG=null;MM.w=MW*2;MM.x=1264-MM.w} // andere Kartengroesse (E-025): alle Ebenen neu anlegen, Minikarte in der Breite anpassen
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return c};
 function rr(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function shade(hex,a){const n=parseInt(hex.slice(1),16),t=a<0?0:255,p=Math.abs(a);const c=v=>Math.round((t-v)*p+v);return'rgb('+c(n>>16)+','+c(n>>8&255)+','+c(n&255)+')'}
@@ -64,7 +65,7 @@ function eraseItem(it){if(!itemG)return;const x0=Math.floor((it.x-16)*LS),y0=Mat
 function buildItemLayer(){itemL=mk(WW*LS,WH*LS);itemG=itemL.getContext('2d');for(const it of items)if(it.alive)blit(it);updFresh(true)}
 // Saubere Wiese (E-020): Wo ein Feld und seine Nachbarn leer sind, erholt sich das Gras. fresh haelt je Feld 0 bis 1 und waechst langsam,
 // freshL ist ein Bild mit einem Pixel je Feld. Weich hochskaliert ergibt es einen hellgruenen Schimmer ohne harte Kanten.
-const fresh=new Float32Array(MW*MH);let freshL=null,freshD=null;
+const fresh=new Float32Array(MAXC);let freshL=null,freshD=null;
 function updFresh(now){if(!freshL){freshL=mk(MW,MH);freshD=freshL.getContext('2d').createImageData(MW,MH)}const d=freshD.data,dirty=i=>cells[i].length>0||blocked[i];
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;let t=1;if(dirty(i)||(x>0&&dirty(i-1))||(x<MW-1&&dirty(i+1))||(y>0&&dirty(i-MW))||(y<MH-1&&dirty(i+MW)))t=0;
     else if(pathDist(x*T+16,y*T+16)<22||(x<10&&y>20&&y<32))t=0; // Wege und Betriebshof bleiben, wie sie sind
@@ -74,13 +75,13 @@ function drawFresh(x0,y0,x1,y1){if(!freshL)return;const a=Math.max(0,((x0/T)|0)-
   ctx.imageSmoothingEnabled=true;ctx.drawImage(freshL,a,b,c-a,e-b,a*T,b*T,(c-a)*T,(e-b)*T)} // nur der sichtbare Ausschnitt
 // Blumen auf erholten Feldern werden einmal in die Bodenebene gemalt und kosten danach nichts mehr je Bild. flP merkt sich die bemalten Felder.
 // Nach einem Neuaufbau des Bodens (ganz oder im Rechteck) sind sie dort weg, buildGround loescht dafuer die Merker.
-const FLW=['#f6f3e3','#f2d34a','#f0a0c0','#ffffff'],flP=new Uint8Array(MW*MH);
+const FLW=['#f6f3e3','#f2d34a','#f0a0c0','#ffffff'],flP=new Uint8Array(MAXC);
 function paintFlowers(max){if(!groundL)return;let g=null,n=0;for(let i=0;i<MW*MH&&n<max;i++){if(flP[i]||fresh[i]<0.8||grid[i])continue;flP[i]=1;let h=(i*2654435761)>>>0;const k=h%4;if(k>2)continue;n++;
     if(!g){g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1}const tx=i%MW,ty=(i/MW)|0;
     for(let q=0;q<=k%2;q++){h=(h*1103515245+12345)>>>0;const x=tx*T+4+(h>>>8)%24,y=ty*T+5+(h>>>16)%22;g.fillStyle='rgba(40,90,30,.55)';g.fillRect(x-0.4,y,0.8,2.8);g.fillStyle=FLW[(h>>>24)%4];g.beginPath();g.arc(x,y,1.5,0,6.3);g.fill();g.fillStyle='rgba(150,110,20,.7)';g.fillRect(x-0.4,y-0.4,0.8,0.8)}}}
 // Abschluss (Version 55, Till am 30.11.2026: mehr Effekt): Ist die Wiese besenrein, verschwindet die Anlage in einer Welle (nur im Bild, die Daten bleiben),
 // dahinter blueht die Wiese auf, die Kamera faehrt heraus, dann erst kommt der Endbildschirm (END_T Sekunden spaeter).
-const END_T=2.7,endE=()=>st.done&&ui.endT?(performance.now()-ui.endT)/1000:-1,endAt=x=>0.45+x/MW*1.1,endP=new Uint8Array(MW*MH);let endN=0;
+const END_T=2.7,endE=()=>st.done&&ui.endT?(performance.now()-ui.endT)/1000:-1,endAt=x=>0.45+x/MW*1.1,endP=new Uint8Array(MAXC);let endN=0;
 function endBloom(){const E=endE();if(E<0){if(endN){endP.fill(0);endN=0}return}if(endN>=MW*MH||!groundL||!freshL)return;let g=null,ch=false;const d=freshD.data;
   for(let i=0;i<MW*MH;i++){if(endP[i])continue;const tx=i%MW,ty=(i/MW)|0;let h=(i*2654435761)>>>0;if(E<endAt(tx)+0.25+(h%100)/300)continue;endP[i]=1;endN++;if(blocked[i]||pathDist(tx*T+16,ty*T+16)<22||(tx<10&&ty>20&&ty<32))continue;
     ch=true;fresh[i]=1;d[i*4]=170;d[i*4+1]=235;d[i*4+2]=95;d[i*4+3]=70;if(!g){g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1}
@@ -93,6 +94,11 @@ function drawFalls(){const F=ui.falls;if(!F.length)return;const now=performance.
     if(k>0.5){const a=(1.6-k)/1.1*0.4,r=16+(k-0.5)*40;ctx.fillStyle='rgba(236,226,200,'+a.toFixed(3)+')';for(let j=0;j<6;j++){const g=j*1.05+o.x;ctx.beginPath();ctx.arc(o.x+Math.cos(g)*r*1.3,by+Math.sin(g)*r*0.45,5+(k-0.5)*9,0,6.3);ctx.fill()}}}}
 // Tageslicht (E-020): Die Partie beginnt in kuehlem Morgenlicht mit tiefer Sonne von links und ist nach 22 Minuten taghell
 // Ein einziger Verlauf: links das warme Licht ueber dem Blau, rechts nur das Blau. Zwei Flaechen uebereinander kosten auf dem Tablet doppelt.
+// Bauzaun der langen Partie (E-025 b): Solange der hintere Abschnitt gesperrt ist, liegt er abgedunkelt hinter einem Zaun. Nach dem Oeffnen blendet beides in 1,2 s aus.
+function drawFence(){if(!ui.big||ui.tut)return;const lk=locked(),a=lk?1:ui.openT?1-(performance.now()-ui.openT)/1200:0;if(a<=0)return;const x=FRONT_W*T;ctx.save();ctx.globalAlpha=a;ctx.fillStyle='rgba(16,22,26,.5)';ctx.fillRect(x+14,-40,WW-x+60,WH+80);
+  ctx.strokeStyle='rgba(20,26,20,.3)';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x+19,0);ctx.lineTo(x+19,WH);ctx.stroke();
+  for(let y=-8;y<WH;y+=64){ctx.fillStyle='#7f8a90';ctx.fillRect(x+13,y,3,60);ctx.fillRect(x+13,y+2,3,2);ctx.fillStyle='rgba(205,214,218,.5)';ctx.fillRect(x+12,y+6,5,52);ctx.strokeStyle='#59646a';ctx.lineWidth=1.2;ctx.strokeRect(x+11.5,y+5.5,6,53);ctx.fillStyle='#4a5358';ctx.fillRect(x+9,y+58,11,5)}
+  if(lk)for(let y=420;y<WH;y+=832){const w=214,h=44,sx=x+34;card(sx,y,w,h,10);txt('Bühnenwiese',sx+14,y+18,13,'#e0b23a','left',true);txt('öffnet, wenn vorn '+OPEN2*100+' % sauber sind',sx+14,y+34,10.5,'#cfd8cf')}ctx.restore()}
 function drawLight(){const k=Math.max(0,1-st.t/1320),q=k*k*(3-2*k);if(q<0.01)return;const a1=0.25*q,a2=0.24*q,A=a2+a1*(1-a2),m=(c1,c2)=>Math.round((c1*a1*(1-a2)+c2*a2)/A);
   const g=ctx.createLinearGradient(VIEW.x,0,VIEW.x+VIEW.w,0);g.addColorStop(0,'rgba('+m(22,255)+','+m(42,170)+','+m(96,90)+','+A.toFixed(3)+')');g.addColorStop(0.65,'rgba(22,42,96,'+a1.toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(VIEW.x,VIEW.y,VIEW.w,VIEW.h)}
 
@@ -135,19 +141,20 @@ function drawObs(g){const L=obsList();if(!L.length)return;const r=rng(4711);for(
         g.fillStyle='rgba(255,255,255,.1)';g.beginPath();g.arc(x-R*0.3,y-R*0.75,R*0.38,0,6.3);g.fill()}}}}
 // R begrenzt den Neuaufbau auf ein Rechteck (nach dem Abbau eines Zelts). Die Zufallsfolge bleibt dieselbe, der Rest der Ebene bleibt unberuehrt.
 let grassNear=null;
-function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1;g.save();if(R){g.beginPath();g.rect(R.x,R.y,R.w,R.h);g.clip()}const r=rng(99),Q=R,inR=(x,y,m)=>!Q||(x>Q.x-m&&x<Q.x+Q.w+m&&y>Q.y-m&&y<Q.y+Q.h+m); // ausserhalb des Rechtecks wird nur gewuerfelt, nicht gezeichnet (Abbautrupps raeumen laufend Zelte)
+function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const F=WW/2560; // Mengen wachsen mit der Breite, bei 80 Feldern bleibt die Zufallsfolge wie sie war
+  const g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1;g.save();if(R){g.beginPath();g.rect(R.x,R.y,R.w,R.h);g.clip()}const r=rng(99),Q=R,inR=(x,y,m)=>!Q||(x>Q.x-m&&x<Q.x+Q.w+m&&y>Q.y-m&&y<Q.y+Q.h+m); // ausserhalb des Rechtecks wird nur gewuerfelt, nicht gezeichnet (Abbautrupps raeumen laufend Zelte)
   g.fillStyle=lg(g,0,0,WW,WH,['#7aa64a','#679a41','#5a8c3b']);g.fillRect(0,0,WW,WH);
-  for(let k=0;k<700;k++){const x=r()*WW,y=r()*WH,R=30+r()*100,c=r()<0.5?'rgba(154,178,84,':'rgba(60,112,46,';const al=0.1+r()*0.16;if(!inR(x,y,R))continue;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,c+al+')');gr.addColorStop(1,c+'0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R)}
+  for(let k=0;k<700*F;k++){const x=r()*WW,y=r()*WH,R=30+r()*100,c=r()<0.5?'rgba(154,178,84,':'rgba(60,112,46,';const al=0.1+r()*0.16;if(!inR(x,y,R))continue;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,c+al+')');gr.addColorStop(1,c+'0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R)}
   for(const c of camps){const gr=g.createRadialGradient(c.x,c.y,10,c.x,c.y,95);gr.addColorStop(0,'rgba(176,160,96,.42)');gr.addColorStop(1,'rgba(176,160,96,0)');g.fillStyle=gr;g.save();g.translate(c.x,c.y);g.scale(1.25,0.8);g.translate(-c.x,-c.y);g.fillRect(c.x-100,c.y-100,200,200);g.restore()}
   const hp=k=>{g.beginPath();for(let x=-10;x<=WW+10;x+=10)g.lineTo(x,pathY(k,x))},vp=k=>{g.beginPath();for(let y=-10;y<=WH+10;y+=8)g.lineTo(pathX(k,y),y)};
   g.lineCap='round';g.lineJoin='round';
-  [[44,'rgba(120,104,66,.35)'],[30,'rgba(126,100,62,.6)'],[20,'rgba(138,110,70,.55)']].forEach(p=>{g.lineWidth=p[0];g.strokeStyle=p[1];for(let k=0;k<2;k++){hp(k);g.stroke()}for(let k=0;k<3;k++){vp(k);g.stroke()}});
-  g.lineWidth=2.2;g.strokeStyle='rgba(74,56,34,.45)';[-6,6].forEach(o=>{for(let k=0;k<2;k++){g.save();g.translate(0,o);hp(k);g.stroke();g.restore()}for(let k=0;k<3;k++){g.save();g.translate(o,0);vp(k);g.stroke();g.restore()}});
-  for(let k=0;k<110;k++){let x,y;if(r()<0.5){x=r()*WW;y=pathY(r()*2|0,x)+(r()-0.5)*12}else{y=r()*WH;x=pathX(r()*3|0,y)+(r()-0.5)*12}const a=8+r()*16,b=3+r()*4;
+  [[44,'rgba(120,104,66,.35)'],[30,'rgba(126,100,62,.6)'],[20,'rgba(138,110,70,.55)']].forEach(p=>{g.lineWidth=p[0];g.strokeStyle=p[1];for(let k=0;k<2;k++){hp(k);g.stroke()}for(let k=0;k<nPX();k++){vp(k);g.stroke()}});
+  g.lineWidth=2.2;g.strokeStyle='rgba(74,56,34,.45)';[-6,6].forEach(o=>{for(let k=0;k<2;k++){g.save();g.translate(0,o);hp(k);g.stroke();g.restore()}for(let k=0;k<nPX();k++){g.save();g.translate(o,0);vp(k);g.stroke();g.restore()}});
+  for(let k=0;k<110*F;k++){let x,y;if(r()<0.5){x=r()*WW;y=pathY(r()*2|0,x)+(r()-0.5)*12}else{y=r()*WH;x=pathX(r()*nPX()|0,y)+(r()-0.5)*12}const a=8+r()*16,b=3+r()*4;
     g.fillStyle='rgba(58,44,28,.7)';g.beginPath();g.ellipse(x,y,a,b,r()*0.5-0.25,0,6.3);g.fill();g.fillStyle='rgba(170,190,205,.4)';g.beginPath();g.ellipse(x-a*0.2,y-b*0.2,a*0.55,b*0.45,0,0,6.3);g.fill()}
   const GR=['#8fbf55','#4f8433','#a4c964','#3f7230','#6fa544'];
-  const full=!Q||!grassNear;if(full)grassNear=new Uint8Array(70000); // merkt sich, welche Halme am Weg stehen: der Teilaufbau spart sich 70.000 Abstandsrechnungen
-  for(let k=0;k<70000;k++){const x=r()*WW,y=r()*WH;if(full)grassNear[k]=pathDist(x,y)<13?1:0;if(grassNear[k]&&r()<0.85)continue;
+  const full=!Q||!grassNear;if(full)grassNear=new Uint8Array(70000*F); // merkt sich, welche Halme am Weg stehen: der Teilaufbau spart sich 70.000 Abstandsrechnungen
+  for(let k=0;k<70000*F;k++){const x=r()*WW,y=r()*WH;if(full)grassNear[k]=pathDist(x,y)<13?1:0;if(grassNear[k]&&r()<0.85)continue;
     g.strokeStyle=GR[r()*5|0];g.globalAlpha=0.45+r()*0.4;g.lineWidth=0.8;const h=2.5+r()*3.5;if(!inR(x,y,8))continue;g.beginPath();g.moveTo(x,y);g.lineTo(x-1.4,y-h);g.moveTo(x,y);g.lineTo(x+0.4,y-h*1.2);g.moveTo(x,y);g.lineTo(x+1.8,y-h*0.8);g.stroke()}
   g.globalAlpha=1;for(let k=0;k<2200;k++){const x=r()*WW,y=r()*WH;const fc=r()<0.6?'#f6f3e3':'#f2d34a',fr=0.9+r()*0.5;if(!inR(x,y,3))continue;g.fillStyle=fc;g.beginPath();g.arc(x,y,fr,0,6.3);g.fill()}
   // Betriebshof an der Annahme
@@ -340,7 +347,7 @@ function drawWorld(){ctx.save();ctx.beginPath();ctx.rect(VIEW.x,VIEW.y,VIEW.w,VI
     if(A){const o=grid[A.y*MW+A.x],b=o&&o.k!=='belt'?o:{x:A.x,y:A.y,w:1,h:1};ctx.strokeStyle='#ffe27a';ctx.lineWidth=2.5/cam.z;ctx.setLineDash([6,4]);ctx.strokeRect(b.x*T+1,b.y*T+1,b.w*T-2,b.h*T-2);ctx.setLineDash([])}}
   if(ui.tool==='demo'&&ptr.inView){const tx=(ptr.wx/T)|0,ty=(ptr.wy/T)|0;ctx.strokeStyle='#ff7a6b';ctx.lineWidth=2/cam.z;ctx.strokeRect(tx*T,ty*T,T,T)}
   for(const p of st.pops){const k=p.t/1.3;ctx.globalAlpha=k<0.7?1:1-(k-0.7)/0.3;const fs=(p.big?15:11.5)/Math.max(0.7,cam.z);ctx.font='700 '+fs+'px '+FONT;ctx.textAlign='center';ctx.lineWidth=3/cam.z;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(p.txt,p.x,p.y-k*26);ctx.fillStyle=p.col;ctx.fillText(p.txt,p.x,p.y-k*26);ctx.globalAlpha=1}
-  ctx.restore()}
+  ctx.globalAlpha=1;drawFence();ctx.restore()}
 // Zielanzeige oben links. Antippen klappt sie ein.
 function wrap(str,maxW){const out=[];let cur='';for(const w of str.split(' ')){const t=cur?cur+' '+w:w;if(cur&&ctx.measureText(t).width>maxW){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);return out}
 function drawGoal(){if(st.ph>=GOALS.length-1)return; // letztes Ziel: nichts mehr freizuschalten, Fortschritt und Medaille stehen in der Kopfleiste
@@ -412,7 +419,7 @@ function drawTop(){const pr=GOALS[GOALS.length-1].val(st); // ein Wert fuer Pfan
   {const x=10,bx=x+110,bw=176;pill(x,302);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
     {const px=x+66,on=ui.pau;rr(ctx,px,11,34,30,9);ctx.fillStyle=on?'#e0b23a':'rgba(255,255,255,.09)';ctx.fill();ctx.fillStyle=on?'#1b2226':'#e6ecef';if(on){ctx.beginPath();ctx.moveTo(px+13,19);ctx.lineTo(px+23,26);ctx.lineTo(px+13,33);ctx.closePath();ctx.fill()}else{ctx.fillRect(px+11.5,19,4,14);ctx.fillRect(px+18.5,19,4,14)}button(px,11,34,30,()=>{ui.pau=!ui.pau;sfx('click')})} // Pause (E-026)
     rr(ctx,bx,15,bw,9,4.5);ctx.fillStyle='#0d1011';ctx.fill();if(pr>0){rr(ctx,bx,15,Math.max(9,bw*pr),9,4.5);ctx.fillStyle=lg(ctx,bx,0,bx+bw,0,['#6fa544','#a4c964']);ctx.fill()}
-    const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(ui.tut)txt('Tutorial · Übungswiese',bx+bw/2,38,10.5,'#cfd8cf','center');else if(st.ph>=GOALS.length-1){const md=medals().find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
+    const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(ui.tut)txt('Tutorial · Übungswiese',bx+bw/2,38,10.5,'#cfd8cf','center');else if(locked()){txt(pt,bx,38,10.5,'#cfd8cf');txt('Zaun: '+Math.floor(st.fp*100)+' / '+OPEN2*100+' %',bx+bw,38,10.5,'#e0b23a','right',true)}else if(st.ph>=GOALS.length-1){const md=medals().find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
   {const w=412,x=Math.round((W-w)/2);pill(x,w);for(let m=0;m<4;m++){mini(m,x+24+m*66,26,1,1,m);txt(String(st.left[m]),x+39+m*66,31,12.5,'#e6ecef','left',true)}
     const tx=x+288;ctx.beginPath();ctx.moveTo(tx-11,33);ctx.quadraticCurveTo(tx-9,17,tx,16);ctx.quadraticCurveTo(tx+9,17,tx+11,33);ctx.closePath();ctx.fillStyle='#e0703a';ctx.fill();ctx.strokeStyle='#7a3414';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#1b2226';ctx.beginPath();ctx.moveTo(tx-3,33);ctx.lineTo(tx,23);ctx.lineTo(tx+3,33);ctx.closePath();ctx.fill();txt(String(st.tl),tx+15,31,12.5,'#e6ecef','left',true);
     ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x+342,15,1,22);const mm=Math.floor(st.t/60),ss=Math.floor(st.t%60);txt(mm+':'+(ss<10?'0':'')+ss,x+w-14,31.5,14,'#f3efe2','right',true)}
@@ -424,7 +431,7 @@ const LAST_N=40;
 function lastItems(){const L=st.left,n=L[0]+L[1]+L[2]+L[3];if(n<1||n>LAST_N||st.done||ui.tut)return null;const out=[];for(const it of items)if(it.alive)out.push(it);return out}
 // Die letzten Zelte: ab LAST_TENTS blinken sie wie die letzten Stuecke
 function lastTents(){if(st.tl<1||st.tl>LAST_TENTS||st.done||ui.tut)return null;return foot.filter(f=>!f.o.gone)}
-function drawMiniMap(){const x=MM.x,y=MM.y,w=MM.w,h=MM.h;card(x-6,y-6,w+12,h+12,14);ctx.save();rr(ctx,x,y,w,h,8);ctx.clip();ctx.imageSmoothingEnabled=false;ctx.drawImage(mmL,x,y,w,h);ctx.imageSmoothingEnabled=true;ctx.restore();
+function drawMiniMap(){const x=MM.x,y=MM.y,w=MM.w,h=MM.h;card(x-6,y-6,w+12,h+12,14);ctx.save();rr(ctx,x,y,w,h,8);ctx.clip();ctx.imageSmoothingEnabled=false;ctx.drawImage(mmL,x,y,w,h);ctx.imageSmoothingEnabled=true;if(locked()){const fx=x+FRONT_W/MW*w;ctx.fillStyle='rgba(14,20,18,.62)';ctx.fillRect(fx,y,x+w-fx,h);ctx.fillStyle='#e0b23a';ctx.fillRect(fx-1,y,2,h)}ctx.restore();
   const p=st.player;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x+p.x/WW*w,y+p.y/WH*h,2.5,0,6.3);ctx.fill();
   const last=lastItems();if(last){const k=0.5+0.5*Math.sin(performance.now()/160);for(const it of last){const px=x+it.x/WW*w,py=y+it.y/WH*h;ctx.strokeStyle='rgba(255,60,40,'+(0.9-0.5*k)+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,3+4*k,0,6.3);ctx.stroke();ctx.fillStyle='#ff4a36';ctx.beginPath();ctx.arc(px,py,2.2,0,6.3);ctx.fill()}}
   const lt=lastTents();if(lt){const k=0.5+0.5*Math.sin(performance.now()/160);for(const f of lt){const px=x+f.x/WW*w,py=y+f.y/WH*h;ctx.strokeStyle='rgba(255,60,40,'+(0.9-0.5*k)+')';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,py,3+4*k,0,6.3);ctx.stroke();ctx.fillStyle='#ff4a36';ctx.fillRect(px-2.2,py-2.2,4.4,4.4)}}
@@ -482,7 +489,7 @@ function coinIcon(x,y,pf){const c=pf?pf.col:'#6f7a80';ctx.save();ctx.translate(x
 function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000-END_T;if(a<0)return;const md=medals().find(q=>st.t<=q.m*60),pf=profit().find(q=>st.money>=q.e),w=640,h=420,x=W/2-w/2,y=H/2-h/2,L=W/2-150,R=W/2+150;ctx.globalAlpha=Math.min(1,a/0.5);ctx.fillStyle='rgba(10,16,14,.26)';ctx.fillRect(0,0,W,H);
   if((md||pf)&&a<9){const C=['#ffd23e','#ff7a6b','#7fd0e2','#9be28a','#f0a0c0','#ffffff'];for(let k=0;k<90;k++){const sd=(k*2654435761)>>>0,px=(sd%1280),sp=90+(sd>>>8)%140,py=((a*sp+(sd>>>16)%800)%900)-50,r=a*3+k;ctx.save();ctx.translate(px+Math.sin(a*2+k)*18,py);ctx.rotate(r);ctx.globalAlpha=a>7?(9-a)/2:1;ctx.fillStyle=C[k%6];ctx.fillRect(-4,-2.2,8,4.4);ctx.restore()}ctx.globalAlpha=Math.min(1,a/0.5)}
   card(x,y,w,h,22,0.96);rr(ctx,x,y,w,h,22);ctx.strokeStyle=md?md.col:pf?pf.col:'#a4c964';ctx.lineWidth=2;ctx.stroke();
-  txt('Die Wiese ist besenrein.',W/2,y+50,28,'#f3efe2','center',true);if(ui.hard)txt('STUFE SCHWER',W/2,y+70,10.5,'#ff9a6b','center',true);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(W/2-0.5,y+78,1,170);
+  txt('Die Wiese ist besenrein.',W/2,y+50,28,'#f3efe2','center',true);if(ui.hard)txt(ui.big?'STUFE LANG':'STUFE SCHWER',W/2,y+70,10.5,'#ff9a6b','center',true);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(W/2-0.5,y+78,1,170);
   medalIcon(L,y+128,md);txt('ZEIT',L,y+186,10.5,'#8f9aa0','center',true);txt(tm(st.t),L,y+222,36,'#f3efe2','center',true);txt(md?md.n:'ohne Medaille',L,y+244,15,md?md.col:'#8f9aa0','center',true);txt(ui.newBest?'Neue Bestzeit':'Bestzeit '+tm(ui.best||st.t),L,y+262,11.5,ui.newBest?'#ffd23e':'#8f9aa0','center',true);
   coinIcon(R,y+118,pf);txt('GEWINN',R,y+186,10.5,'#8f9aa0','center',true);txt(euro(st.money),R,y+222,32,'#f3efe2','center',true);txt(pf?pf.n:'unter '+euro(profit()[profit().length-1].e),R,y+244,15,pf?pf.col:'#8f9aa0','center',true);txt(ui.newBestM?'Neuer Bestwert':'Bestwert '+euro(ui.bestM||st.money),R,y+262,11.5,ui.newBestM?'#ffd23e':'#8f9aa0','center',true);
   if(md&&pf&&md.n==='Gold'&&pf.n==='Gold')txt('Gold in beiden Wertungen. Besser geht es nicht.',W/2,y+290,13,'#ffd23e','center',true);else txt('Tempo kostet Gewinn, Gewinn kostet Tempo. Gold in beiden ist die Königsdisziplin.',W/2,y+290,11.5,'#8f9aa0','center');
@@ -577,7 +584,8 @@ function drawTut(){const U=ui.tut;if(!U||ui.menu)return;while(U.step<TUT.length-
   txt(D.t,x+16,y+47,18,'#f3efe2','left',true);q.b.forEach((s,i)=>txt(s,x+16,y+68+i*17,12.5,'#cfd8dc'));
   if(q.end)bigBtn(x+16,y+h-48,200,36,'Zurück zum Start','go',()=>endTut(),13.5);else{rr(ctx,x+w-128,y+h-32,112,22,11);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();txt('Tutorial beenden',x+w-72,y+h-17,10.5,'#aeb7bc','center');button(x+w-128,y+h-34,112,26,()=>endTut())}}
 // Stufe wechseln (E-023): Jede Stufe hat ihren eigenen Spielstand, der Wechsel laedt ihn oder beginnt neu. Der Startbildschirm bleibt offen.
-function setHard(v){if(ui.hard===v)return;save();ui.hard=v;try{localStorage.setItem('festivalhangover-stufe',v?'schwer':'normal')}catch(e){}start(false);ui.start=true;ui.resetArm=0}
+const lvN=()=>ui.big?2:ui.hard?1:0;
+function setHard(v){v=+v;if(lvN()===v)return;save();ui.hard=v>0;ui.big=v>1;try{localStorage.setItem('festivalhangover-stufe',['normal','schwer','lang'][v])}catch(e){}start(false);ui.start=true;ui.resetArm=0} // 0 Normal, 1 Schwer, 2 Lang (E-025 b)
 // Startbildschirm (E-020): Titel, Sonnenaufgang, Zelte. Haelt das Spiel an, bis ein Knopf getippt wird (ui.start).
 function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H/2-h/2,has=st.t>1,now=performance.now();ctx.fillStyle='rgba(8,14,12,.66)';ctx.fillRect(0,0,W,H);rr(ctx,x+1,y+6,w,h,22);ctx.fillStyle='rgba(6,12,8,.35)';ctx.fill();
   ctx.save();rr(ctx,x,y,w,h,22);ctx.clip();ctx.fillStyle=lg(ctx,0,y,0,y+h,['#1d2b4a','#3f4f7a','#e89a5a','#f4c56a']);ctx.fillRect(x,y,w,h);
@@ -587,7 +595,7 @@ function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H
   rr(ctx,x,y,w,h,22);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.2;ctx.stroke();
   txt('MONTAGMORGEN, 6 UHR',W/2,y+58,13,'#ffe9b0','center',true);ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;txt('FESTIVALHANGOVER',W/2,y+122,58,'#fff6e0','center',true);ctx.restore();
   txt('Das Festival ist vorbei. Die Wiese räumt sich nicht von selbst.',W/2,y+156,15,'#fff0d0','center');
-  [['Normal','12.000 Stück',false],['Schwer','16.000 Stück, geteilte Wiese',true]].forEach((q,i)=>{const bw=178,bx=W/2-bw-4+i*(bw+8),by=y+172,on=ui.hard===q[2];rr(ctx,bx,by,bw,40,12);ctx.fillStyle=on?'rgba(22,28,29,.86)':'rgba(22,28,29,.42)';ctx.fill();ctx.strokeStyle=on?'#ffe27a':'rgba(255,255,255,.22)';ctx.lineWidth=on?1.6:1;ctx.stroke();
+  [['Normal','12.000 Stück',0],['Schwer','16.000 Stück, geteilte Wiese',1],['Lang','25.000 Stück, zwei Abschnitte',2]].forEach((q,i)=>{const bw=178,bx=W/2-1.5*bw-8+i*(bw+8),by=y+172,on=lvN()===q[2];rr(ctx,bx,by,bw,40,12);ctx.fillStyle=on?'rgba(22,28,29,.86)':'rgba(22,28,29,.42)';ctx.fill();ctx.strokeStyle=on?'#ffe27a':'rgba(255,255,255,.22)';ctx.lineWidth=on?1.6:1;ctx.stroke();
     txt(q[0],bx+bw/2,by+17,13,on?'#ffe27a':'#e9f2e0','center',true);txt(q[1],bx+bw/2,by+32,10,on?'#f3efe2':'#cfd8cf','center');button(bx,by,bw,40,()=>setHard(q[2]))});
   {const bw=150,bx=x+w-bw-18,by=y+18;rr(ctx,bx,by,bw,34,12);ctx.fillStyle='rgba(22,28,29,.6)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.stroke();txt('Tutorial · 5 Minuten',bx+bw/2,by+22,12,'#fff6e0','center',true);button(bx,by,bw,34,()=>startTut())}
   const bb=(bx,bw,label,art,cb)=>bigBtn(bx,y+h-112,bw,52,label,art,cb,17);
@@ -611,4 +619,4 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   drawStart();
   drawMenu()}
 
-export {startTut,endTut,DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
+export {setHard,dropLayers,startTut,endTut,DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};

@@ -1,12 +1,12 @@
 // Montagmorgen: Eingabe und Schleife
 // Einstiegspunkt: Zeigerereignisse, Tastatur, Spielschleife, Testzugang window.__G.
-import {GOALS,PROFIT,DX,DY,HOT,MH,MW,RAW,T,TOOLS,VIEW,WH,WW} from './konstanten.js';
+import {BIG_W,setMap,GOALS,PROFIT,DX,DY,HOT,MH,MW,RAW,T,TOOLS,VIEW,WH,WW} from './konstanten.js';
 import {lvl,cam,isOpen,nSort,nextSort,resetState,st,ui} from './zustand.js';
-import {solid,AUTO,belts,blds,blocked,cells,findPath,foot,genWorld,grid,los,removeItem} from './welt.js';
+import {camps,items,solid,AUTO,belts,blds,blocked,cells,findPath,foot,genWorld,grid,los,removeItem} from './welt.js';
 import {jam,msg,tryPush,update} from './logik.js';
 import {FX,MUSIC,SEL,amb,musicNow,pause,setup,sfx,wake} from './ton.js';
 import {beltSwap,build,buildPlan,buyUp,crossOver,demolish,load,moveTo,planBelt,planEnds,rec,save,setBelt,stepBegin,stepEnd,undo,widen} from './bauen.js';
-import {startTut,endTut,DOCK,MM,S,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW} from './grafik.js';
+import {setHard,dropLayers,startTut,endTut,DOCK,MM,S,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW} from './grafik.js';
 
 const toL=e=>({x:(e.clientX-offX)/S,y:(e.clientY-offY)/S});
 const inRect=(p,r)=>r&&p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h;
@@ -63,16 +63,16 @@ let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resi
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();pause(document.hidden)});
 const BEST_KEY='festivalhangover-best';
 try{if(localStorage.getItem('festivalhangover-laufen')==='0')ui.walk=false}catch(e){}
-function start(fresh){ui.endT=0;ui.pau=false;ui.newBest=false;ui.newBestM=false;resetState();dropItemLayer();ui.tool='walk';ui.falls=[];ui.sel=null;ui.undo=[];ui.step=null;ui.move=null;ui.planA=null;ui.plan=null;ui.menu=false;ui.resetArm=0;ui.toast=null;ui.newT=-9;genWorld();if(!fresh&&!ui.tut)load();if(ui.tut){st.ph=GOALS.length-1;st.money=50000;ui.tut.step=0;ui.tut.e=null}st.tt=foot.length;st.tl=foot.filter(f=>!f.o.gone).length;ui.busyT=st.t;cam.x=st.player.x+200;cam.y=st.player.y;cam.follow=true;resize();if(!spr.length)buildSprites();ui.groundDirty=false;buildGround();buildItemLayer();buildMini();ui.topoDirty=ui.orderDirty=true}
+function start(fresh){ui.endT=0;ui.pau=false;ui.newBest=false;ui.newBestM=false;resetState();dropItemLayer();ui.tool='walk';ui.falls=[];ui.sel=null;ui.undo=[];ui.step=null;ui.move=null;ui.planA=null;ui.plan=null;ui.menu=false;ui.resetArm=0;ui.toast=null;ui.newT=-9;ui.o2T=0;{const w=ui.big&&!ui.tut?BIG_W:80;if(w!==MW){setMap(w,52);dropLayers()}}genWorld();if(!fresh&&!ui.tut)load();if(ui.tut){st.ph=GOALS.length-1;st.money=50000;ui.tut.step=0;ui.tut.e=null}st.tt=foot.length;st.tl=foot.filter(f=>!f.o.gone).length;ui.busyT=st.t;cam.x=st.player.x+200;cam.y=st.player.y;cam.follow=true;resize();if(!spr.length)buildSprites();ui.groundDirty=false;buildGround();buildItemLayer();buildMini();ui.topoDirty=ui.orderDirty=true}
 let last=0,saveT=0;function frame(t){const dt=Math.min(0.05,(t-last)/1000||0);last=t;
   const pv=260*dt/cam.z;if(keys.a||keys.arrowleft){cam.x-=pv;cam.follow=false}if(keys.d||keys.arrowright){cam.x+=pv;cam.follow=false}if(keys.w||keys.arrowup){cam.y-=pv;cam.follow=false}if(keys.s||keys.arrowdown){cam.y+=pv;cam.follow=false}
   if(!ui.menu&&!ui.start&&!ui.pau)update(dt); // Pause (E-026): die Zeit steht, gebaut wird weiter
   if(st.done&&!ui.endT){ui.endT=performance.now();try{const b=+localStorage.getItem(BEST_KEY+lvl())||0;ui.newBest=!b||st.t<b;ui.best=ui.newBest?st.t:b;if(ui.newBest)localStorage.setItem(BEST_KEY+lvl(),String(st.t));const m=+localStorage.getItem(BEST_KEY+lvl()+'-geld')||0;ui.newBestM=st.money>m;ui.bestM=Math.max(m,st.money);if(ui.newBestM)localStorage.setItem(BEST_KEY+lvl()+'-geld',String(st.money))}catch(e){ui.best=st.t;ui.bestM=st.money}} // Bestzeit, einmal je Partie
   draw();{let n=0;const hw=VIEW.w/2/cam.z+64,hh=VIEW.h/2/cam.z+64;for(const b of blds)if(b.t>=0&&Math.abs((b.x+1)*T-cam.x)<hw&&Math.abs((b.y+1)*T-cam.y)<hh)n++;amb(dt,n,ui.menu||ui.pau||st.done)}saveT+=dt;if(saveT>15){saveT=0;save()}requestAnimationFrame(frame)}
-try{ui.hard=localStorage.getItem('festivalhangover-stufe')==='schwer'}catch(e){}
+try{const v=localStorage.getItem('festivalhangover-stufe');ui.big=v==='lang';ui.hard=v==='schwer'||ui.big}catch(e){}
 start(false);ui.start=!navigator.webdriver; // Startbildschirm, im Testlauf uebersprungen
 requestAnimationFrame(frame);
-window.__G={startTut,endTut,PROFIT,ton:{FX,MUSIC,SEL,amb,musicNow,setup,sfx,wake},widen,draw,nSort,nextSort,get foot(){return foot},get st(){return st},get ui(){return ui},crossOver,beltSwap,save,get blds(){return blds},get belts(){return belts},get grid(){return grid},get cells(){return cells},get AUTO(){return AUTO},get blocked(){return blocked},get solid(){return solid},cam,MW,MH,T,isOpen,los,findPath,
+window.__G={setHard,removeItem,get items(){return items},get camps(){return camps},startTut,endTut,PROFIT,ton:{FX,MUSIC,SEL,amb,musicNow,setup,sfx,wake},widen,draw,nSort,nextSort,get foot(){return foot},get st(){return st},get ui(){return ui},crossOver,beltSwap,save,get blds(){return blds},get belts(){return belts},get grid(){return grid},get cells(){return cells},get AUTO(){return AUTO},get blocked(){return blocked},get solid(){return solid},cam,get MW(){return MW},get MH(){return MH},T,isOpen,los,findPath,
   step(sec,dt){dt=dt||1/60;for(let t=0;t<sec;t+=dt)update(dt)},build,setBelt,demolish,buyUp,tryPush,undo,moveTo,jam,planBelt,buildPlan,setTool(t){ui.tool=t},setRot(r){ui.rot=r},
   clear(x0,y0,x1,y1){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const it of cells[y*MW+x].slice())removeItem(it)}};
 

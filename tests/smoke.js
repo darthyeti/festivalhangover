@@ -489,10 +489,21 @@ function serve() {
     G.draw(); const lb = G.belts[G.belts.length - 1]; G.demolish(lb.x, lb.y); G.draw(); G.undo(); G.draw(); G.draw(); s.push(G.ui.tut.step);
     o.ab = !!G.build('ab', 21, 30); G.step(60); G.draw(); s.push(G.ui.tut.step);
     G.save(); o.saved = JSON.parse(localStorage.getItem('montagmorgen2-v1') || '{}').n; G.endTut(); o.steps = s.join(''); o.after = G.st.total; o.tutOff = G.ui.tut === null && G.ui.start; return o; });
+  // Lange Partie (E-025 b): 120 Felder breit, hinten die Buehnenwiese hinter dem Bauzaun, er oeffnet bei 70 % vorn. Wechsel der Stufe stellt die Kartengroesse um.
+  const ctx6 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx6.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('festivalhangover-stufe', 'lang'); } } catch (e) {} });
+  const page6 = await ctx6.newPage(); page6.on('pageerror', e => errors.push('lang: ' + e.message)); await page6.goto(url); await page6.waitForFunction(() => window.__G && window.__G.st);
+  const lang = await page6.evaluate(() => { const G = window.__G, o = {}, cnt = () => { let n = 0; for (const c of G.cells) n += c.length; return n; };
+    o.big = G.ui.big; o.mw = G.MW; o.items = G.items.length; o.front = G.ui.fT; o.inCells = cnt(); o.shut = G.blocked[10 * G.MW + 100] === 1 && !G.build('station', 100, 10); o.frontSame = G.items[100].x < 2560;
+    G.st.money = 1e6; let n = 0; const need = Math.ceil(G.ui.fT * 0.69); for (let i = 0; i < G.ui.fT && n < need; i++) { G.removeItem(G.items[i]); n++; } G.step(2.5); o.still = !G.st.o2;
+    for (let i = need; i < need + 400; i++) G.removeItem(G.items[i]); G.step(2.5); o.open = G.st.o2; o.after = cnt(); o.free = G.blocked[10 * G.MW + 100] === 0 || !!G.foot.length; o.left = G.st.left.reduce((a, b) => a + b, 0);
+    G.save(); o.key = !!localStorage.getItem('montagmorgen2-v1-lang1'); G.setHard(0); o.mwN = G.MW; o.itemsN = G.items.length; G.draw(); G.setHard(2); G.draw(); o.mwL = G.MW; o.openL = G.st.o2; o.afterL = cnt(); G.ui.start = false; return o; });
   await browser.close();
   server.close();
 
   const checks = [
+    ['Lange Partie: 120 Felder, 25813 Stueck, hinten gesperrt und unauffindbar', lang.big && lang.mw === 120 && lang.items === 25813 && lang.front === 16520 && lang.inCells === 16520 && lang.shut && lang.frontSame, JSON.stringify(lang)],
+    ['Lange Partie: der Bauzaun oeffnet bei 70 % vorn, die Stuecke hinten werden auffindbar', lang.still && lang.open && lang.after === lang.left, JSON.stringify(lang)],
+    ['Lange Partie: eigener Spielstand, Stufenwechsel stellt die Kartengroesse um und laedt den Stand', lang.key && lang.mwN === 80 && lang.itemsN === 12390 && lang.mwL === 120 && lang.openL && lang.afterL === lang.after, JSON.stringify(lang)],
     ['Pause: die Zeit steht, Bauen geht weiter, danach laeuft die Uhr wieder', pz.t0 > 0 && pz.on && pz.t2 === pz.t1 && pz.built && pz.off && pz.t3 > pz.t2 + 0.2, JSON.stringify(pz)],
     ['Tutorial: Uebungswiese mit 94 Stueck und einem Zelt, 500 Euro Startgeld', tut.total === 94 && tut.tents === 1 && tut.money === 50000, JSON.stringify(tut)],
     ['Tutorial: die neun Schritte schalten nacheinander weiter', tut.steps === '0123456789' && tut.station && tut.plan && tut.sort && tut.ab && tut.via >= 3 && !tut.done, JSON.stringify(tut)],
