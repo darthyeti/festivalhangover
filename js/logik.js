@@ -21,12 +21,13 @@ function accept(b,ty,dir){
   if(b.k==='auto'){if(ty>=RAW&&!JUNK(ty)){sfx(ty===7||ty>=12?'pal':'sale',b.x*T+32,b.y*T+48);st.viaBelt++;st.sold[ty]++;pay(TY[ty].val,b.x*T+50,b.y*T+20,'#ffd23e',true);return true}if(b.q.length<AUTO_CAP){st.viaBelt++;b.q.push(ty);return true}return false}
   if(b.k==='cross'){const a=dir%2;if(b.it[a]>=0)return false;b.it[a]=ty;b.dr[a]=dir;b.wt[a]=0.45/bspd();return true}
   if(b.k==='split'||b.k==='sort'){if(b.item>=0)return false;b.item=ty;b.wait=0.45/bspd();b.from=dir;return true}
+  if(b.k==='lager'){if(b.buf.length>=BT.lager.cap)return false;b.buf.push(ty);return true}
   const R=BT[b.k].inp;if(R&&R[ty]!=null&&b.buf[ty]<R[ty]*2){b.buf[ty]++;return true}return false}
 // Ausgang = angrenzendes Band, das vom Gebaeude wegfuehrt. Ein Sortierer reicht an einen Nachbarn nur geradeaus weiter,
 // in eine Kreuzung ebenso, sonst landet ein Stueck in einem Nachbarn ohne Ausweg. Haengt es laenger als zwei Sekunden fest, ist jeder Nachbar recht.
 // Abnehmer direkt am Sortierer oder Verteiler: Annahme oder Maschine. Durchlaufende Ware geht geradeaus hinein, wie von einem Band (seit Version 49).
 // Vorher kam Ware aus einem Sortierer direkt vor der Annahme nie heraus: Tills Reihe aus drei Sortierern stand mit Stau.
-const sink=o=>o.k==='auto'||!!(BT[o.k]&&BT[o.k].inp);
+const sink=o=>o.k==='auto'||o.k==='lager'||!!(BT[o.k]&&BT[o.k].inp);
 // Sortierer, Verteiler oder Kreuzung direkt an einer Station (Version 57): Die Station gibt hinein wie auf ein Band. Nur Stationen, in sie fuehrt nichts hinein.
 // Maschinen nicht: Dort waere ein anliegender Sortierer oft ihr Zulauf, die fertige Ware liefe in ihn zurueck.
 const small=o=>o.k==='split'||o.k==='sort'||o.k==='cross';
@@ -48,6 +49,7 @@ function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Ban
   if(b.k==='auto')return b.q.length>=AUTO_CAP?(st.ph>=2?'Voll. Pressen entlasten':'Warteschlange voll'):'';
   if(b.k==='station')return b.buf.length>=ST_CAP?stuck():b.empty&&!b.buf.length&&st.left[0]+st.left[1]+st.left[2]+st.left[3]>0?'Umkreis leer: versetzen':''; // ist die Wiese leer, gibt es nichts mehr zu warnen
   if(b.k==='ab')return b.buf.length>=ST_CAP?stuck():'';
+  if(b.k==='lager')return!outCount(b)?'Kein Ausgang: Band wegführen':b.buf.length>=BT.lager.cap?'Lager voll':'';
   // Sortierer am Ende einer Strecke: Eine fremde Sorte (Ueberlauf von weiter vorn) kommt nie wieder heraus. Das ist kein Stau, es fehlt der Weiterweg
   if(b.k==='sort'&&b.item>=0&&b.item!==b.filter&&b.wait<-1&&!straightOut(b)&&!sideOuts(b,b.dir).length)return'Falsche Sorte, kein Weiterweg';
   if(b.k==='split'||b.k==='sort')return b.item>=0&&b.wait<-1?stuck():'';
@@ -62,7 +64,7 @@ function drains(b){const c=drainC.get(b);if(c&&c.f===b.filter&&c.d===b.dir&&c.fr
   const outs=(o,inD,skip)=>{for(let d=0;d<4;d++){if(d===(inD+2)%4||d===skip)continue;const x=o.x+DX[d],y=o.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&!(n.k==='belt'&&n.dir===(d+2)%4))st.push(x,y,d)}};
   outs(b,b.from,b.dir);
   while(st.length&&!v){const d=st.pop(),y=st.pop(),x=st.pop();if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(!o)continue;
-    if(o.k==='auto'){v=true;break}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(R&&R[ty]!=null)v=true;continue}
+    if(o.k==='auto'){v=true;break}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&R[ty]!=null))v=true;continue}
     const q=(y*MW+x)*2+(o.k==='cross'?d%2:0);if(seen.has(-q-1))continue;seen.add(-q-1);
     if(o.k==='belt')st.push(x+DX[o.dir],y+DY[o.dir],o.dir);else if(o.k==='cross')st.push(x+DX[d],y+DY[d],d);else outs(o,d,o.k==='sort'&&o.filter!==ty?o.dir:-1)}
   drainC.set(b,{f:b.filter,d:b.dir,from:b.from,v});return v}
@@ -83,6 +85,7 @@ function updBld(b,dt){
     if(b.k==='sort'&&b.item===b.filter){if(tryPush(b.x+DX[b.dir],b.y+DY[b.dir],b.item,b.dir))b.item=-1;else if(b.wait<-0.5&&drains(b)&&pushOut(b,b.item,b.dir))b.item=-1}
     else if(pushOut(b,b.item,b.k==='sort'?b.dir:-1))b.item=-1;return}
   if(isSt(b)){updStation(b,dt);return}
+  if(b.k==='lager'){b.cool=Math.max(-dt,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[0],-1)){b.buf.shift();b.cool+=1/bspd()}return}
   if(b.k==='auto'){b.acc+=AUTO_RATE*dt;if(b.bon>0)b.bon-=dt;
     if(b.q.length){b.spin+=dt*9;while(b.acc>=1&&b.q.length){const m=b.q.shift();b.acc-=1;b.bon=0.5;st.sold[m]++;sfx('coin',b.x*T+32,b.y*T+48);pay(TY[m].val,b.x*T+40+Math.random()*24,b.y*T+34,'#e9eef0')}}else b.acc=Math.min(b.acc,1);return}
   const R=BT[b.k];
@@ -130,6 +133,7 @@ function updPlayer(dt){const p=st.player,sp=110+18*st.up.shoe,cap=25+10*st.up.ba
 function finish(){let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0){n+=k;v+=TY[ty].val*k;st.sold[ty]+=k}};
   for(const t of belts){add(t.item,1);t.item=-1;if(t.b){add(t.b.item,1);t.b.item=-1}}
   for(const b of blds){if(b.k==='cross'){add(b.it[0],1);add(b.it[1],1);b.it=[-1,-1]}else if(b.k==='split'||b.k==='sort'){add(b.item,1);b.item=-1}
+    else if(b.k==='lager'){for(const m of b.buf)add(m,1);b.buf.length=0}
     else if(BT[b.k].inp){for(const k in b.buf){add(+k,b.buf[k]);b.buf[k]=0}add(BT[b.k].out,b.out);b.out=0}}
   st.money+=v;st.earned+=v;st.rest={n,v};st.done=true;sfx('win')}
 // Ziele: Ist das aktuelle erreicht, beginnt das naechste und schaltet seine Bauteile frei.

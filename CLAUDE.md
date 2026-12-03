@@ -152,6 +152,10 @@ bewusst und nach Freigabe aendern.
   Kistenpacker 12 Glas und 1 Leerkasten fuer 3,70 € in 6 s (vorher 20 Glas fuer 4,65 € in 10 s), Getraenkepalette 66,50 €. Das Ziel Paletten in Serie braucht 20 statt 10.
   Grund: Die Pressen liefern gleich viele Dosenballen wie PET-Ballen, vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig. Ein Rest von rund 36 % Leerkaesten bleibt bewusst.
   Die Wiese ist unveraendert, Spielstaende und Bestwerte gelten weiter. Wer Rezepte aendert, rechnet sie gegen die Anteile der Wiese (45 % Dosen, 30 % PET, 25 % Glas, 3,25 % Leerkaesten) und zieht `BRIEFING.md` nach.
+- Zwischenlager (E-028 a, Version 69, Tills Idee vom 03.12.2026: Ueberproduktion laeuft sonst direkt in die Annahme): Bauteil `lager`, 2 x 2 Felder, 150 €, frei ab Ziel 5, Taste H.
+  `b.buf` ist eine Warteschlange bis `BT.lager.cap` (40), `accept()` nimmt jede Sorte, `updBld` gibt das vorderste Stueck auf jedes Band, das wegfuehrt. Fuer `sink` und `drains` zaehlt es als Abnehmer.
+  `jam()` meldet 'Lager voll' oder fehlenden Ausgang. Abriss, Spielende, Speichern und Laden behandeln den Vorrat eigens: Ein Lager hat kein Rezept, Code mit `BT[k].inp` trifft es nicht.
+  Es faengt Schuebe ab, keine dauerhafte Ueberproduktion. Maschinen nehmen ohnehin das Doppelte ihres Rezepts als Vorrat an (`accept`).
 - Stuehle, Grills und Feuerstellen (Version 56, Till am 30.11.2026): Sie gehoeren zu einem Lager (`camps`) und verschwinden, sobald dessen letztes Zelt oder Pavillon abgebaut ist.
   `buildGround` laesst sie dann weg (`o.ce`), `setTentGone` baut dafuer das Rechteck des ganzen Lagers neu. Abgeleitet aus dem Zeltstand, nichts Neues im Spielstand.
 - Boden nach Zeltabbau: `buildGround(R)` wuerfelt ausserhalb des Rechtecks nur und zeichnet nicht (`inR`), `grassNear` merkt sich die Halme am Weg.

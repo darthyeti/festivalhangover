@@ -43,6 +43,7 @@ const GAP={pick:45,coin:110,sale:140,pal:300,press:160,belt:35,build:60,demo:60,
 const SEL={
   auto:o=>{tone('square',1320,1320,0.07,0.1,o);tone('square',1760,1760,0.16,0.1,{d:0.08})}, // Kasse
   station:o=>{noise('bandpass',420,420,3,0.07,1.3,o);noise('bandpass',520,520,3,0.09,1.2,{d:0.11});tone('sine',210,180,0.06,0.12,o)}, // Holz, zweimal geklopft
+  lager:o=>{noise('bandpass',420,420,3,0.07,1.3,o);noise('bandpass',520,520,3,0.09,1.2,{d:0.11});tone('sine',210,180,0.06,0.12,o)}, // Zwischenlager klingt wie die Station
   ab:o=>{noise('lowpass',900,300,1,0.22,0.4,o);noise('lowpass',700,250,1,0.2,0.3,{d:0.16})}, // Plane flattert
   pd:o=>{tone('square',310,290,0.12,0.12,o);noise('highpass',3000,3000,1,0.08,0.16,o);tone('triangle',930,900,0.2,0.08,o)}, // Blech
   pp:o=>{for(let k=0;k<4;k++)noise('highpass',4200+k*500,4200,1,0.035,0.15,{d:k*0.045})}, // Plastik knistert

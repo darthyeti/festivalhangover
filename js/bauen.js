@@ -16,6 +16,7 @@ function mkB(k,x,y,paid){const D=BT[k],b={k,x,y,w:D.w,h:D.h,paid,rr:0};
   if(k==='cross'){b.it=[-1,-1];b.dr=[0,1];b.wt=[0,0]}
   else if(k==='split'||k==='sort'){b.item=-1;b.wait=0;b.dir=ui.rot;b.filter=0;b.from=0}
   else if(k==='station'||k==='ab'){b.buf=[];b.cool=0;b.helpers=[];b.empty=false}
+  else if(k==='lager'){b.buf=[];b.cool=0} // Zwischenlager (E-028 a): Warteschlange, vorn kommt zuerst heraus
   else{b.buf={};for(const t in D.inp)b.buf[t]=0;b.out=0;b.t=-1;b.anim=0;b.made=0}
   return b}
 function build(k,x,y){const D=BT[k],p=price(k),mx=(x+D.w/2)*T,my=y*T-4;if(!canBuild(x,y,D.w,D.h)){msg(blockReason(x,y,D.w,D.h),mx,my);return null}if(st.money<p){msg('Zu wenig Geld',mx,my);return null}
@@ -34,6 +35,7 @@ function unloadTo(o,bag){const n0=bag.length;
   if(o.k==='belt'||o.k==='split'||o.k==='sort'){if(o.item>=0){bag.push(o.item);o.item=-1}if(o.b&&o.b.item>=0){bag.push(o.b.item);o.b.item=-1}}
   else if(o.k==='cross'){for(let a=0;a<2;a++)if(o.it[a]>=0){bag.push(o.it[a]);o.it[a]=-1}}
   else if(isSt(o)){for(const m of o.buf)bag.push(m);o.buf.length=0;for(const h of o.helpers){for(const m of h.load)bag.push(m);h.load.length=0}}
+  else if(o.k==='lager'){for(const m of o.buf)bag.push(m);o.buf.length=0}
   else if(BT[o.k].inp){const R=BT[o.k];if(o.t>=0){for(const k in R.inp)o.buf[k]+=R.inp[k];o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(let i=0;i<o.out;i++)bag.push(R.out);o.out=0}
   return bag.length-n0}
 function demolish(x,y,noTent){if(x<0||y<0||x>=MW||y>=MH)return;const o=grid[y*MW+x];if(!o){const f=noTent?null:tentAt(x,y);if(f)removeTent(f,x,y);return}if(o.k==='auto')return;
@@ -128,7 +130,7 @@ function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;con
   if(d.auto){AUTO.q=d.auto.q||[];AUTO.acc=d.auto.acc||0}
   for(const t of d.belts){const o={k:'belt',x:t[0],y:t[1],dir:t[2],item:t[3]==null?-1:t[3],prog:t[4]||0,from:t[5]==null?t[2]:t[5],feed:[t[2]]};if(t[6])o.b={item:t[6][0],prog:t[6][1],from:t[6][2]};grid[o.y*MW+o.x]=o;belts.push(o)}
   for(const q of d.blds){const b=mkB(q.k,q.x,q.y,q.paid);if(q.dir!=null)b.dir=q.dir;if(q.filter!=null)b.filter=q.filter;
-    if(q.k==='station'||q.k==='ab')b.buf=q.buf||[];else if(q.k==='cross'){if(q.it)b.it=q.it;if(q.dr)b.dr=q.dr}
+    if(q.k==='station'||q.k==='ab'||q.k==='lager')b.buf=q.buf||[];else if(q.k==='cross'){if(q.it)b.it=q.it;if(q.dr)b.dr=q.dr}
     else if(q.k==='split'||q.k==='sort'){if(q.item!=null&&q.item>=0){b.item=q.item;b.from=q.from||0;b.wait=0.15}}
     else if(BT[q.k].inp){Object.assign(b.buf,q.buf);b.out=q.out||0;b.made=q.made||0;if(q.t!=null)b.t=q.t}placeB(b)}
   cam.x=p.x;cam.y=p.y}catch(e){}}
