@@ -49,6 +49,11 @@ function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
 function sated(x,y,d,ty){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;
     if(o.k==='belt'){if(o.dir===(d+2)%4)return false;d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return o.buf.length>=BT.lager.cap;
     const R=BT[o.k]&&BT[o.k].inp;return!!(R&&R[ty]!=null&&o.buf[ty]>=R[ty]*2)}return false}
+// Dasselbe fuer Sortierer und Verteiler (Version 72): Alle Wege, auf denen das wartende Stueck weiterkoennte, enden vor einem satten Abnehmer.
+// Die eigene Sorte am Sortierer geht in Pfeilrichtung, fremde Ware ueberall sonst hin. Kann die eigene Sorte ueberlaufen (drains), staut es dahinter wirklich.
+function satedOut(b){const ty=b.item,own=b.k==='sort'&&ty===b.filter;if(own)return sated(b.x,b.y,b.dir,ty)&&!drains(b);let n=0;
+  for(let d=0;d<4;d++){if(d===(b.from+2)%4||(b.k==='sort'&&d===b.dir))continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
+    if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o))continue;if(!sated(b.x,b.y,d,ty))return false;n++}return n>0}
 // Warum ein Gebaeude gerade nicht weiterkommt, leer wenn alles laeuft. Aendert nichts am Zustand.
 function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Band wegführen';
   if(b.k==='auto')return b.q.length>=AUTO_CAP?(st.ph>=2?'Voll. Pressen entlasten':'Warteschlange voll'):'';
@@ -57,7 +62,7 @@ function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Ban
   if(b.k==='lager')return!outCount(b)?'Kein Ausgang: Band wegführen':b.buf.length>=BT.lager.cap?'Lager voll':'';
   // Sortierer am Ende einer Strecke: Eine fremde Sorte (Ueberlauf von weiter vorn) kommt nie wieder heraus. Das ist kein Stau, es fehlt der Weiterweg
   if(b.k==='sort'&&b.item>=0&&b.item!==b.filter&&b.wait<-1&&!straightOut(b)&&!sideOuts(b,b.dir).length)return'Falsche Sorte, kein Weiterweg';
-  if(b.k==='split'||b.k==='sort')return b.item>=0&&b.wait<-1?stuck():'';
+  if(b.k==='split'||b.k==='sort')return b.item>=0&&b.wait<-1&&!satedOut(b)?stuck():'';
   if(b.k==='cross'){for(let a=0;a<2;a++)if(b.it[a]>=0&&b.wt[a]<-1&&!sated(b.x,b.y,b.dr[a],b.it[a]))return'Stau hinter der Kreuzung';return''}
   return BT[b.k].inp&&b.out>=2?stuck():''}
 // Ueberlauf am Sortierer: Ist der Auswurf voll, laeuft die eigene Sorte nur weiter, wenn der Weiterweg irgendwo ankommt, wo sie
