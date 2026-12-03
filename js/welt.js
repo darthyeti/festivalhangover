@@ -1,7 +1,7 @@
 // Montagmorgen: Welt
 // Erzeugt Lager, Hindernisse und Stuecke aus festen Zufallssamen. Haelt die Weltdaten und die raeumliche Suche.
-import {HARD_ITEMS,MH,MW,N_CRATES,N_ITEMS,T,WH,WORLD_SEED,WW,rng} from './konstanten.js';
-import {st,ui} from './zustand.js';
+import {BACK_ITEMS,FRONT_W,MAXC,HARD_ITEMS,MH,MW,N_CRATES,N_ITEMS,T,WH,WORLD_SEED,WW,rng} from './konstanten.js';
+import {locked,st,ui} from './zustand.js';
 import {placeB} from './bauen.js';
 import {eraseItem} from './grafik.js';
 
@@ -10,9 +10,9 @@ let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid;
 const OBS=[{t:'see',x:1730,y:845,rx:235,ry:150},{t:'wald',x:2345,y:250,rx:128,ry:92},
   {t:'wald',x:434,y:848,rx:82,ry:64,p:5},{t:'wald',x:939,y:848,rx:327,ry:64,p:5},{t:'wald',x:1436,y:848,rx:74,ry:64,p:5},{t:'wald',x:2006,y:848,rx:52,ry:64,p:5},{t:'wald',x:2360,y:848,rx:206,ry:64,p:5}]; // Waldstreifen quer (Version 60, von Till so gewuenscht): teilt die Wiese ab dem Hof in oben und unten, Durchgaenge nur an den drei Laengswegen, der See liegt im Streifen. p macht die Ellipse eckig
 const obsList=()=>ui.hard&&!ui.tut?OBS:[],inO=(o,x,y,m)=>Math.abs((x-o.x)/(o.rx+m))**(o.p||2)+Math.abs((y-o.y)/(o.ry+m))**(o.p||2)<1,inObs=(x,y,m)=>obsList().some(o=>inO(o,x,y,m));
-const PYS=[WH*0.27,WH*0.74],PXS=[WW*0.22,WW*0.52,WW*0.83];
+const PYS=[WH*0.27,WH*0.74],PXS=[WW*0.22,WW*0.52,WW*0.83,3230],nPX=()=>ui.big&&!ui.tut?4:3,FW=()=>ui.big&&!ui.tut?FRONT_W*T:WW; // vierter Laengsweg nur auf der langen Wiese, FW: Breite des vorderen Abschnitts
 const pathY=(k,x)=>PYS[k]+26*Math.sin(x/160+k*2),pathX=(k,y)=>PXS[k]+20*Math.sin(y/90+k);
-function pathDist(x,y){let d=1e9;for(let k=0;k<2;k++)d=Math.min(d,Math.abs(y-pathY(k,x)));for(let k=0;k<3;k++)d=Math.min(d,Math.abs(x-pathX(k,y)));return d}
+function pathDist(x,y){let d=1e9;for(let k=0;k<2;k++)d=Math.min(d,Math.abs(y-pathY(k,x)));for(let k=0;k<nPX();k++)d=Math.min(d,Math.abs(x-pathX(k,y)));return d}
 const inYard=(x,y)=>x<9.5*T&&y>21.5*T&&y<31.5*T;
 function genWorld(){
   const r=rng(WORLD_SEED);camps=[];foot=[];let tries=0;solid=new Uint8Array(MW*MH);
@@ -21,7 +21,7 @@ function genWorld(){
   // Uebungswiese des Tutorials (E-024): ein Lager mit einem Zelt nahe am Hof, wenig Pfand, sonst leeres Gras
   if(ui.tut){const c={x:660,y:850,objs:[]},o={t:'tent',x:660,y:850,col:HUES[1],s:1,flip:false};c.objs.push(o,{t:'chair',x:712,y:872,col:HUES[0],flip:true},{t:'grill',x:612,y:880});foot.push({x:o.x,y:o.y-7,r:25,o});camps.push(c)}
   while(!ui.tut&&camps.length<105&&tries++<40000){
-    const x=80+r()*(WW-160),y=70+r()*(WH-140);
+    const x=80+r()*(FW()-160),y=70+r()*(WH-140);
     if(pathDist(x,y)<56||inYard(x-70,y)||inYard(x,y)||inObs(x,y,78))continue;
     if(camps.some(c=>Math.hypot(c.x-x,c.y-y)<150))continue;
     const c={x,y,objs:[]},nt=1+(r()*2.4|0);
@@ -39,23 +39,43 @@ function genWorld(){
   while(items.length<NT&&guard++<NT*40){
     let x,y;const crate=items.length>=NI,mode=crate||ui.tut?0:r();
     if(mode<0.66){const c=camps[r()*camps.length|0],a=r()*6.28,d=26+Math.abs(gauss())*(crate?30:52);x=c.x+Math.cos(a)*d*1.3;y=c.y+Math.sin(a)*d*0.85}
-    else if(mode<0.84){if(r()<0.5){x=r()*WW;y=pathY(r()*2|0,x)+gauss()*28}else{y=r()*WH;x=pathX(r()*3|0,y)+gauss()*28}}
-    else{x=r()*WW;y=r()*WH}
-    if(x<10||y<12||x>WW-10||y>WH-10||inYard(x,y)||inObs(x,y,8)||solid[((y/T)|0)*MW+((x/T)|0)])continue;
+    else if(mode<0.84){if(r()<0.5){x=r()*FW();y=pathY(r()*2|0,x)+gauss()*28}else{y=r()*WH;x=pathX(r()*3|0,y)+gauss()*28}}
+    else{x=r()*FW();y=r()*WH}
+    if(x<10||y<12||x>FW()-10||y>WH-10||inYard(x,y)||inObs(x,y,8)||solid[((y/T)|0)*MW+((x/T)|0)])continue;
     if(foot.some(f=>Math.hypot(f.x-x,(f.y-y)*1.35)<f.r))continue;
     const t=r(),m=crate?3:t<0.45?0:t<0.75?1:2;
     const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c:((y/T)|0)*MW+((x/T)|0)};
     items.push(it);cells[it.c].push(it)}
+  ui.fT=items.length;if(ui.big&&!ui.tut)genBack(HUES,gauss);
   st.left=[0,0,0,0];items.forEach(it=>st.left[it.m]++);st.total=items.length;
   grid=new Array(MW*MH).fill(null);belts=[];blds=[];
   AUTO={k:'auto',x:1,y:25,w:2,h:3,q:[],acc:0,spin:0,bon:0,rr:0};placeB(AUTO);
 }
+// Lange Partie (E-025 b): hinter dem vorderen Abschnitt liegt die Buehnenwiese. Eigene Zufallsfolge, damit vorn alles bleibt wie auf Schwer.
+// Ihre Stuecke tragen z und liegen erst nach dem Oeffnen in cells: Bis dahin findet sie weder near() noch ein Helfer.
+function genBack(HUES,gauss){const r=rng(WORLD_SEED+71),x0=FW(),n0=camps.length;let tries=0;
+  while(camps.length<n0+58&&tries++<30000){const x=x0+120+r()*(WW-x0-200),y=70+r()*(WH-140);if(pathDist(x,y)<56||camps.some(c=>Math.hypot(c.x-x,c.y-y)<138))continue;
+    const c={x,y,objs:[]},nt=1+(r()*2.4|0);for(let k=0;k<nt;k++){const a=r()*6.28,d=k?34+r()*12:0,o={t:'tent',x:x+Math.cos(a)*d*1.3,y:y+Math.sin(a)*d*0.8,col:HUES[r()*HUES.length|0],s:0.85+r()*0.3,flip:r()<0.5};c.objs.push(o);foot.push({x:o.x,y:o.y-7*o.s,r:25*o.s,o})}
+    if(r()<0.5){const a=r()*6.28,o={t:'pav',x:x+Math.cos(a)*52,y:y+Math.sin(a)*34,col:r()<0.5?'#f1efe6':'#3c78b4'};c.objs.push(o);foot.push({x:o.x,y:o.y-8,r:24,o})}
+    const nc=1+(r()*3|0);for(let k=0;k<nc;k++){const a=r()*6.28;c.objs.push({t:'chair',x:x+Math.cos(a)*(40+r()*18),y:y+Math.sin(a)*(26+r()*12),col:HUES[r()*HUES.length|0],flip:r()<0.5})}
+    if(r()<0.45){const a=r()*6.28;c.objs.push({t:'grill',x:x+Math.cos(a)*50,y:y+Math.sin(a)*32})}camps.push(c)}
+  const B=camps.slice(n0),NI=BACK_ITEMS,NT=NI+Math.round(NI*0.0325),i0=items.length;let guard=0;
+  while(items.length<i0+NT&&guard++<NT*40){let x,y;const crate=items.length>=i0+NI,mode=crate?0:r();
+    if(mode<0.66){const c=B[r()*B.length|0],a=r()*6.28,d=26+Math.abs(gauss())*(crate?30:56);x=c.x+Math.cos(a)*d*1.3;y=c.y+Math.sin(a)*d*0.85}
+    else if(mode<0.84){if(r()<0.5){x=x0+r()*(WW-x0);y=pathY(r()*2|0,x)+gauss()*28}else{y=r()*WH;x=pathX(3,y)+gauss()*28}}else{x=x0+r()*(WW-x0);y=r()*WH}
+    if(x<x0+40||y<12||x>WW-10||y>WH-10)continue;if(foot.some(f=>Math.hypot(f.x-x,(f.y-y)*1.35)<f.r))continue;
+    const t=r(),m=crate?3:t<0.45?0:t<0.75?1:2;items.push({i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,z:1,c:((y/T)|0)*MW+((x/T)|0)})}}
+// Der Bauzaun geht auf: Die Stuecke hinten werden auffindbar, die Felder frei.
+function openBack(){if(st.o2)return;st.o2=true;for(const it of items)if(it.z&&it.alive)cells[it.c].push(it);calcBlocked()}
+function frontDone(){let n=0;for(let i=0;i<ui.fT;i++)if(items[i].alive)n++;return ui.fT?1-n/ui.fT:0}
 // Zelte und Pavillons sperren Felder. Abgebaute (o.gone) sperren nichts mehr.
 const covers=(f,tx,ty)=>Math.hypot(tx*T+16-f.x,(ty*T+16-f.y)*1.2)<f.r*0.95;
-function calcBlocked(){blocked.set(solid);for(const f of foot){if(f.o.gone)continue;const x0=Math.max(0,((f.x-f.r)/T)|0),x1=Math.min(MW-1,((f.x+f.r)/T)|0),y0=Math.max(0,((f.y-f.r)/T)|0),y1=Math.min(MH-1,((f.y+f.r)/T)|0);
+function calcBlocked(){const lk=locked();blocked.set(solid);if(locked())for(let ty=0;ty<MH;ty++)for(let tx=FRONT_W;tx<MW;tx++)blocked[ty*MW+tx]=1; // hinter dem Bauzaun ist alles gesperrt: kein Bauen, kein Weg
+  for(const f of foot){if(f.o.gone)continue;const x0=Math.max(0,((f.x-f.r)/T)|0),x1=Math.min(MW-1,((f.x+f.r)/T)|0),y0=Math.max(0,((f.y-f.r)/T)|0),y1=Math.min(MH-1,((f.y+f.r)/T)|0);
     for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(covers(f,tx,ty))blocked[ty*MW+tx]=1}}
+const shut=x=>locked()&&x>=FRONT_W*T;
 // Trifft das Feld ein Zelt? Gilt fuer gesperrte Felder und fuer Felder unter dem gezeichneten Zelt, das hoeher ragt als sein Fussabdruck.
-function tentAt(tx,ty){let best=null,bd=1e9;const px=tx*T+16,py=ty*T+16;for(const f of foot){if(f.o.gone)continue;const dx=px-f.x,dy=py-f.y;if(!covers(f,tx,ty)&&!(Math.abs(dx)<30&&dy>-36&&dy<18))continue;const d=Math.hypot(dx,dy+8);if(d<bd){bd=d;best=f}}return best}
+function tentAt(tx,ty){if(shut(tx*T))return null;let best=null,bd=1e9;const px=tx*T+16,py=ty*T+16;for(const f of foot){if(f.o.gone)continue;const dx=px-f.x,dy=py-f.y;if(!covers(f,tx,ty)&&!(Math.abs(dx)<30&&dy>-36&&dy<18))continue;const d=Math.hypot(dx,dy+8);if(d<bd){bd=d;best=f}}return best}
 function tentTiles(f){const r=[];const x0=Math.max(0,((f.x-f.r)/T)|0),x1=Math.min(MW-1,((f.x+f.r)/T)|0),y0=Math.max(0,((f.y-f.r)/T)|0),y1=Math.min(MH-1,((f.y+f.r)/T)|0);
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)if(covers(f,tx,ty))r.push(ty*MW+tx);return r}
 function setTentGone(f,gone){f.o.gone=gone;if(gone){ui.falls.push({o:f.o,t:performance.now()});if(ui.falls.length>30)ui.falls.shift()}else ui.falls=ui.falls.filter(e=>e.o!==f.o); // die Grafik laesst das Zelt zusammenfallen
@@ -63,7 +83,7 @@ function setTentGone(f,gone){f.o.gone=gone;if(gone){ui.falls.push({o:f.o,t:perfo
   ui.groundDirty=ui.groundDirty?true:R} // Vielfache von 4: bei Ebenenfaktor 1,25 liegen die Kanten auf ganzen Pixeln
 // Zelte fuer den Abbautrupp (E-019): wie viele stehen noch, und das naechste freie im Umkreis R um cx,cy
 function tentsLeft(){let n=0;for(const f of foot)if(!f.o.gone)n++;return n}
-function nearTent(x,y,cx,cy,R){let best=null,bd=1e9;for(const f of foot){if(f.o.gone||f.cl||Math.hypot(f.x-cx,f.y-cy)>R)continue;const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;best=f}}return best}
+function nearTent(x,y,cx,cy,R){let best=null,bd=1e9;for(const f of foot){if(f.o.gone||f.cl||shut(f.x)||Math.hypot(f.x-cx,f.y-cy)>R)continue;const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;best=f}}return best}
 function goneTents(){const r=[];foot.forEach((f,i)=>{if(f.o.gone)r.push(i)});return r}
 function loadTents(list){for(const i of list||[])if(foot[i])foot[i].o.gone=true;calcBlocked()}
 function near(x,y,R,fn){const x0=Math.max(0,((x-R)/T)|0),x1=Math.min(MW-1,((x+R)/T)|0),y0=Math.max(0,((y-R)/T)|0),y1=Math.min(MH-1,((y+R)/T)|0);
@@ -76,7 +96,7 @@ function los(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay);if(d<1)return true;con
   for(let i=1;i<n;i++){const k=i/n,x=ax+(bx-ax)*k,y=ay+(by-ay)*k;if(hit(x,y))return false;if(k*d>14&&(1-k)*d>14&&(hit(x+ox,y+oy)||hit(x-ox,y-oy)))return false}return true}
 // A* ueber die Felder, acht Richtungen, diagonal nur ohne Ecken zu schneiden. Liefert Feldmitten ohne das Startfeld.
 // Ist das Ziel nicht erreichbar (mitten im Zelt), endet der Weg am naechsten erreichbaren Feld.
-const pG=new Float32Array(MW*MH),pF=new Int32Array(MW*MH),pS=new Uint32Array(MW*MH);let pStamp=0;
+const pG=new Float32Array(MAXC),pF=new Int32Array(MAXC),pS=new Uint32Array(MAXC);let pStamp=0;
 function findPath(ax,ay,bx,by){const cl=(v,m)=>v<0?0:v>=m?m-1:v,sx=cl((ax/T)|0,MW),sy=cl((ay/T)|0,MH),gx=cl((bx/T)|0,MW),gy=cl((by/T)|0,MH),s=sy*MW+sx,g=gy*MW+gx;if(s===g)return[];
   pStamp++;const heap=[],hv=[],h=q=>{const dx=Math.abs(q%MW-gx),dy=Math.abs(((q/MW)|0)-gy);return Math.max(dx,dy)+0.414*Math.min(dx,dy)};
   const push=(q,f)=>{let i=heap.length;heap.push(q);hv.push(f);while(i>0){const p=(i-1)>>1;if(hv[p]<=f)break;heap[i]=heap[p];hv[i]=hv[p];i=p}heap[i]=q;hv[i]=f};
@@ -91,4 +111,4 @@ function addItems(n,m){const r=rng(777+items.length);let k=0,g=0;while(k<n&&g++<
     const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c};items.push(it);cells[c].push(it);st.left[m]++;st.total++;k++}}
 function removeItem(it){if(!it.alive)return;it.alive=false;const c=cells[it.c];c.splice(c.indexOf(it),1);st.left[it.m]--;eraseItem(it)}
 
-export {addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
+export {FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};

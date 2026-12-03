@@ -2,7 +2,7 @@
 // Bauen, Abriss, Verbesserungen, Speichern und Laden.
 import {BT,DX,DY,GOALS,MH,MORE,MW,SAVE_KEY,T,TENT_COST,UPS,WIDE_COST,WORLD_SEED,euro} from './konstanten.js';
 import {saveKey,cam,isOpen,isSt,st,toast,ui,upPrice} from './zustand.js';
-import {AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
+import {openBack,AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
 import {msg,pop,straightOut} from './logik.js';
 import {sfx} from './ton.js';
 
@@ -114,7 +114,7 @@ function buyUp(i){const u=UPS[i],p=upPrice(u);if(st.up[u.k]>=u.max||st.money<p)r
 // Spielstand Version 2: merkt sich auch, was auf Baendern, in Sortierern, Verteilern, Kreuzungen, Maschinen und in der
 // Warteschlange der Annahme liegt. Was Sammler gerade tragen, wird ins Lager ihrer Station gelegt. Version 1 laedt weiterhin.
 function save(){if(ui.tut)return;try{const bits=new Uint8Array(Math.ceil(items.length/8));items.forEach((it,i)=>{if(!it.alive)bits[i>>3]|=1<<(i&7)});let s='';for(let i=0;i<bits.length;i++)s+=String.fromCharCode(bits[i]);
-  localStorage.setItem(saveKey(),JSON.stringify({v:2,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),
+  localStorage.setItem(saveKey(),JSON.stringify({v:2,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
     auto:{q:AUTO.q,acc:AUTO.acc},belts:belts.map(t=>t.b?[t.x,t.y,t.dir,t.item,t.prog,t.from,[t.b.item,t.b.prog,t.b.from]]:[t.x,t.y,t.dir,t.item,t.prog,t.from]),
     blds:blds.filter(b=>b.k!=='auto').map(b=>({k:b.k,x:b.x,y:b.y,dir:b.dir,filter:b.filter,paid:b.paid,buf:isSt(b)?b.buf.concat(...b.helpers.map(h=>h.load)):b.buf,out:b.out,made:b.made,t:b.t,item:b.item,from:b.from,it:b.it,dr:b.dr}))}))}catch(e){}}
 function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;const d=JSON.parse(raw);if(d.v!==1&&d.v!==2)return;if(d.seed!=null&&d.seed!==WORLD_SEED)return;
@@ -124,7 +124,7 @@ function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;con
   {let r=0;for(const u of UPS)while(st.up[u.k]>u.max){st.up[u.k]--;r+=upPrice(u)}if(r){st.money+=r;toast('Gestrichene Stufen erstattet: '+euro(r))}}// E-015: Stufen ueber dem Hoechstwert zurueckzahlen
   if(st.up.auto){let r=0;for(let l=0;l<st.up.auto;l++)r+=Math.round(500*Math.pow(1.6,l)/10)*10;st.money+=r;toast('Ausbau der Annahme erstattet: '+euro(r))}delete st.up.auto;
   const p=st.player;p.x=p.tx=d.px;p.y=p.ty=d.py;p.bag=d.bag||[];
-  loadTents(d.tents);const s=atob(d.dead);items.forEach((it,i)=>{if(s.charCodeAt(i>>3)&(1<<(i&7))){it.alive=false;const c=cells[it.c];c.splice(c.indexOf(it),1);st.left[it.m]--}});
+  loadTents(d.tents);const s=atob(d.dead);items.forEach((it,i)=>{if(s.charCodeAt(i>>3)&(1<<(i&7))){it.alive=false;if(!it.z){const c=cells[it.c];c.splice(c.indexOf(it),1)}st.left[it.m]--}});if(d.o2)openBack(); // Stuecke hinter dem Bauzaun (z) liegen erst nach dem Oeffnen in cells
   if(d.auto){AUTO.q=d.auto.q||[];AUTO.acc=d.auto.acc||0}
   for(const t of d.belts){const o={k:'belt',x:t[0],y:t[1],dir:t[2],item:t[3]==null?-1:t[3],prog:t[4]||0,from:t[5]==null?t[2]:t[5],feed:[t[2]]};if(t[6])o.b={item:t[6][0],prog:t[6][1],from:t[6][2]};grid[o.y*MW+o.x]=o;belts.push(o)}
   for(const q of d.blds){const b=mkB(q.k,q.x,q.y,q.paid);if(q.dir!=null)b.dir=q.dir;if(q.filter!=null)b.filter=q.filter;
