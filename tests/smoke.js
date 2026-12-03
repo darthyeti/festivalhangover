@@ -429,7 +429,7 @@ function serve() {
     // Ton (E-020): Jedes Geraeusch wird ohne Lautsprecher gerechnet. Es muss hoerbar sein und darf nicht uebersteuern.
     { const Tn = G.ton, bad = []; let n = 0; const one = async (label, fn) => { const c = new OfflineAudioContext(2, 44100 * 2.5, 44100); Tn.setup(c, true); fn({ v: 1, pan: 0 }); const d = (await c.startRendering()).getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); n++; if (!(pk > 0.02 && pk < 0.8)) bad.push(label + ' ' + pk.toFixed(3)); };
       for (const k in Tn.FX) await one(k, Tn.FX[k]); for (const k in Tn.SEL) await one('sel:' + k, Tn.SEL[k]);
-      const kinds = ['auto', 'station', 'ab', 'pd', 'pp', 'kp', 'pal', 'pl', 'sc', 'sort', 'split', 'cross'].filter(k => !Tn.SEL[k]); o.sounds = n + ' ' + bad.join(', ') + kinds.join(','); o.soundsOk = n >= 27 && !bad.length && !kinds.length; }
+      const kinds = ['auto', 'station', 'ab', 'pd', 'pp', 'kp', 'pal', 'pl', 'sc', 'ks', 'cp', 'sort', 'split', 'cross'].filter(k => !Tn.SEL[k]); o.sounds = n + ' ' + bad.join(', ') + kinds.join(','); o.soundsOk = n >= 27 && !bad.length && !kinds.length; }
     // Musik (E-020): Die Dateien aus der Liste muessen ausgeliefert werden und der Browser muss ihre Laenge lesen koennen.
     { const r = []; for (const m of G.ton.MUSIC) { const res = await fetch(m[0]); const d = await new Promise(ok => { const a = new Audio(); a.preload = 'metadata'; a.onloadedmetadata = () => ok(a.duration); a.onerror = () => ok(0); setTimeout(() => ok(-1), 5000); a.src = m[0]; }); r.push(m[1] + ' ' + res.status + ' ' + Math.round(d) + 's'); }
       o.music = r.join(', '); o.musicOk = r.length === 2 && r.every(x => / 200 (\d+)s$/.test(x) && +x.match(/ (\d+)s$/)[1] > 60); }
@@ -489,6 +489,12 @@ function serve() {
     G.draw(); const lb = G.belts[G.belts.length - 1]; G.demolish(lb.x, lb.y); G.draw(); G.undo(); G.draw(); G.draw(); s.push(G.ui.tut.step);
     o.ab = !!G.build('ab', 21, 30); G.step(60); G.draw(); s.push(G.ui.tut.step);
     G.save(); o.saved = JSON.parse(localStorage.getItem('montagmorgen2-v1') || '{}').n; G.endTut(); o.steps = s.join(''); o.after = G.st.total; o.tutOff = G.ui.tut === null && G.ui.start; return o; });
+  // Zweite Stufe der kurzen Ketten (E-027 b): Kastenstapler und Containerpresse, auf der Uebungswiese gefuettert.
+  const st2 = await page5.evaluate(() => { const G = window.__G, o = {}; G.startTut(); G.st.money = 1e6; const ks = G.build('ks', 10, 20), cp = G.build('cp', 10, 30);
+    for (let x = 6; x < 10; x++) { G.setBelt(x, 20, 0); G.setBelt(x, 30, 0); } for (let x = 12; x < 16; x++) { G.setBelt(x, 20, 0); G.setBelt(x, 30, 0); }
+    const put = (x, y, ty) => { const t = G.belts.find(q => q.x === x && q.y === y); if (t && t.item < 0) { t.item = ty; t.prog = 0; t.from = 2; return true; } return false; };
+    let a = 0, c10 = 0, c11 = 0; for (let i = 0; i < 300; i++) { if (a < 12 && put(6, 20, 6)) a++; if (c10 < 3 && put(6, 30, 10)) c10++; else if (c10 >= 3 && c11 < 2 && put(6, 30, 11)) c11++; G.step(0.4); } G.step(40);
+    o.ks = ks.made; o.cp = cp.made; o.out = G.belts.filter(t => t.item >= 12).map(t => t.item).sort().join(','); o.open = G.isOpen('ks') && G.isOpen('cp'); G.endTut(); G.ui.start = false; o.shutEarly = !G.isOpen('ks') && !G.isOpen('cp'); return o; });
   // Lange Partie (E-025 b): 120 Felder breit, hinten die Buehnenwiese hinter dem Bauzaun, er oeffnet bei 70 % vorn. Wechsel der Stufe stellt die Kartengroesse um.
   const ctx6 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx6.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('festivalhangover-stufe', 'lang'); } } catch (e) {} });
   const page6 = await ctx6.newPage(); page6.on('pageerror', e => errors.push('lang: ' + e.message)); await page6.goto(url); await page6.waitForFunction(() => window.__G && window.__G.st);
@@ -501,6 +507,7 @@ function serve() {
   server.close();
 
   const checks = [
+    ['Zweite Stufe: Kastenstapler macht aus 12 Kaesten eine Getraenkepalette, Containerpresse aus 3 Planenballen und 2 Schrottbuendeln einen Container, frei erst mit dem letzten Ziel', st2.ks === 1 && st2.cp === 1 && st2.out === '12,13' && st2.open && st2.shutEarly, JSON.stringify(st2)],
     ['Lange Partie: 120 Felder, 25813 Stueck, hinten gesperrt und unauffindbar', lang.big && lang.mw === 120 && lang.items === 25813 && lang.front === 16520 && lang.inCells === 16520 && lang.shut && lang.frontSame, JSON.stringify(lang)],
     ['Lange Partie: der Bauzaun oeffnet bei 70 % vorn, die Stuecke hinten werden auffindbar', lang.still && lang.open && lang.after === lang.left, JSON.stringify(lang)],
     ['Lange Partie: eigener Spielstand, Stufenwechsel stellt die Kartengroesse um und laedt den Stand', lang.key && lang.mwN === 80 && lang.itemsN === 12390 && lang.mwL === 120 && lang.openL && lang.afterL === lang.after, JSON.stringify(lang)],
@@ -571,7 +578,7 @@ function serve() {
     ['Kurve am Sortierer: Rest geht aufs Band daneben, mit geradem Ausgang geradeaus', m3.sortCurve && m3.sortStraight, `${m3.sortCurve}/${m3.sortStraight} ${m3.curveDetail}`],
     ['Sortierer uebereinander mit seitlichem Zulauf: kein Stueck strandet, Festsitzendes kommt frei', m3.sortSide && m3.sortRescue, `${m3.sortSide}/${m3.sortRescue} ${m3.sortDetail}`],
     ['Spiel endet bei leerer Wiese auch mit Resten in der Anlage und schreibt sie gut', m3.notDoneYet && m3.waitsBeforeEnd && m3.endsWithRest, `${m3.notDoneYet}/${m3.waitsBeforeEnd}/${m3.endDetail}`],
-    ['Sortierer kennt Ballen, sobald die Presse frei ist, und am Ende Planen und Gestaenge', m3.sortKinds === '4/5/6/8' && m3.sortCycle === '1/4/8/0', m3.sortKinds + ' ' + m3.sortCycle],
+    ['Sortierer kennt Ballen, sobald die Presse frei ist, am Ende Planen, Gestaenge und die Zutaten der zweiten Stufe', m3.sortKinds === '4/5/6/11' && m3.sortCycle === '1/4/8/6', m3.sortKinds + ' ' + m3.sortCycle],
     ['Solange Zelte stehen, endet die Partie nicht (E-019)', m3.tentsHold, String(m3.tentsHold)],
     ['Abbautrupp zerlegt Zelte in Planen und Gestaenge, der zweite kostet 20 % mehr', m3.crewWorks && m3.crewPrice, m3.crewDetail],
     ['Planenpresse und Schrottpresse machen Ballen und Buendel', m3.junkPress, m3.junkDetail],

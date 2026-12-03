@@ -13,11 +13,12 @@ const QI=typeof location!=='undefined'?+new URLSearchParams(location.search).get
 // Sorten: 0-3 liegen auf der Wiese, 4-7 entstehen in Maschinen. 8 und 9 kommen aus abgebauten Zelten (E-019), 10 und 11 aus ihren Pressen
 const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Glas',val:8,col:'#a8712f'},{n:'Leerkästen',val:150,col:'#d14b3c'},
  {n:'Dosenballen',val:450,col:'#e4eaed'},{n:'PET-Ballen',val:300,col:'#8fd0f0'},{n:'Volle Kästen',val:465,col:'#b23a2e'},{n:'Paletten',val:6750,col:'#c9a16a'},
- {n:'Planen',val:5,col:'#3fa392'},{n:'Gestänge',val:10,col:'#b9c2c8'},{n:'Planenballen',val:400,col:'#58b8a6'},{n:'Schrottbündel',val:600,col:'#9aa4aa'}];
+ {n:'Planen',val:5,col:'#3fa392'},{n:'Gestänge',val:10,col:'#b9c2c8'},{n:'Planenballen',val:400,col:'#58b8a6'},{n:'Schrottbündel',val:600,col:'#9aa4aa'},
+ {n:'Getränkepaletten',val:8400,col:'#c2543f'},{n:'Wertstoffcontainer',val:3600,col:'#3d8f6a'}]; // 12 und 13: zweite Stufe der kurzen Ketten (E-027 b), je das Anderthalbfache der Zutaten
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=66,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=67,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 const BT={
  belt:{name:'Band',cost:50,w:1,h:1,info:['Ziehen legt eine Strecke.']},
@@ -32,11 +33,13 @@ const BT={
  ab:{name:'Abbautrupp',cost:30000,w:2,h:2,info:['Zwei Arbeiter bauen Zelte','und Pavillons ab, auf der','ganzen Wiese. Nahe Zelte','gehen schneller.']},
  pl:{name:'Planenpresse',cost:40000,w:2,h:2,inp:{8:6},out:10,time:5,col:'#2f8f80'},
  sc:{name:'Schrottpresse',cost:40000,w:2,h:2,inp:{9:8},out:11,time:6,col:'#69737a'},
+ ks:{name:'Kastenstapler',cost:20000,w:2,h:2,inp:{6:12},out:12,time:18,col:'#b0503c'},
+ cp:{name:'Containerpresse',cost:30000,w:2,h:2,inp:{10:3,11:2},out:13,time:14,col:'#3d7f62'},
  auto:{name:'Leergutannahme',w:2,h:3}
 };
-const TOOLS=['walk','belt','wide','split','sort','cross','station','pd','pp','kp','pal','ab','pl','sc','demo','rot'];
+const TOOLS=['walk','belt','wide','split','sort','cross','station','pd','pp','kp','pal','ab','pl','sc','ks','cp','demo','rot'];
 // Tasten fuer die Werkzeuge am PC: 1 bis 0 fuer die ersten zehn Bauteile, Q, E, T fuer die Zeltkette, X fuer den Abriss. W, A, S, D bleiben der Kamera
-const HOT={};'1234567890qet'.split('').forEach((c,i)=>{HOT[c]=TOOLS[i+1]});HOT.x='demo';
+const HOT={};'1234567890qetfg'.split('').forEach((c,i)=>{HOT[c]=TOOLS[i+1]});HOT.x='demo';
 const HOTKEY={};for(const c in HOT)HOTKEY[HOT[c]]=c.toUpperCase();
 const UPS=[
  {k:'bag',name:'Größere Tüte',base:400,g:1.6,max:6,sub:l=>'fasst '+(25+10*l)},
@@ -66,7 +69,7 @@ const MEDALS_H=[{m:43,n:'Gold',col:'#ffd23e'},{m:52,n:'Silber',col:'#cfd8dc'},{m
 const MEDALS_L=[{m:42,n:'Gold',col:'#ffd23e'},{m:50,n:'Silber',col:'#cfd8dc'},{m:65,n:'Bronze',col:'#d08a4a'}],PROFIT_L=[{e:700000,n:'Gold',col:'#ffd23e'},{e:570000,n:'Silber',col:'#cfd8dc'},{e:450000,n:'Bronze',col:'#d08a4a'}]; // lange Partie (E-025 b): gesetzt nach Tills erster Partie am 03.12.2026 (44:20 und 5.446 €, mit Pause)
 const PROFIT=[{e:250000,n:'Gold',col:'#ffd23e'},{e:175000,n:'Silber',col:'#cfd8dc'},{e:100000,n:'Bronze',col:'#d08a4a'}];
 const WIDE_COST=100; // Aufpreis je Bandfeld fuer die zweite Spur (E-015), in Cent
-const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,ab:5,pl:5,sc:5};
+const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,ab:5,pl:5,sc:5,ks:7,cp:7}; // Kastenstapler und Containerpresse (E-027 b) kommen erst mit dem letzten Ziel: spaetes Spiel
 const euro=c=>(c/100).toFixed(2).replace('.',',')+' €';
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
