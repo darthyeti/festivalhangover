@@ -14,11 +14,11 @@ const QI=typeof location!=='undefined'?+new URLSearchParams(location.search).get
 const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Glas',val:8,col:'#a8712f'},{n:'Leerkästen',val:150,col:'#d14b3c'},
  {n:'Dosenballen',val:450,col:'#e4eaed'},{n:'PET-Ballen',val:300,col:'#8fd0f0'},{n:'Volle Kästen',val:370,col:'#b23a2e'},{n:'Paletten',val:4500,col:'#c9a16a'},
  {n:'Planen',val:5,col:'#3fa392'},{n:'Gestänge',val:10,col:'#b9c2c8'},{n:'Planenballen',val:400,col:'#58b8a6'},{n:'Schrottbündel',val:600,col:'#9aa4aa'},
- {n:'Getränkepaletten',val:6650,col:'#c2543f'},{n:'Wertstoffcontainer',val:3600,col:'#3d8f6a'},{n:'Lkw-Ladungen',val:46000,col:'#d9482b'}]; // 12 und 13: zweite Stufe der kurzen Ketten (E-027 b), je das Anderthalbfache der Zutaten
+ {n:'Getränkepaletten',val:6650,col:'#c2543f'},{n:'Wertstoffcontainer',val:3600,col:'#3d8f6a'},{n:'Lkw-Ladungen',val:52000,col:'#d9482b'}]; // 12 und 13: zweite Stufe der kurzen Ketten (E-027 b), je das Anderthalbfache der Zutaten
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=71,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=72,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -37,7 +37,7 @@ const BT={
  ks:{name:'Kastenstapler',cost:20000,w:2,h:2,inp:{6:12},out:12,time:18,col:'#b0503c'},
  cp:{name:'Containerpresse',cost:30000,w:2,h:2,inp:{10:3,11:2},out:13,time:14,col:'#3d7f62'},
 // Verladerampe (E-028 a): nimmt die drei Spitzenprodukte, die fertige Ladung faehrt mit dem Lkw ab und wird sofort bezahlt (sell), sie braucht kein Band zur Annahme.
- rampe:{name:'Verladerampe',cost:100000,w:3,h:3,inp:{7:5,12:1,13:1},out:14,time:10,col:'#4d6a8a',sell:true},
+ rampe:{name:'Verladerampe',cost:100000,w:3,h:3,inp:{7:6,12:1,13:1},out:14,time:10,col:'#4d6a8a',sell:true},
  lager:{name:'Zwischenlager',cost:15000,w:2,h:2,cap:40,info:['Nimmt bis zu 40 Stück auf','und gibt sie auf jedes Band','ab, das wegführt. Fängt','Schübe ab, bevor etwas','in die Annahme überläuft.']},
  auto:{name:'Leergutannahme',w:2,h:3}
 };
@@ -70,7 +70,7 @@ const MEDALS=[{m:38,n:'Gold',col:'#ffd23e'},{m:45,n:'Silber',col:'#cfd8dc'},{m:6
 // Gewinnwertung am Ende (E-021): was nach allen Ausgaben in der Kasse bleibt, Grenzen in Cent. Aus Tills Partien: 100 bis 500 € oder rund 2.100 €
 // Stufe Schwer (E-023): nach Tills erster Partie gesetzt, weiter beobachten
 const MEDALS_H=[{m:43,n:'Gold',col:'#ffd23e'},{m:52,n:'Silber',col:'#cfd8dc'},{m:68,n:'Bronze',col:'#d08a4a'}],PROFIT_H=[{e:450000,n:'Gold',col:'#ffd23e'},{e:350000,n:'Silber',col:'#cfd8dc'},{e:250000,n:'Bronze',col:'#d08a4a'}]; // Version 59: Tills erste Partie 45:21 und 3.494 € war mit den Schaetzwerten (50 min, 3.300 €) gleich doppelt Gold
-const MEDALS_L=[{m:42,n:'Gold',col:'#ffd23e'},{m:50,n:'Silber',col:'#cfd8dc'},{m:65,n:'Bronze',col:'#d08a4a'}],PROFIT_L=[{e:700000,n:'Gold',col:'#ffd23e'},{e:570000,n:'Silber',col:'#cfd8dc'},{e:450000,n:'Bronze',col:'#d08a4a'}]; // lange Partie (E-025 b): gesetzt nach Tills erster Partie am 03.12.2026 (44:20 und 5.446 €, mit Pause)
+const MEDALS_L=[{m:42,n:'Gold',col:'#ffd23e'},{m:50,n:'Silber',col:'#cfd8dc'},{m:65,n:'Bronze',col:'#d08a4a'}],PROFIT_L=[{e:1050000,n:'Gold',col:'#ffd23e'},{e:850000,n:'Silber',col:'#cfd8dc'},{e:650000,n:'Bronze',col:'#d08a4a'}]; // lange Partie (E-025 b): gesetzt nach Tills erster Partie am 03.12.2026 (44:20 und 5.446 €, mit Pause)
 const PROFIT=[{e:250000,n:'Gold',col:'#ffd23e'},{e:175000,n:'Silber',col:'#cfd8dc'},{e:100000,n:'Bronze',col:'#d08a4a'}];
 const WIDE_COST=100; // Aufpreis je Bandfeld fuer die zweite Spur (E-015), in Cent
 const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,ab:5,pl:5,sc:5,ks:7,cp:7,lager:5,rampe:7}; // Kastenstapler und Containerpresse (E-027 b) kommen erst mit dem letzten Ziel: spaetes Spiel

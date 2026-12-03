@@ -65,6 +65,7 @@ bewusst und nach Freigabe aendern.
   String und aendert nichts am Zustand. Die Grafik zeichnet daraus das Warnzeichen.
   Eine Kreuzung warnt seit Version 71 nicht, wenn das wartende Stueck nur vor einer Maschine steht, die von dieser Sorte genug hat, oder vor einem vollen Zwischenlager (`sated()`).
   Till am 04.12.2026: Seine Kistenpacker waren mit Leerkaesten satt, die Warnung sah nach einem Fehler aus. Rueckstau vor satten Abnehmern ist kein Stau.
+  Seit Version 72 gilt dasselbe fuer Sortierer und Verteiler (`satedOut()`): keine Warnung, wenn alle Wege des wartenden Stuecks vor satten Abnehmern enden. Stationen warnen weiter, wenn ihr Band voll ist.
 - Die Welt ist deterministisch (`WORLD_SEED`). Spielstand lokal in `localStorage`,
   Schluessel `montagmorgen2-v1` (der Name bleibt, sonst gingen Staende verloren).
   Format Version 2 (`v:2`): enthaelt auch Ware auf Baendern, in Sortierern,
@@ -111,6 +112,7 @@ bewusst und nach Freigabe aendern.
   Bauzaun: `locked()` aus `zustand.js` gilt, bis vorn `OPEN2` (70 %) sauber sind. Solange sind alle Felder hinten `blocked`, die Stuecke hinten tragen `z` und liegen nicht in `cells` (niemand findet sie), `shut(x)` nimmt Zelte hinten aus.
   `goals()` zaehlt einmal je Sekunde (`frontDone()`, Anzeige `st.fp`) und ruft `openBack()`. `st.o2` steht im Spielstand (`o2`). Beim Laden toter Stuecke mit `z` nicht in `cells` suchen. `drawFence()` zeichnet Zaun, Abdunklung und Schild.
   Der Zaun ist eine echte Sperre mit Ansage, keine Kulisse. Grund fuer die zwei Abschnitte: Mehr Flaeche allein loest keinen zweiten Umbau aus, das Oeffnen schon.
+  Gewinnwertung `PROFIT_L` seit Version 72: 10.500 / 8.500 / 6.500 € (mit zweiter Stufe und Rampe brachte Tills Partie 8.890 €, die alte Goldgrenze von 7.000 € war damit zu weich). Zeitwertung unveraendert.
   Wertung `MEDALS_L` und `PROFIT_L` seit Version 66: 42 / 50 / 65 min und 7.000 / 5.700 / 4.500 €, gesetzt nach Tills erster Partie (44:20 und 5.446 €, mit Pause). Die erste Schaetzung (Gold 72 min) lag weit daneben: Mit Pause kostet Umbauen keine Zeit. Spielstand und Bestwerte mit Anhang `-lang1`. Auf dem iPad ist die Leistung noch nicht gemessen.
 - Tutorial (E-024 a, erster Teil, Version 61): Knopf auf dem Startbildschirm, `startTut()` und `endTut()` in `grafik.js`. Solange `ui.tut` gesetzt ist, baut `genWorld()` eine Uebungswiese
   (ein Lager mit einem Zelt nahe am Hof, 94 Stueck), alles ist freigeschaltet, 500 Euro Startgeld, `save()` und `finish()` tun nichts, die Kamera folgt der Figur nicht.
@@ -158,7 +160,8 @@ bewusst und nach Freigabe aendern.
   `b.buf` ist eine Warteschlange bis `BT.lager.cap` (40), `accept()` nimmt jede Sorte, `updBld` gibt das vorderste Stueck auf jedes Band, das wegfuehrt. Fuer `sink` und `drains` zaehlt es als Abnehmer.
   `jam()` meldet 'Lager voll' oder fehlenden Ausgang. Abriss, Spielende, Speichern und Laden behandeln den Vorrat eigens: Ein Lager hat kein Rezept, Code mit `BT[k].inp` trifft es nicht.
   Es faengt Schuebe ab, keine dauerhafte Ueberproduktion. Maschinen nehmen ohnehin das Doppelte ihres Rezepts als Vorrat an (`accept`).
-- Verladerampe (E-028 a, Version 70): Bauteil `rampe`, 3 x 3 Felder, 1.000 €, frei mit dem letzten Ziel, Taste J. Rezept 5 Paletten, 1 Getraenkepalette, 1 Wertstoffcontainer in 10 s zu einer Lkw-Ladung (Sorte 14, 460 €, einzeln 327,50 €).
+- Verladerampe (E-028 a, Version 70): Bauteil `rampe`, 3 x 3 Felder, 1.000 €, frei mit dem letzten Ziel, Taste J. Rezept seit Version 72: 6 Paletten, 1 Getraenkepalette, 1 Wertstoffcontainer in 10 s zu einer Lkw-Ladung (Sorte 14, 520 €, einzeln 372,50 €). Bis Version 71 waren es 5 Paletten fuer 460 €:
+  In Tills erster Partie (T-031, 53:21 und 8.890 €, 24 Ladungen) blieben 89 Paletten uebrig, die Getraenkepalette war der Engpass (30 gegen 46 Container und 209 Paletten).
   `sell:true` in `BT`: Die fertige Ladung wird in `updBld` sofort bezahlt und gezaehlt (`st.sold[14]`), sie braucht kein Band zur Annahme und hat keinen Ausgang. Das Verhaeltnis folgt den Mengen der Wiese (auf Lang rund 234 Paletten, 43 Getraenkepaletten, 43 Container).
   `drawRampe()` zeichnet Halle und Lkw (`truck()`): Er fuellt sich, faehrt nach jeder Ladung ab, ein leerer rollt nach. Damit hat der Lkw eine echte Aufgabe (vorher Kulisse, siehe Kein Lkw weiter unten).
   Der Sortierer kennt mit der Rampe auch Paletten, Getraenkepaletten und Container. `st.sold` hat 15 Plaetze. Das Dock hat 20 Kacheln und ist bei 1280 Breite voll (`s` 54, engere Abstaende): Fuer weitere Bauteile braucht es eine andere Loesung.
