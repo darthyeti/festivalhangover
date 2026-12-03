@@ -269,7 +269,7 @@ function serve() {
     G.st.viaBelt = 40; G.step(0.1); o.goal2 = G.st.ph === 2 && G.isOpen('sort') && G.isOpen('pd') && !G.isOpen('pp');
     G.st.sold[4] = 3; G.st.sold[5] = 3; G.st.sold[6] = 3; G.st.sold[7] = 1; G.step(0.1);
     o.goalPal = G.st.ph === 6;
-    G.st.sold[7] = 10; G.step(0.1);
+    G.st.sold[7] = 20; G.step(0.1);
     o.goalAll = o.goalPal && G.st.ph === 7 && G.isOpen('pal');
     G.st.money = 1e7;
 

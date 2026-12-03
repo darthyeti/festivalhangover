@@ -148,6 +148,10 @@ bewusst und nach Freigabe aendern.
   die Containerpresse `cp` aus 3 Planenballen und 2 Schrottbuendeln einen Wertstoffcontainer (Sorte 13), je das Anderthalbfache der Zutaten. Beide oeffnen erst mit dem letzten Ziel (`OPEN` 7), Tasten F und G.
   Der Sortierer kennt dann auch volle Kaesten, Planenballen und Schrottbuendel. Arrays ueber Sorten haben jetzt 14 Plaetze (`st.sold`). Das Dock hat zehn Maschinenkacheln (`G` in `DOCK`): Wer `TOOLS` aendert, passt die Gruppengroessen an, sonst fallen Abriss und Drehen heraus.
   Till will darauf die Verladerampe (E-027 a) aufsetzen und fragte nach einem Pufferlager, das steht als E-028 im Board.
+- Rezepte an die Wiese angepasst (E-029 a, Version 68, Till am 04.12.2026: mehr Kaesten als Flaschen, mehr Plastik als Dosen): Palettierer 4 Dosenballen und 4 PET-Ballen fuer 45 € in 16 s (vorher 8 und 3 fuer 67,50 € in 24 s),
+  Kistenpacker 12 Glas und 1 Leerkasten fuer 3,70 € in 6 s (vorher 20 Glas fuer 4,65 € in 10 s), Getraenkepalette 66,50 €. Das Ziel Paletten in Serie braucht 20 statt 10.
+  Grund: Die Pressen liefern gleich viele Dosenballen wie PET-Ballen, vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig. Ein Rest von rund 36 % Leerkaesten bleibt bewusst.
+  Die Wiese ist unveraendert, Spielstaende und Bestwerte gelten weiter. Wer Rezepte aendert, rechnet sie gegen die Anteile der Wiese (45 % Dosen, 30 % PET, 25 % Glas, 3,25 % Leerkaesten) und zieht `BRIEFING.md` nach.
 - Stuehle, Grills und Feuerstellen (Version 56, Till am 30.11.2026): Sie gehoeren zu einem Lager (`camps`) und verschwinden, sobald dessen letztes Zelt oder Pavillon abgebaut ist.
   `buildGround` laesst sie dann weg (`o.ce`), `setTentGone` baut dafuer das Rechteck des ganzen Lagers neu. Abgeleitet aus dem Zeltstand, nichts Neues im Spielstand.
 - Boden nach Zeltabbau: `buildGround(R)` wuerfelt ausserhalb des Rechtecks nur und zeichnet nicht (`inR`), `grassNear` merkt sich die Halme am Weg.

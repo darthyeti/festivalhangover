@@ -95,7 +95,7 @@ Diese Regeln sind der Kern. Bitte nur bewusst ändern.
   4. 3 PET-Ballen verkaufen: Kistenpacker
   5. 3 volle Kästen verkaufen: Palettierer
   6. 1 Palette verkaufen
-  7. 10 Paletten verkaufen
+  7. 20 Paletten verkaufen (bis Version 67: 10)
   8. Wiese besenrein: Pfand und Zelte, mit Zeitwertung: Gold bis 38 Minuten, Silber bis 45, Bronze bis 60 (seit Version 25, Entscheidung E-017). Die Zeiten stammen aus Partien ohne Zeltkette und müssen nach den ersten Partien mit Version 26 neu eingestellt werden.
 - Laufen, Abriss und Drehen sind von Anfang an da.
 
@@ -111,8 +111,8 @@ Diese Regeln sind der Kern. Bitte nur bewusst ändern.
 | Leerkasten | 1,50 € | Wiese (390 Stück) |
 | Dosenballen | 4,50 € | Dosenpresse |
 | PET-Ballen | 3,00 € | PET-Presse |
-| Voller Kasten | 4,65 € | Kistenpacker |
-| Palette | 67,50 € | Palettierer |
+| Voller Kasten | 3,70 € (bis Version 67: 4,65 €) | Kistenpacker |
+| Palette | 45 € (bis Version 67: 67,50 €) | Palettierer |
 
 Verarbeitete Ware ist das 1,5-Fache ihrer Zutaten wert.
 
@@ -122,8 +122,8 @@ Verarbeitete Ware ist das 1,5-Fache ihrer Zutaten wert.
 |---|---|---|---|---|
 | Dosenpresse | 12 Dosen | 1 Dosenballen | 6 s | 40 € |
 | PET-Presse | 8 PET | 1 PET-Ballen | 8 s | 40 € |
-| Kistenpacker | 20 Glas + 1 Leerkasten | 1 voller Kasten | 10 s | 60 € |
-| Palettierer | 8 Dosenballen + 3 PET-Ballen | 1 Palette | 24 s | 150 € |
+| Kistenpacker | 12 Glas + 1 Leerkasten (bis Version 67: 20 Glas) | 1 voller Kasten | 6 s | 60 € |
+| Palettierer | 4 Dosenballen + 4 PET-Ballen (bis Version 67: 8 + 3) | 1 Palette | 16 s | 150 € |
 
 Gewolltes Verhältnis: 2 Dosenpressen und 1 PET-Presse lasten genau 1 Palettierer aus.
 
