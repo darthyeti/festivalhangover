@@ -353,6 +353,8 @@ function drawGoal(){if(st.ph>=GOALS.length-1)return; // letztes Ziel: nichts meh
   L.forEach((q,i)=>txt(q,x+12,y+50+i*14,11,'#b8c2c6'));const by=y+h-11;
   if(G.pct){const md=medals().find(q=>st.t<q.m*60);txt(md?md.n+' bis '+md.m+':00':'Zeit für eine Medaille abgelaufen',x+w-12,y+16,9.5,md?md.col:'#8f9aa0','right',true)}rr(ctx,x+12,by,w-24,5,2.5);ctx.fillStyle='#0d1011';ctx.fill();if(k>0){rr(ctx,x+12,by,Math.max(5,(w-24)*k),5,2.5);ctx.fillStyle='#8fc15a';ctx.fill()}
   button(x,y,w,h,()=>{ui.goalMin=!ui.goalMin})}
+let pauN=0; // in der Pause steht st.t: Minikarte trotzdem alle 30 Bilder neu, damit Umbauten erscheinen
+function drawPause(){if(!ui.pau||ui.menu||ui.start||st.done)return;ctx.strokeStyle='rgba(224,178,58,.85)';ctx.lineWidth=5;ctx.strokeRect(2.5,2.5,W-5,H-5);const t='Pause · Die Zeit steht, Bauen geht weiter';ctx.font='600 13px '+FONT;const w=ctx.measureText(t).width+56,x=(W-w)/2,y=TOPY+8;card(x,y,w,32,12);ctx.fillStyle='#e0b23a';ctx.fillRect(x+16,y+10,4,12);ctx.fillRect(x+23,y+10,4,12);txt(t,x+38,y+21,13,'#f3efe2','left',true)}
 function drawToast(){const t=ui.toast;if(!t)return;const a=(performance.now()-t.t)/1000;if(a>4.5){ui.toast=null;return}ctx.globalAlpha=a>3.8?(4.5-a)/0.7:1;ctx.font='600 14px '+FONT;const w=ctx.measureText(t.txt).width+36;
   card(W/2-w/2,TOPY+118,w,34,17,0.94);ctx.strokeStyle='rgba(155,226,138,.7)';ctx.lineWidth=1.2;ctx.stroke();txt(t.txt,W/2,TOPY+140,14,'#f3efe2','center',true);ctx.globalAlpha=1}
 function toolIcon(id,x,y){ctx.save();ctx.translate(x,y);
@@ -407,7 +409,8 @@ const TOPY=46;
 function pill(x,w){card(x,7,w,38,14);button(x,7,w,38,()=>{},false)}
 function topBtn(x,w,label,cb,on,size){rr(ctx,x,11,w,30,9);ctx.fillStyle=on===false?'rgba(255,255,255,.03)':'rgba(255,255,255,.09)';ctx.fill();txt(label,x+w/2,size?32:31,size||11.5,on===false?'#6f7a80':'#e6ecef','center',true);button(x,11,w,30,cb,on!==false)}
 function drawTop(){const pr=GOALS[GOALS.length-1].val(st); // ein Wert fuer Pfand und Zelte, derselbe wie im letzten Ziel
-  {const x=10,bx=x+72,bw=176;pill(x,264);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
+  {const x=10,bx=x+110,bw=176;pill(x,302);topBtn(x+4,58,'Menü',()=>{ui.menu=true;ui.saved=false;ui.resetArm=0});
+    {const px=x+66,on=ui.pau;rr(ctx,px,11,34,30,9);ctx.fillStyle=on?'#e0b23a':'rgba(255,255,255,.09)';ctx.fill();ctx.fillStyle=on?'#1b2226':'#e6ecef';if(on){ctx.beginPath();ctx.moveTo(px+13,19);ctx.lineTo(px+23,26);ctx.lineTo(px+13,33);ctx.closePath();ctx.fill()}else{ctx.fillRect(px+11.5,19,4,14);ctx.fillRect(px+18.5,19,4,14)}button(px,11,34,30,()=>{ui.pau=!ui.pau;sfx('click')})} // Pause (E-026)
     rr(ctx,bx,15,bw,9,4.5);ctx.fillStyle='#0d1011';ctx.fill();if(pr>0){rr(ctx,bx,15,Math.max(9,bw*pr),9,4.5);ctx.fillStyle=lg(ctx,bx,0,bx+bw,0,['#6fa544','#a4c964']);ctx.fill()}
     const pt=(pr*100).toFixed(1).replace('.',',')+' % sauber';if(ui.tut)txt('Tutorial · Übungswiese',bx+bw/2,38,10.5,'#cfd8cf','center');else if(st.ph>=GOALS.length-1){const md=medals().find(q=>st.t<q.m*60);txt(pt,bx,38,10.5,'#cfd8cf');txt(md?md.n+' bis '+md.m+':00':'ohne Medaille',bx+bw,38,10.5,md?md.col:'#8f9aa0','right',true)}else txt('Wiese '+pt,bx+bw/2,38,10.5,'#cfd8cf','center')}
   {const w=412,x=Math.round((W-w)/2);pill(x,w);for(let m=0;m<4;m++){mini(m,x+24+m*66,26,1,1,m);txt(String(st.left[m]),x+39+m*66,31,12.5,'#e6ecef','left',true)}
@@ -595,7 +598,7 @@ function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S*DPR,0,0,S*DPR,offX*DPR,offY*DPR);btns=[];
   if(ui.tool!=='belt'&&(ui.planA||ui.plan)){ui.planA=null;ui.plan=null}
   if(ui.groundDirty){const R=ui.groundDirty;ui.groundDirty=false;buildGround(R===true?null:R)}
-  if(ui.topoDirty)topo();if(st.t-ui.mmT>0.6||st.t<ui.mmT){ui.mmT=st.t;buildMini();updFresh(false)}
+  if(ui.topoDirty)topo();if(st.t-ui.mmT>0.6||st.t<ui.mmT||ui.pau&&(pauN=(pauN+1)%30)===0){ui.mmT=st.t;buildMini();updFresh(false)}
   if(endE()>=0){cam.follow=false;ui.sel=null;cam.z+=(0.5-cam.z)*0.04;cam.x+=(WW/2-cam.x)*0.04;cam.y+=(WH/2-cam.y)*0.04;endBloom()}else{if(endN)endBloom();if(cam.follow&&ui.tool==='walk'&&!ui.tut){cam.x+=(st.player.x-cam.x)*0.08;cam.y+=(st.player.y-cam.y)*0.08}}clampCam();
   const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;
   drawWorld();drawLight();
@@ -603,7 +606,7 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   drawGoal();
   if(ui.move||ui.tool!=='walk'){const tip=ui.move?'Neuen Platz antippen · Laufen oder Esc bricht ab':ui.tool==='belt'?(ui.plan?'Vorschlag prüfen · anderes Ziel ändert ihn':ui.planA?'Ziel antippen · Start nochmal: Einzelfeld':'Start antippen, dann Ziel · Ziehen legt direkt'):ui.tool==='demo'?'Tippen oder ziehen reißt ab · Zelt antippen baut es für '+euro(TENT_COST)+' ab':ui.tool==='sort'?'Tippen setzt, auch direkt auf ein Band · der neue Sortierer ist gleich ausgewählt: Sorte und Auswurf im Fenster rechts, noch ein Tipp auf ihn wechselt die Sorte':ui.tool==='ab'?'Tippen setzt · der Trupp baut Zelte auf der ganzen Wiese ab, nahe zuerst · ein Band führt Planen und Gestänge zu den Pressen':ui.tool==='split'?'Tippen setzt, auch direkt auf ein Band':ui.tool==='wide'?'Über vorhandene Bänder tippen oder ziehen: zweite Spur, doppelte Menge':'Tippen setzt · ein vorhandenes Gebäude antippen wählt es aus · Karte mit zwei Fingern, rechter Maustaste oder WASD verschieben';
     if(performance.now()-dockT>6000){ctx.font='11px '+FONT;const tw=ctx.measureText(tip).width+24,tx=Math.max(20,(W-tw)/2);rr(ctx,tx,DOCK.y-32,tw,22,11);ctx.fillStyle='rgba(16,22,20,.8)';ctx.fill();txt(tip,tx+12,DOCK.y-17,11,'#cfd8dc')}}// erst wenn die Infokarte weg ist
-  drawMiniMap();drawPanel();drawTop();drawToolbar();drawPlanBar();drawToast();drawTut();
+  drawMiniMap();drawPanel();drawTop();drawToolbar();drawPlanBar();drawPause();drawToast();drawTut();
   drawEnd();
   drawStart();
   drawMenu()}
