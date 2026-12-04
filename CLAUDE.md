@@ -133,6 +133,8 @@ bewusst und nach Freigabe aendern.
   Wer Bandware zaehlt oder leert, muss `t.b` mitnehmen. Werkzeug `wide` wirkt nur auf vorhandene Baender.
 - Weiterreichen zwischen Kleinteilen (`pushOut` in `logik.js`): Ein Sortierer gibt an einen benachbarten
   Sortierer oder Verteiler nur geradeaus weiter, Verteiler und Sortierer in eine Kreuzung ebenfalls nur geradeaus. Sitzt ein Stueck laenger als zwei Sekunden fest, ist jeder Nachbar recht.
+  Ausnahme seit Version 75 (Till am 04.12.2026): Ein Verteiler gibt auch seitlich in eine Kreuzung, wenn dahinter in dieser Richtung ein Band wegfuehrt (`crossAway`). Vorher blieb ein Abzweig, der mit einer Bruecke begann, ohne Ware:
+  Tills linker Palettierer bekam nie PET-Ballen. Der Sortierer bleibt bei geradeaus.
 - Sortierer oder Verteiler direkt an Annahme oder Maschine (Version 49): Durchlaufende Ware geht geradeaus hinein (`sink` in `pushOut`, auch in `straightOut` und `outCount`).
   Vorher gab ein Sortierer nur an Baender, Kleinteile und Kreuzungen weiter. Tills Reihe aus drei Sortierern direkt vor der Annahme stand deshalb komplett.
 - Sortierer, Verteiler oder Kreuzung direkt an einer Station (Version 57, von Till gefunden): Sammelstation und Abbautrupp geben ohne Band dazwischen hinein (`small` in `pushOut` und `outCount`).

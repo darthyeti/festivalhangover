@@ -513,6 +513,10 @@ function serve() {
   const srt = await page5.evaluate(() => { const G = window.__G, o = {}; G.startTut(); G.st.money = 1e6; const P = G.build('pd', 14, 20); for (let x = 6; x < 14; x++) G.setBelt(x, 20, 0); const S = G.beltSwap('split', 10, 20) || G.blds.find(b => b.k === 'split');
     const put = (x, y, ty) => { const t = G.belts.find(q => q.x === x && q.y === y); if (t && t.item < 0) { t.item = ty; t.prog = 0; t.from = 2; return true; } return false; };
     for (let i = 0; i < 400; i++) { put(6, 20, 0); G.step(0.3); } o.full = P.buf[0]; o.quiet = G.jam(S); G.demolish(14, 20); G.setBelt(14, 20, 0); for (let i = 0; i < 60; i++) { put(6, 20, 0); G.step(0.3); } o.loud = G.jam(S); G.endTut(); G.ui.start = false; return o; });
+  // Verteiler seitlich in eine Kreuzung (Version 75): Der Abzweig beginnt mit einer Bruecke und wird trotzdem bedient.
+  const spx = await page5.evaluate(() => { const G = window.__G, o = {}; G.startTut(); G.st.money = 1e6; for (let y = 30; y > 22; y--) G.setBelt(12, y, 3); for (let x = 11; x > 5; x--) G.setBelt(x, 26, 2); for (let y = 30; y > 22; y--) if (y !== 26) G.setBelt(11, y, 3);
+    G.beltSwap('split', 12, 26); G.crossOver(11, 26); const put = (x, y, ty) => { const t = G.belts.find(q => q.x === x && q.y === y); if (t && t.item < 0) { t.item = ty; t.prog = 0; t.from = 3; return true; } return false; };
+    for (let i = 0; i < 40; i++) { put(12, 30, 4); G.step(0.3); } o.cross = (G.grid[26 * G.MW + 11] || {}).k; o.split = (G.grid[26 * G.MW + 12] || {}).k; o.left = G.belts.filter(t => t.y === 26 && t.x < 11 && t.item === 4).length; o.up = G.belts.filter(t => t.x === 12 && t.y < 26 && t.item === 4).length; G.endTut(); G.ui.start = false; return o; });
   // Lange Partie (E-025 b): 120 Felder breit, hinten die Buehnenwiese hinter dem Bauzaun, er oeffnet bei 70 % vorn. Wechsel der Stufe stellt die Kartengroesse um.
   const ctx6 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx6.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('festivalhangover-stufe', 'lang'); } } catch (e) {} });
   const page6 = await ctx6.newPage(); page6.on('pageerror', e => errors.push('lang: ' + e.message)); await page6.goto(url); await page6.waitForFunction(() => window.__G && window.__G.st);
@@ -529,6 +533,7 @@ function serve() {
   server.close();
 
   const checks = [
+    ['Verteiler bedient einen Abzweig, der mit einer Kreuzung beginnt', spx.split === 'split' && spx.cross === 'cross' && spx.left > 0 && spx.up > 0, JSON.stringify(spx)],
     ['Zwei Stufen: der alte Wert schwer fuehrt auf die lange Wiese mit 25813 Stueck', two.big && two.mw === 120 && two.items === 25813, JSON.stringify(two)],
     ['Verteiler vor einer satten Maschine zeigt keine Warnung, vor einem Band ins Leere schon', srt.full === 24 && srt.quiet === '' && srt.loud !== '', JSON.stringify(srt)],
     ['Kreuzung vor einer satten Maschine zeigt keine Warnung, vor einem Band, das nirgends hinfuehrt, schon', crs.full === 24 && crs.quiet === '' && crs.loud === 'Stau hinter der Kreuzung', JSON.stringify(crs)],

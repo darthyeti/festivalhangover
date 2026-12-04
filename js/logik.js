@@ -31,9 +31,12 @@ const sink=o=>o.k==='auto'||o.k==='lager'||!!(BT[o.k]&&BT[o.k].inp);
 // Sortierer, Verteiler oder Kreuzung direkt an einer Station (Version 57): Die Station gibt hinein wie auf ein Band. Nur Stationen, in sie fuehrt nichts hinein.
 // Maschinen nicht: Dort waere ein anliegender Sortierer oft ihr Zulauf, die fertige Ware liefe in ihn zurueck.
 const small=o=>o.k==='split'||o.k==='sort'||o.k==='cross';
+// Verteiler seitlich in eine Kreuzung (Version 75): erlaubt, wenn hinter der Kreuzung in dieser Richtung ein Band wegfuehrt. Vorher ging es nur geradeaus,
+// Tills linker Palettierer bekam deshalb nie PET-Ballen: Der Abzweig des Verteilers begann mit einer Bruecke. Der Sortierer bleibt bei geradeaus, sein Rest soll nicht abbiegen.
+function crossAway(o,d){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'&&q.dir===d}return false}
 function pushOut(b,ty,ex){const c=[],pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){if(d===ex)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&d===b.from)||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))))c.push(x,y,d)}}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&crossAway(o,d))))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))))c.push(x,y,d)}}
   if(pass&&!c.length)c.push(...sideOuts(b,ex));
   const n=c.length/3;for(let i=0;i<n;i++){const j=((b.rr+i)%n)*3;if(tryPush(c[j],c[j+1],ty,c[j+2])){b.rr=(b.rr+i+1)%n;return true}}return false}
 // Kurve direkt am Verteiler oder Sortierer: Ohne geraden Ausgang nimmt auch ein Band daneben, das quer wegfuehrt
