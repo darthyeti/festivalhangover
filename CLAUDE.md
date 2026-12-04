@@ -140,6 +140,7 @@ bewusst und nach Freigabe aendern.
 - Ueberlauf am Sortierer (seit Version 31): Ist der Auswurf voll, laeuft die eigene Sorte nur weiter, wenn `drains(b)` in `logik.js` auf dem Weiterweg
   einen Abnehmer findet (Annahme oder Maschine mit passendem Rezept). Sonst wartet sie. Das Ergebnis liegt in `drainC` und gilt, bis `beltOrder()` neu laeuft.
   Grund: Tills Zeltkette stand dauerhaft, weil uebergelaufene Planen in einem Sortierer ohne Weiterweg steckten.
+- Kurve hinter einer Kreuzung (Version 74, Till am 04.12.2026): Muendet eine Kreuzung seitlich in ein Band, zeichnet `topo()` dem Band einen Zulauf (`crossIn` in `bauen.js`), sonst sah die Kurve unter der Bruecke abgeschnitten aus. Nur Bild, die Logik lieferte schon vorher.
 - Kurve am Verteiler oder Sortierer: Hat er keinen geraden Ausgang, gibt er auch auf ein Band direkt daneben ab,
   das quer wegfuehrt (`sideOuts`, `straightOut` in `logik.js`). `topo()` zeichnet dem Band dafuer einen Zulauf.
 - Sorten am Sortierer: `sorts()` in `zustand.js`. Rohware immer, mit freier Dosenpresse auch Dosenballen, mit freier PET-Presse auch PET-Ballen,
