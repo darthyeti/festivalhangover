@@ -110,8 +110,10 @@ function buildPlan(p){const e=p.path[p.path.length-1];if(ui.topoDirty)topo();if(
   stepBegin();for(const t of p.path){if(t.cross)crossOver(t.x,t.y);else setBelt(t.x,t.y,t.d)}stepEnd();return'ok'}
 function confirmPlan(){const p=ui.plan;if(!p)return;const r=buildPlan(p);if(r==='ok'){ui.plan=null;ui.planA=null}
   else if(r==='stale'){ui.plan=planBelt(p.ax,p.ay,p.bx,p.by);msg(ui.plan?'Weg neu berechnet':'Kein freier Weg mehr',p.bx*T+16,p.by*T-4)}}
+// Kreuzung, die seitlich in ein Band muendet (Version 74): Fuehrt auf ihrer Achse etwas in Richtung d hinein, bekommt das Band dahinter einen Zulauf gezeichnet, sonst sah die Kurve unter der Bruecke abgeschnitten aus.
+function crossIn(o,d){const x=o.x-DX[d],y=o.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const n=grid[y*MW+x];return!!(n&&((n.k==='belt'&&n.dir===d)||n.k==='cross'||n.k==='split'||n.k==='sort'||isSt(n)))}
 function topo(){ui.topoDirty=false;for(const t of belts){t.feed=[];for(let d=0;d<4;d++){if(d===(t.dir+2)%4)continue;const x=t.x-DX[d],y=t.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
-      if(o&&((o.k==='belt'&&o.dir===d)||(o.k!=='belt'&&t.dir===d)||((o.k==='split'||o.k==='sort')&&t.dir%2!==d%2&&!(o.k==='sort'&&o.dir===d)&&!straightOut(o))))t.feed.push(d)}if(!t.feed.length)t.feed.push(t.dir)}}
+      if(o&&((o.k==='belt'&&o.dir===d)||(o.k!=='belt'&&t.dir===d)||((o.k==='split'||o.k==='sort')&&t.dir%2!==d%2&&!(o.k==='sort'&&o.dir===d)&&!straightOut(o))||(o.k==='cross'&&t.dir!==d&&crossIn(o,d))))t.feed.push(d)}if(!t.feed.length)t.feed.push(t.dir)}}
 function buyUp(i){const u=UPS[i],p=upPrice(u);if(st.up[u.k]>=u.max||st.money<p)return false;st.money-=p;st.up[u.k]++;sfx('buy');return true}
 // Spielstand Version 2: merkt sich auch, was auf Baendern, in Sortierern, Verteilern, Kreuzungen, Maschinen und in der
 // Warteschlange der Annahme liegt. Was Sammler gerade tragen, wird ins Lager ihrer Station gelegt. Version 1 laedt weiterhin.
