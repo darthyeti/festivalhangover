@@ -469,7 +469,7 @@ function serve() {
   const oldSave = await reload('montagmorgen2-old');
   const newSave = await reload('montagmorgen2-new');
   // Stufe Schwer (E-023): eigene Welt mit See und Wald, mehr Pfand, eigener Spielstand. Frischer Kontext, die Stufe steht in localStorage.
-  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx4.addInitScript(() => { try { localStorage.setItem('festivalhangover-stufe', 'schwer'); } catch (e) {} });
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx4.addInitScript(() => { try { localStorage.setItem('festivalhangover-stufe', 'wald'); } catch (e) {} });
   const page4 = await ctx4.newPage(); page4.on('pageerror', e => errors.push('schwer: ' + e.message)); await page4.goto(url); await page4.waitForFunction(() => window.__G && window.__G.st);
   const hard = await page4.evaluate(() => { const G = window.__G, T = G.T, MW = G.MW; let solid = 0, onSolid = 0; const S = G.solid; for (let i = 0; i < S.length; i++) if (S[i]) { solid++; if (G.cells[i].length) onSolid++; }
     const tentsIn = G.foot.filter(f => S[((f.y / T) | 0) * MW + ((f.x / T) | 0)]).length; G.st.money = 1e6; G.clear(40, 20, 70, 32); const bl = G.blocked.slice(); for (let i = 0; i < bl.length; i++) G.blocked[i] = S[i];
@@ -521,10 +521,15 @@ function serve() {
     G.st.money = 1e6; let n = 0; const need = Math.ceil(G.ui.fT * 0.69); for (let i = 0; i < G.ui.fT && n < need; i++) { G.removeItem(G.items[i]); n++; } G.step(2.5); o.still = !G.st.o2;
     for (let i = need; i < need + 400; i++) G.removeItem(G.items[i]); G.step(2.5); o.open = G.st.o2; o.after = cnt(); o.free = G.blocked[10 * G.MW + 100] === 0 || !!G.foot.length; o.left = G.st.left.reduce((a, b) => a + b, 0);
     G.save(); o.key = !!localStorage.getItem('montagmorgen2-v1-lang1'); G.setHard(0); o.mwN = G.MW; o.itemsN = G.items.length; G.draw(); G.setHard(2); G.draw(); o.mwL = G.MW; o.openL = G.st.o2; o.afterL = cnt(); G.ui.start = false; return o; });
+  // Zwei Stufen (Version 73): Wer frueher Schwer gewaehlt hatte, landet auf der langen Wiese.
+  const ctx7 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx7.addInitScript(() => { try { localStorage.setItem('festivalhangover-stufe', 'schwer'); } catch (e) {} });
+  const page7 = await ctx7.newPage(); page7.on('pageerror', e => errors.push('stufen: ' + e.message)); await page7.goto(url); await page7.waitForFunction(() => window.__G && window.__G.st);
+  const two = await page7.evaluate(() => { const G = window.__G; return { big: G.ui.big, mw: G.MW, items: G.items.length }; });
   await browser.close();
   server.close();
 
   const checks = [
+    ['Zwei Stufen: der alte Wert schwer fuehrt auf die lange Wiese mit 25813 Stueck', two.big && two.mw === 120 && two.items === 25813, JSON.stringify(two)],
     ['Verteiler vor einer satten Maschine zeigt keine Warnung, vor einem Band ins Leere schon', srt.full === 24 && srt.quiet === '' && srt.loud !== '', JSON.stringify(srt)],
     ['Kreuzung vor einer satten Maschine zeigt keine Warnung, vor einem Band, das nirgends hinfuehrt, schon', crs.full === 24 && crs.quiet === '' && crs.loud === 'Stau hinter der Kreuzung', JSON.stringify(crs)],
     ['Verladerampe: 3 x 3 Felder, eine Ladung aus 6 Paletten, 1 Getraenkepalette und 1 Container bringt sofort 520 Euro, frei erst mit dem letzten Ziel', rmp.size === '3x3' && rmp.made === 1 && rmp.sold === 1 && rmp.paid === 52000 && rmp.out === 0 && rmp.open && !rmp.early, JSON.stringify(rmp)],

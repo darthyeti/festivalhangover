@@ -105,6 +105,9 @@ bewusst und nach Freigabe aendern.
   Auf Hindernissen entstehen keine Lager und kein Pfand, Bauen, Bandplaner und Wege behandeln sie wie Zelte, die nie weggehen. `drawObs()` zeichnet sie mit eigener Zufallsfolge in die Bodenebene.
   Eigene Wertung (`MEDALS_H`, `PROFIT_H`: seit Version 59 Gold 43 min und 4.500 €, gesetzt nach Tills erster Partie mit 45:21 und 3.494 €, weiter beobachten), eigener Spielstand und eigene Bestwerte: `medals()`, `profit()`, `saveKey()`, `lvl()` aus `zustand.js`.
   Nirgends `MEDALS`, `PROFIT` oder `SAVE_KEY` direkt benutzen. Die doppelt so grosse Wiese (Option b) kommt erst, wenn sich die Hindernisse bewaehrt haben.
+- Zwei Stufen seit Version 73 (Till am 04.12.2026): Der Startbildschirm bietet nur noch Normal und Schwer. Schwer ist die lange Wiese (`ui.big`, frueher Lang genannt), die fruehere mittlere Stufe (80 Felder mit Wald und See) ist nicht mehr waehlbar.
+  Im Code heisst die lange Wiese weiter `big` und `lang` (`localStorage`, Spielstand `-lang1`), damit Staende und Bestwerte bleiben. Der alte Wert `schwer` fuehrt beim Start auf die lange Wiese, `wald` und `setHard(1)` erreichen die mittlere Stufe nur noch fuer Tests.
+  Ihr Spielstand und ihre Bestwerte (`-schwer2`) bleiben im Browser liegen, werden aber nicht mehr geladen. Wo unten Lang steht, ist die heutige Stufe Schwer gemeint.
 - Lange Partie (E-025 b, Version 65, Till am 03.12.2026): dritte Stufe `Lang` (`ui.big`, immer zusammen mit `ui.hard`, in `localStorage` als `lang`). Die Wiese ist 120 statt 80 Felder breit.
   Die Kartengroesse ist dafuer einstellbar: `MW`, `MH`, `WW`, `WH` sind `let` in `konstanten.js`, `setMap()` stellt um, Importe sind lebendig. `start()` ruft bei einem Wechsel `setMap()` und `dropLayers()` (alle Ebenen neu, Minikarte breiter).
   Nichts beim Laden eines Moduls aus der Kartengroesse berechnen: feste Felder nehmen `MAXC`. Der Testzugang liefert `__G.MW` als Getter.
