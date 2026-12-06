@@ -177,7 +177,12 @@ function buildMini(){if(!mmL)mmL=mk(MW*2,MH*2);const g=mmL.getContext('2d');
     g.fillStyle=o?(o.k==='belt'?'#1c2124':o.k==='auto'?'#57d06a':'#f0c21c'):solid[i]?(solid[i]===1?'#4a8fc4':'#2f6a30'):blocked[i]?'#b9b4a4':n?(n>3?'#6e5f52':n>1?'#77705a':'#738552'):'#7fb04c';g.fillRect(x*2,y*2,2,2)}}
 
 function resize(){DPR=Math.min(window.devicePixelRatio||1,2.5);const iw=window.innerWidth,ih=window.innerHeight;S=Math.min(iw/W,ih/H);offX=(iw-W*S)/2;offY=(ih-H*S)/2;
-  cv.width=Math.round(iw*DPR);cv.height=Math.round(ih*DPR);cv.style.width=iw+'px';cv.style.height=ih+'px'}
+  cv.width=Math.round(iw*DPR);cv.height=Math.round(ih*DPR);cv.style.width=iw+'px';cv.style.height=ih+'px';let tc=false;try{tc=matchMedia('(pointer:coarse)').matches}catch(e){}ui.port=tc&&ih>iw*1.1} // Hochformat auf Tablet und Handy: Hinweis statt Spiel (Version 76)
+// Hochformat (Version 76, Till am 06.12.2026): Eine Webseite kann das Querformat im Browser nicht erzwingen. Stattdessen steht das Spiel und bittet ums Drehen.
+function drawPort(){const w=cv.width/DPR,h=cv.height/DPR,cx=w/2,cy=h/2-40,t=performance.now()/1000,k=Math.min(1,Math.max(0,(t%3)/1.2)),e=k*k*(3-2*k);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-Math.PI/2*e);rr(ctx,-34,-54,68,108,10);ctx.fillStyle='#232b29';ctx.fill();ctx.strokeStyle='#e0b23a';ctx.lineWidth=3;ctx.stroke();rr(ctx,-27,-44,54,88,4);ctx.fillStyle='#7fb25a';ctx.fill();ctx.restore();
+  ctx.textAlign='center';ctx.fillStyle='#f3efe2';ctx.font='600 24px '+FONT;ctx.fillText('Bitte quer halten',cx,cy+110);ctx.fillStyle='#8f9aa0';ctx.font='15px '+FONT;ctx.fillText('Festivalhangover läuft im Querformat.',cx,cy+140);ctx.fillText('Die Partie steht so lange.',cx,cy+162);ctx.textAlign='left'}
+
 
 let btns=[];
 // Hintergrund aller schwebenden Felder (Dock, Kopfleiste, Zielanzeige, Minikarte, Auswahlfenster): gleiche Farbe, gleicher Rand, weicher Schatten
@@ -644,7 +649,7 @@ function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H
   else bb(W/2-130,260,"Los geht's",'go',()=>{ui.start=false});
   if(ui.resetArm>0)ui.resetArm-=1/60;
   txt('Tippen oder ziehen sammelt  ·  Tasten 1 bis 0 wählen Bauteile  ·  Enter startet',W/2,y+h-36,11.5,'#e9f2e0','center');txt('Version '+VERSION,W/2,y+h-18,10,'#cfe0c0','center')}
-function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S*DPR,0,0,S*DPR,offX*DPR,offY*DPR);btns=[];
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S*DPR,0,0,S*DPR,offX*DPR,offY*DPR);btns=[];if(ui.port){drawPort();return}
   if(ui.tool!=='belt'&&(ui.planA||ui.plan)){ui.planA=null;ui.plan=null}
   if(ui.groundDirty){const R=ui.groundDirty;ui.groundDirty=false;buildGround(R===true?null:R)}
   if(ui.topoDirty)topo();if(st.t-ui.mmT>0.6||st.t<ui.mmT||ui.pau&&(pauN=(pauN+1)%30)===0){ui.mmT=st.t;buildMini();updFresh(false)}

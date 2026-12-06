@@ -240,6 +240,8 @@ bewusst und nach Freigabe aendern.
 - Kamera: `clampCam()` laesst oben und unten Luft ueber den Wiesenrand hinaus, damit Zielanzeige,
   Minikarte und Planleiste keinen Teil der Wiese dauerhaft verdecken. Solange das Auswahlfenster offen ist (`ui.sel`),
   gibt es auch rechts Luft in Fensterbreite. Das Fenster hat oben rechts einen Knopf zum Schliessen.
+- Hochformat (Version 76, Till am 06.12.2026: das Spiel soll auf dem iPad quer starten): Eine Seite im Browser kann die Ausrichtung nicht festlegen (Safari kennt keine Sperre, das Manifest wirkt nur als eigene App, und die ist wegen des Spielstands bewusst aus).
+  Stattdessen setzt `resize()` auf Geraeten mit Finger (`pointer:coarse`) im Hochformat `ui.port`: `drawPort()` zeigt nur die Bitte ums Drehen, `update()` laeuft nicht, Zeiger werden verworfen. Am PC gilt das nicht.
 - Texte im Spiel auf Deutsch, keine Gedankenstriche als Satzzeichen.
 - Tablet und Desktop gleichwertig, Zielgroesse ab 1180 x 820.
 - Der Code ist sehr dicht geschrieben (lange Zeilen, kurze Namen). Beim Aendern
