@@ -529,10 +529,15 @@ function serve() {
   const ctx7 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx7.addInitScript(() => { try { localStorage.setItem('festivalhangover-stufe', 'schwer'); } catch (e) {} });
   const page7 = await ctx7.newPage(); page7.on('pageerror', e => errors.push('stufen: ' + e.message)); await page7.goto(url); await page7.waitForFunction(() => window.__G && window.__G.st);
   const two = await page7.evaluate(() => { const G = window.__G; return { big: G.ui.big, mw: G.MW, items: G.items.length }; });
+  // Hochformat auf einem Geraet mit Finger: Hinweis, die Partie steht. Im Querformat laeuft sie wieder.
+  const ctx8 = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }); const page8 = await ctx8.newPage(); page8.on('pageerror', e => errors.push('hochformat: ' + e.message)); await page8.goto(url); await page8.waitForFunction(() => window.__G && window.__G.st);
+  await page8.waitForTimeout(600); const port = await page8.evaluate(() => ({ p: window.__G.ui.port, t: window.__G.st.t }));
+  await page8.setViewportSize({ width: 1180, height: 820 }); await page8.waitForTimeout(600); const land = await page8.evaluate(() => ({ p: window.__G.ui.port, t: window.__G.st.t }));
   await browser.close();
   server.close();
 
   const checks = [
+    ['Hochformat mit Finger: Hinweis und Stillstand, im Querformat laeuft die Partie', port.p === true && port.t === 0 && land.p === false && land.t > 0, JSON.stringify([port, land])],
     ['Verteiler bedient einen Abzweig, der mit einer Kreuzung beginnt', spx.split === 'split' && spx.cross === 'cross' && spx.left > 0 && spx.up > 0, JSON.stringify(spx)],
     ['Zwei Stufen: der alte Wert schwer fuehrt auf die lange Wiese mit 25813 Stueck', two.big && two.mw === 120 && two.items === 25813, JSON.stringify(two)],
     ['Verteiler vor einer satten Maschine zeigt keine Warnung, vor einem Band ins Leere schon', srt.full === 24 && srt.quiet === '' && srt.loud !== '', JSON.stringify(srt)],
