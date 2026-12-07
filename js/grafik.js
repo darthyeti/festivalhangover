@@ -239,30 +239,57 @@ function drawSmall(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16;
     arrow(cx+DX[b.dir]*12,cy+DY[b.dir]*12,b.dir,5.5,'#f0c21c')}
   if(b.item>=0&&b.k==='split')mini(b.item,cx,cy,0.7,0,0);
   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+5,y+1.6,22,1.1);ctx.translate(0,5)}
-function drawMachine(b){const D=BT[b.k],x=b.x*T,y=b.y*T,work=b.t>=0,pr=work?b.t/D.time:0,c=D.col,k=b.k,Y=y-7;
+// Eigene Form je Maschine (E-031 c, Version 79, Till am 07.12.2026): Farbe zeigt die Linie (Dosen und PET blau, Glas bernstein, Zelte gruen), die zweite Stufe ist hoeher und traegt zwei Winkel.
+// Was die Maschine tut, zeigt ihr Aufbau auf der Deckflaeche: Stempel, Schieber, Greifer, Roboterarm, Walzen, Backen, Hubmast, Mulde. Teile duerfen ueber die Deckflaeche hinausragen.
+function mTop(b,k,x,Y,work,pr,c){const D=BT[k],p=work?0.5-0.5*Math.cos(b.anim*4):0,oc=TY[D.out].col,S1='#c5ced3',S2='#5d676d',DK='#0f1315';
+  const win=(wx,wy,w,h)=>{rr(ctx,wx,wy,w,h,3);ctx.fillStyle=DK;ctx.fill()},rim=(wx,wy,w,h)=>{rr(ctx,wx,wy,w,h,3);ctx.strokeStyle='#b9c3c8';ctx.lineWidth=1.2;ctx.stroke()};
+  const bar=(bx,by,w,h,v)=>{ctx.fillStyle=v?lg(ctx,bx,0,bx+w,0,[S2,'#e6ecef',S2]):lg(ctx,0,by,0,by+h,[S2,'#e6ecef',S2]);ctx.fillRect(bx,by,w,h);ctx.strokeStyle='#2f373b';ctx.lineWidth=0.7;ctx.strokeRect(bx,by,w,h)};
+  if(k==='pd'){const py=Y+12+p*13;win(x+17,Y+9,30,31); // Dosenpresse: Stempel von oben zwischen zwei Saeulen, Zylinder ragt ueber das Dach
+    ctx.fillStyle=lg(ctx,0,py+5,0,Y+39,[oc,shade(oc,-0.4)]);ctx.fillRect(x+19,py+5,26,Y+39-py-5);ctx.fillStyle=S1;ctx.fillRect(x+30,Y+2,4,py-Y-2);ctx.fillStyle=S2;ctx.fillRect(x+18,py,28,5);ctx.fillStyle='#e6ecef';ctx.fillRect(x+18,py,28,1.2);rim(x+17,Y+9,30,31);
+    bar(x+12,Y+2,5,42,1);bar(x+47,Y+2,5,42,1);bar(x+11,Y+1,42,5,0);rr(ctx,x+26,Y-9,12,12,3);ctx.fillStyle=lg(ctx,x+26,0,x+38,0,[S2,'#eef2f4',S2]);ctx.fill();ctx.strokeStyle='#2f373b';ctx.lineWidth=0.8;ctx.stroke()}
+  else if(k==='pp'){const rx=x+16+p*15;win(x+13,Y+18,40,21); // PET-Presse: Schieber von der Seite, runder Trichter obenauf
+    ctx.fillStyle=lg(ctx,rx,0,x+52,0,[shade(oc,0.15),shade(oc,-0.35)]);ctx.fillRect(rx+5,Y+20,x+51-rx-5,17);ctx.fillStyle=S1;ctx.fillRect(x+13,Y+26.5,rx-x-13,4);ctx.fillStyle=S2;ctx.fillRect(rx,Y+19,5,19);ctx.fillStyle='#e6ecef';ctx.fillRect(rx,Y+19,1.2,19);rim(x+13,Y+18,40,21);
+    ctx.fillStyle=shade(c,-0.45);ctx.beginPath();ctx.arc(x+36,Y+8,10,0,6.3);ctx.fill();ctx.fillStyle=lg(ctx,x+28,Y,x+44,Y+16,[shade(c,0.5),shade(c,-0.1)]);ctx.beginPath();ctx.arc(x+36,Y+7,8.6,0,6.3);ctx.fill();ctx.fillStyle=DK;ctx.beginPath();ctx.arc(x+36,Y+7,5.4,0,6.3);ctx.fill();
+    for(let q=0;q<3;q++){const a=q*2.1+(work?b.anim*2:0.5);ctx.fillStyle=TY[1].col;ctx.fillRect(x+35+Math.cos(a)*2.6,Y+6+Math.sin(a)*2.6,2.4,2.4)}}
+  else if(k==='kp'){const n=work?Math.floor(pr*12)+1:0,gx=x+19+((work?n-1:5)%4)*6.6; // Kistenpacker: offener Kasten, darueber faehrt ein Greifer an einer Schiene
+    win(x+15,Y+13,34,28);ctx.fillStyle='#b23a2e';ctx.fillRect(x+17,Y+15,30,24);for(let q=0;q<12;q++){ctx.fillStyle=q<n?'#d9b23a':'rgba(0,0,0,.45)';ctx.beginPath();ctx.arc(x+22+(q%4)*6.6,Y+20+((q/4)|0)*6.8,2.3,0,6.3);ctx.fill()}rim(x+15,Y+13,34,28);
+    bar(x+8,Y+3,48,4,0);bar(x+8,Y-1,4,10,1);bar(x+52,Y-1,4,10,1);ctx.fillStyle='#e9b91c';rr(ctx,gx,Y+1,9,8,2);ctx.fill();ctx.strokeStyle='#5a4708';ctx.lineWidth=0.8;ctx.stroke();ctx.strokeStyle='#22282b';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(gx+4.5,Y+9);ctx.lineTo(gx+4.5,Y+13+p*5);ctx.stroke()}
+  else if(k==='pal'){const n=work?Math.floor(pr*8)+1:0,a=work?-0.25+Math.sin(b.anim*3)*0.55:-0.1,bx=x+15,by=Y+33; // Palettierer: Holzpalette, daneben ein gelber Roboterarm
+    win(x+22,Y+5,32,30);ctx.fillStyle='#a47744';ctx.fillRect(x+24,Y+7,28,26);ctx.strokeStyle='#6b4a22';ctx.lineWidth=0.8;for(let q=1;q<4;q++){ctx.beginPath();ctx.moveTo(x+24,Y+7+q*6.5);ctx.lineTo(x+52,Y+7+q*6.5);ctx.stroke()}
+    for(let q=0;q<Math.min(n,8);q++){const cc=q%2?TY[5].col:TY[4].col,qx=x+25.2+(q%4)*6.7,qy=Y+21-((q/4)|0)*12;ctx.fillStyle=cc;ctx.fillRect(qx,qy,6,10.5);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=0.5;ctx.strokeRect(qx,qy,6,10.5)}rim(x+22,Y+5,32,30);
+    const ex=bx+Math.cos(a-0.75)*21,ey=by+Math.sin(a-0.75)*21;ctx.lineCap='round';ctx.strokeStyle='#5a4708';ctx.lineWidth=6.4;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();ctx.strokeStyle='#f0c21c';ctx.lineWidth=4.4;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();ctx.lineCap='butt';
+    ctx.fillStyle='#22282b';ctx.fillRect(ex-3.5,ey-3.5,7,7);ctx.fillStyle='#f0c21c';ctx.beginPath();ctx.arc(bx,by,7,0,6.3);ctx.fill();ctx.strokeStyle='#5a4708';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#22282b';ctx.beginPath();ctx.arc(bx,by,2.6,0,6.3);ctx.fill()}
+  else if(k==='pl'){const o=work?(b.anim*14)%6:2; // Planenpresse: zwei Walzen, die Plane laeuft dazwischen durch
+    win(x+13,Y+6,40,35);ctx.fillStyle=oc;ctx.fillRect(x+13,Y+21,40,5);ctx.fillStyle=shade(oc,-0.3);for(let q=0;q<7;q++)ctx.fillRect(x+15+((q*6+o)%38),Y+21,1.2,5);
+    for(const ry of [Y+9,Y+26]){ctx.fillStyle=lg(ctx,0,ry,0,ry+12,['#4a5358','#e6ecef','#4a5358']);ctx.fillRect(x+16,ry,34,12);ctx.fillStyle='rgba(20,26,30,.45)';for(let q=0;q<6;q++)ctx.fillRect(x+17+((q*6+(ry===Y+9?o:6-o))%32),ry,1.4,12);ctx.fillStyle='#22282b';ctx.fillRect(x+13,ry+3,3,6);ctx.fillRect(x+50,ry+3,3,6)}rim(x+13,Y+6,40,35)}
+  else if(k==='sc'){const j=5+p*8;win(x+12,Y+9,40,31); // Schrottpresse: zwei gezahnte Backen druecken das Gestaenge zusammen
+    ctx.strokeStyle=TY[9].col;ctx.lineWidth=1.5;for(let q=0;q<5;q++){ctx.beginPath();ctx.moveTo(x+22+q*4-p*(q-2)*1.2,Y+12+q%2*3);ctx.lineTo(x+26+q*3.4-p*(q-2)*1.2,Y+37-q%2*2);ctx.stroke()}
+    for(const sg of [1,-1]){const ex=sg>0?x+13:x+51;ctx.fillStyle=lg(ctx,0,Y+10,0,Y+39,['#8b959b','#525b60']);ctx.beginPath();ctx.moveTo(ex,Y+10);ctx.lineTo(ex+sg*j,Y+10);for(let q=0;q<6;q++){ctx.lineTo(ex+sg*(j+4),Y+12.4+q*4.8);ctx.lineTo(ex+sg*j,Y+14.8+q*4.8)}ctx.lineTo(ex,Y+39);ctx.closePath();ctx.fill();ctx.strokeStyle='#2f373b';ctx.lineWidth=0.7;ctx.stroke()}rim(x+12,Y+9,40,31);
+    bar(x+6,Y+20,7,9,0);bar(x+51,Y+20,7,9,0)}
+  else if(k==='ks'){const n=work?Math.floor(pr*12)+1:0,hy=Y+36-pr*27; // Kastenstapler: Hubmast ragt ueber das Dach, die Gabel hebt den Stapel
+    win(x+16,Y+5,29,37);ctx.fillStyle='#8a6238';ctx.fillRect(x+17,Y+36,27,4);for(let q=0;q<Math.min(n,12);q++){const qx=x+17.4+(q%4)*6.7,qy=Y+29-((q/4)|0)*7.4;ctx.fillStyle='#b23a2e';ctx.fillRect(qx,qy,6.1,6.4);ctx.fillStyle='#d9b23a';ctx.fillRect(qx+1.4,qy+2.4,3.3,1.4)}rim(x+16,Y+5,29,37);
+    bar(x+47,Y-12,3.4,56,1);bar(x+54,Y-12,3.4,56,1);bar(x+46,Y-13,12.4,3,0);ctx.fillStyle='#22282b';for(let q=0;q<5;q++)ctx.fillRect(x+50.4,Y-4+q*10,3.6,1.4);
+    rr(ctx,x+45,hy-4,14,8,2);ctx.fillStyle='#f0c21c';ctx.fill();ctx.strokeStyle='#5a4708';ctx.lineWidth=0.8;ctx.stroke();ctx.fillStyle='#22282b';ctx.fillRect(x+40,hy+1.4,6,1.8)}
+  else{const f=work?pr:0,ly=Y+9+p*7; // Containerpresse: gerippte Mulde, Deckel drueckt von oben, zwei Zylinder ragen ueber das Dach
+    ctx.fillStyle=DK;ctx.beginPath();ctx.moveTo(x+11,Y+8);ctx.lineTo(x+53,Y+8);ctx.lineTo(x+49,Y+42);ctx.lineTo(x+15,Y+42);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#235740';ctx.beginPath();ctx.moveTo(x+13,Y+10);ctx.lineTo(x+51,Y+10);ctx.lineTo(x+47.5,Y+40);ctx.lineTo(x+16.5,Y+40);ctx.closePath();ctx.fill();if(f>0){ctx.fillStyle=lg(ctx,0,Y+40-24*f,0,Y+40,[TY[10].col,TY[11].col]);ctx.fillRect(x+18,Y+40-24*f,28,24*f)}
+    ctx.strokeStyle='#63b890';ctx.lineWidth=1;for(let q=0;q<6;q++){ctx.beginPath();ctx.moveTo(x+17+q*6,Y+10);ctx.lineTo(x+18.5+q*5.4,Y+40);ctx.stroke()}ctx.strokeStyle='#b9c3c8';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+11,Y+8);ctx.lineTo(x+53,Y+8);ctx.lineTo(x+49,Y+42);ctx.lineTo(x+15,Y+42);ctx.closePath();ctx.stroke();
+    ctx.fillStyle='#e9b91c';ctx.fillRect(x+14,ly,36,3.4);ctx.fillStyle='#22282b';for(let q=0;q<5;q++)ctx.fillRect(x+17+q*7,ly,3,3.4);bar(x+13,Y-12,5,ly-Y+12,1);bar(x+46,Y-12,5,ly-Y+12,1);bar(x+11,Y-13,9,3,0);bar(x+44,Y-13,9,3,0)}}
+function drawMachine(b){const D=BT[b.k],x=b.x*T,y=b.y*T,work=b.t>=0,pr=work?b.t/D.time:0,c=D.col,k=b.k,Y=y-(D.s2?13:7); // zweite Stufe: hoeheres Gehaeuse (E-031)
   // Schlagschatten nach rechts unten, wie bei Zelten und Stationen
   ctx.fillStyle='rgba(10,20,8,.26)';ctx.beginPath();ctx.moveTo(x+6,y+66);ctx.lineTo(x+62,y+66);ctx.lineTo(x+75,y+57);ctx.lineTo(x+75,y+12);ctx.lineTo(x+60,y+2);ctx.lineTo(x+60,y+40);ctx.closePath();ctx.fill();
   // Bodenplatte, Vorderwand mit Warnstreifen, darueber die Deckflaeche: Das Gehaeuse hat Hoehe
   rr(ctx,x+1,y+12,62,51,4);ctx.fillStyle='#7c858a';ctx.fill();ctx.strokeStyle='#3d4549';ctx.lineWidth=1;ctx.stroke();
-  rr(ctx,x+4,y+28,56,31,4);ctx.fillStyle=lg(ctx,0,y+40,0,y+59,[shade(c,-0.32),shade(c,-0.58)]);ctx.fill();ctx.strokeStyle=shade(c,-0.72);ctx.lineWidth=1.2;ctx.stroke();
+  rr(ctx,x+4,Y+35,56,y+59-Y-35,4);ctx.fillStyle=lg(ctx,0,y+40,0,y+59,[shade(c,-0.32),shade(c,-0.58)]);ctx.fill();ctx.strokeStyle=shade(c,-0.72);ctx.lineWidth=1.2;ctx.stroke();
   ctx.save();ctx.beginPath();ctx.rect(x+6,y+52,52,5.5);ctx.clip();ctx.fillStyle='#1d2224';ctx.fillRect(x+6,y+52,52,6);ctx.fillStyle='#e9b91c';for(let q=-8;q<60;q+=11){ctx.beginPath();ctx.moveTo(x+5+q,y+58);ctx.lineTo(x+10+q,y+52);ctx.lineTo(x+15+q,y+52);ctx.lineTo(x+10+q,y+58);ctx.closePath();ctx.fill()}ctx.restore();
   rr(ctx,x+4,Y-1,56,50,5);ctx.fillStyle=lg(ctx,x+4,Y,x+60,Y+50,[shade(c,0.42),c,shade(c,-0.2)]);ctx.fill();ctx.strokeStyle=shade(c,-0.62);ctx.lineWidth=1.2;ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x+8,Y+47.2,48,1.2);ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x+8,Y+0.4,48,1.3);ctx.fillRect(x+5.2,Y+4,1.3,41);
   ctx.fillStyle=shade(c,-0.5);[[8,3],[56,3],[8,45],[56,45]].forEach(q=>{ctx.beginPath();ctx.arc(x+q[0],Y+q[1],1.3,0,6.3);ctx.fill()});
-  // Sichtfenster
-  rr(ctx,x+14,Y+8,36,32,3);ctx.fillStyle='#0f1315';ctx.fill();ctx.save();rr(ctx,x+15,Y+9,34,30,2);ctx.clip();
-  if(k==='pd'||k==='pp'||k==='pl'||k==='sc'){const p=work?0.5-0.5*Math.cos(b.anim*4):0,py=Y+10+p*14,col=TY[D.out].col;
-    ctx.fillStyle=lg(ctx,0,py+5,0,Y+39,[col,shade(col,-0.4)]);ctx.fillRect(x+19,py+5,26,Y+39-py-5);
-    ctx.fillStyle='#c5ced3';ctx.fillRect(x+30,Y+8,4,py-Y-8);ctx.fillStyle='#5d676d';ctx.fillRect(x+17,py,30,5);ctx.fillStyle='#e6ecef';ctx.fillRect(x+17,py,30,1.2)}
-  else if(k==='ks'){ctx.fillStyle='#8a6238';ctx.fillRect(x+17,Y+31,30,5);const n=work?Math.floor(pr*12)+1:0;for(let q=0;q<Math.min(n,12);q++){ctx.fillStyle='#b23a2e';ctx.fillRect(x+18+(q%4)*7.2,Y+24-((q/4)|0)*7,6.4,6.2);ctx.fillStyle='#d9b23a';ctx.fillRect(x+19.5+(q%4)*7.2,Y+26.4-((q/4)|0)*7,3.4,1.4)}}
-  else if(k==='cp'){const p=work?pr:0;ctx.fillStyle='#235740';ctx.fillRect(x+18,Y+14,28,22);ctx.fillStyle=lg(ctx,0,Y+36-20*p,0,Y+36,[TY[10].col,TY[11].col]);ctx.fillRect(x+20,Y+36-20*p,24,20*p);ctx.strokeStyle='#63b890';ctx.lineWidth=1;for(let q=0;q<5;q++){ctx.beginPath();ctx.moveTo(x+20+q*6,Y+14);ctx.lineTo(x+20+q*6,Y+36);ctx.stroke()}ctx.fillStyle='#e9b91c';ctx.fillRect(x+18,Y+31,28,2)}
-  else if(k==='kp'){ctx.fillStyle='#b23a2e';ctx.fillRect(x+17,Y+12,30,24);const n=work?Math.floor(pr*12)+1:0;for(let q=0;q<12;q++){ctx.fillStyle=q<n?'#d9b23a':'rgba(0,0,0,.45)';ctx.beginPath();ctx.arc(x+22+(q%4)*6.6,Y+17+((q/4)|0)*6.8,2.3,0,6.3);ctx.fill()}}
-  else{ctx.fillStyle='#8a6238';ctx.fillRect(x+17,Y+30,30,6);const n=work?Math.floor(pr*8)+1:0;for(let q=0;q<Math.min(n,8);q++){const cc=q%2?TY[5].col:TY[4].col;ctx.fillStyle=cc;ctx.fillRect(x+18+(q%4)*7.2,Y+23-((q/4)|0)*7,6.4,6.4);ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=0.5;ctx.strokeRect(x+18+(q%4)*7.2,Y+23-((q/4)|0)*7,6.4,6.4)}}
-  ctx.restore();ctx.strokeStyle='#b9c3c8';ctx.lineWidth=1.2;rr(ctx,x+14,Y+8,36,32,3);ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.1)';ctx.beginPath();ctx.moveTo(x+16,Y+10);ctx.lineTo(x+30,Y+10);ctx.lineTo(x+16,Y+26);ctx.closePath();ctx.fill();
+  mTop(b,k,x,Y,work,pr,c);
   let need=false;for(const q in D.inp)if(b.buf[q]<D.inp[q])need=true;
   lamp(x+9.5,y+44,b.out>=2?'#ff5b4d':work?'#57d06a':need?'#e8c03a':'#57d06a',b.out>=2);
-  rr(ctx,x+16,y+42,40,4,2);ctx.fillStyle='#14181a';ctx.fill();if(pr>0){rr(ctx,x+16,y+42,40*pr,4,2);ctx.fillStyle='#57d06a';ctx.fill()}
+  rr(ctx,x+16,y+42,30,4,2);ctx.fillStyle='#14181a';ctx.fill();if(pr>0){rr(ctx,x+16,y+42,30*pr,4,2);ctx.fillStyle='#57d06a';ctx.fill()}
+  for(let q=0;q<(D.s2?2:1);q++){const px=x+50.5+q*5.5;ctx.fillStyle='#f0c21c';ctx.beginPath();ctx.moveTo(px-2.2,y+46.5);ctx.lineTo(px,y+41.5);ctx.lineTo(px+2.2,y+46.5);ctx.closePath();ctx.fill()} // Stufe: ein oder zwei Winkel
   // Leben (E-020): Luefter dreht sich im Betrieb, nach jedem fertigen Stueck steigt Dampf auf und die Ware springt heraus
   {const now=performance.now();if(b.gm==null)b.gm=b.made;else if(b.gm!==b.made){b.gm=b.made;b.puT=now}const fx=x+9.3,fy=Y+13,pk=b.puT?(now-b.puT)/900:9;
     ctx.fillStyle='#14181a';ctx.beginPath();ctx.arc(fx,fy,4.6,0,6.3);ctx.fill();ctx.strokeStyle=work?'#f0c21c':'#6f7a80';ctx.lineWidth=1.7;ctx.lineCap='butt';for(let q=0;q<3;q++){const a=(work?b.anim*12:0.4)+q*2.094;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+Math.cos(a)*4.1,fy+Math.sin(a)*4.1);ctx.stroke()}
