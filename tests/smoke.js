@@ -519,7 +519,10 @@ function serve() {
     for (let i = 0; i < 40; i++) { put(12, 30, 4); G.step(0.3); } o.cross = (G.grid[26 * G.MW + 11] || {}).k; o.split = (G.grid[26 * G.MW + 12] || {}).k; o.left = G.belts.filter(t => t.y === 26 && t.x < 11 && t.item === 4).length; o.up = G.belts.filter(t => t.x === 12 && t.y < 26 && t.item === 4).length;
     // Version 80 (Till am 07.12.2026): Steht hinter der Bruecke direkt eine Maschine, bedient der Verteiler sie ebenfalls
     for (let y = 30; y > 22; y--) G.setBelt(34, y, 3); for (let y = 30; y > 22; y--) G.setBelt(33, y, 3); G.beltSwap('split', 34, 26); G.crossOver(33, 26); G.build('pd', 31, 26); const pm = G.blds.find(q => q.k === 'pd' && q.x === 31);
-    for (let i = 0; i < 40; i++) { put(34, 30, 0); G.step(0.3); } o.mach = pm ? pm.buf[0] + pm.made : -1; o.c2 = (G.grid[26 * G.MW + 33] || {}).k; G.endTut(); G.ui.start = false; return o; });
+    for (let i = 0; i < 40; i++) { put(34, 30, 0); G.step(0.3); } o.mach = pm ? pm.buf[0] + pm.made : -1; o.c2 = (G.grid[26 * G.MW + 33] || {}).k;
+    // Version 81 (Till am 07.12.2026): Eine Maschine gibt auch in eine Bruecke direkt an ihr ab, wenn dahinter ein Band wegfuehrt
+    for (let x = 46; x > 38; x--) G.setBelt(x, 21, 2); G.setBelt(42, 20, 3); G.setBelt(42, 19, 3); G.setBelt(42, 18, 3); G.crossOver(42, 21); G.build('pd', 42, 22); const m2 = G.blds.find(q => q.k === 'pd' && q.x === 42); m2.buf[0] = 24;
+    o.c3 = (G.grid[21 * G.MW + 42] || {}).k; let seen = 0; for (let i = 0; i < 80; i++) { G.step(0.25); if (G.belts.some(t => t.x === 42 && t.y < 21 && t.item === 4)) seen++; } o.mOut = seen; o.mJam = G.jam(m2); G.endTut(); G.ui.start = false; return o; });
   // Lange Partie (E-025 b): 120 Felder breit, hinten die Buehnenwiese hinter dem Bauzaun, er oeffnet bei 70 % vorn. Wechsel der Stufe stellt die Kartengroesse um.
   const ctx6 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx6.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('festivalhangover-stufe', 'lang'); } } catch (e) {} });
   const page6 = await ctx6.newPage(); page6.on('pageerror', e => errors.push('lang: ' + e.message)); await page6.goto(url); await page6.waitForFunction(() => window.__G && window.__G.st);
@@ -555,6 +558,7 @@ function serve() {
     ['Handy quer: Flaeche nutzt die volle Breite, Dock am unteren Rand trifft, Tablet und PC behalten 800', ph.h === 591 && ph.dy === ph.h - 8 && ph.tool === 'belt' && !ph.port && tab === 800, JSON.stringify([ph, tab])],
     ['Hochformat mit Finger: Hinweis und Stillstand, im Querformat laeuft die Partie', port.p === true && port.t === 0 && land.p === false && land.t > 0, JSON.stringify([port, land])],
     ['Verteiler bedient einen Abzweig, der mit einer Kreuzung beginnt', spx.split === 'split' && spx.cross === 'cross' && spx.left > 0 && spx.up > 0, JSON.stringify(spx)],
+    ['Maschine gibt in eine Bruecke direkt an ihr ab, wenn dahinter ein Band wegfuehrt', spx.c3 === 'cross' && spx.mOut > 0 && spx.mJam === '', JSON.stringify(spx)],
     ['Verteiler bedient eine Maschine direkt hinter einer Kreuzung', spx.c2 === 'cross' && spx.mach > 0, JSON.stringify(spx)],
     ['Zwei Stufen: der alte Wert schwer fuehrt auf die lange Wiese mit 25813 Stueck', two.big && two.mw === 120 && two.items === 25813, JSON.stringify(two)],
     ['Verteiler vor einer satten Maschine zeigt keine Warnung, vor einem Band ins Leere schon', srt.full === 24 && srt.quiet === '' && srt.loud !== '', JSON.stringify(srt)],
