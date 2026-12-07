@@ -533,10 +533,16 @@ function serve() {
   const ctx8 = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }); const page8 = await ctx8.newPage(); page8.on('pageerror', e => errors.push('hochformat: ' + e.message)); await page8.goto(url); await page8.waitForFunction(() => window.__G && window.__G.st);
   await page8.waitForTimeout(600); const port = await page8.evaluate(() => ({ p: window.__G.ui.port, t: window.__G.st.t }));
   await page8.setViewportSize({ width: 1180, height: 820 }); await page8.waitForTimeout(600); const land = await page8.evaluate(() => ({ p: window.__G.ui.port, t: window.__G.st.t }));
+  // Handy im Querformat (E-030 b): volle Breite, kleinere Hoehe, das Dock sitzt am unteren Rand und laesst sich treffen
+  const ctx9 = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); const page9 = await ctx9.newPage(); page9.on('pageerror', e => errors.push('handy: ' + e.message)); await page9.goto(url); await page9.waitForFunction(() => window.__G && window.__G.st);
+  await page9.waitForTimeout(500); const ph = await page9.evaluate(() => { const G = window.__G, K = G.DOCK; return { h: G.H, dy: K.y + K.h, x: (K.xs[1] + K.s / 2) * 844 / 1280, y: (K.ty + K.s / 2) * 844 / 1280, port: G.ui.port }; });
+  await page9.evaluate(() => { window.__G.st.ph = 7; }); await page9.touchscreen.tap(ph.x, ph.y); await page9.waitForTimeout(200); ph.tool = await page9.evaluate(() => window.__G.ui.tool);
+  await page8.bringToFront(); const tab = await page8.evaluate(() => window.__G.H);
   await browser.close();
   server.close();
 
   const checks = [
+    ['Handy quer: Flaeche nutzt die volle Breite, Dock am unteren Rand trifft, Tablet und PC behalten 800', ph.h === 591 && ph.dy === ph.h - 8 && ph.tool === 'belt' && !ph.port && tab === 800, JSON.stringify([ph, tab])],
     ['Hochformat mit Finger: Hinweis und Stillstand, im Querformat laeuft die Partie', port.p === true && port.t === 0 && land.p === false && land.t > 0, JSON.stringify([port, land])],
     ['Verteiler bedient einen Abzweig, der mit einer Kreuzung beginnt', spx.split === 'split' && spx.cross === 'cross' && spx.left > 0 && spx.up > 0, JSON.stringify(spx)],
     ['Zwei Stufen: der alte Wert schwer fuehrt auf die lange Wiese mit 25813 Stueck', two.big && two.mw === 120 && two.items === 25813, JSON.stringify(two)],
