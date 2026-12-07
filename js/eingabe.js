@@ -1,6 +1,6 @@
 // Montagmorgen: Eingabe und Schleife
 // Einstiegspunkt: Zeigerereignisse, Tastatur, Spielschleife, Testzugang window.__G.
-import {BIG_W,setMap,GOALS,PROFIT,DX,DY,HOT,MH,MW,RAW,T,TOOLS,VIEW,WH,WW} from './konstanten.js';
+import {H,BIG_W,setMap,GOALS,PROFIT,DX,DY,HOT,MH,MW,RAW,T,TOOLS,VIEW,WH,WW} from './konstanten.js';
 import {lvl,cam,isOpen,nSort,nextSort,resetState,st,ui} from './zustand.js';
 import {camps,items,solid,AUTO,belts,blds,blocked,cells,findPath,foot,genWorld,grid,los,removeItem} from './welt.js';
 import {jam,msg,tryPush,update} from './logik.js';
@@ -72,7 +72,7 @@ let last=0,saveT=0;function frame(t){const dt=Math.min(0.05,(t-last)/1000||0);la
 try{const v=localStorage.getItem('festivalhangover-stufe');ui.big=v==='lang'||v==='schwer';ui.hard=v==='wald'||ui.big}catch(e){} // seit Version 73 zwei Stufen: 'schwer' (alte mittlere Stufe) fuehrt auf die lange Wiese, 'wald' gibt es nur noch fuer Tests
 start(false);ui.start=!navigator.webdriver; // Startbildschirm, im Testlauf uebersprungen
 requestAnimationFrame(frame);
-window.__G={setHard,removeItem,get items(){return items},get camps(){return camps},startTut,endTut,PROFIT,ton:{FX,MUSIC,SEL,amb,musicNow,setup,sfx,wake},widen,draw,nSort,nextSort,get foot(){return foot},get st(){return st},get ui(){return ui},crossOver,beltSwap,save,get blds(){return blds},get belts(){return belts},get grid(){return grid},get cells(){return cells},get AUTO(){return AUTO},get blocked(){return blocked},get solid(){return solid},cam,get MW(){return MW},get MH(){return MH},T,isOpen,los,findPath,
+window.__G={get H(){return H},DOCK,setHard,removeItem,get items(){return items},get camps(){return camps},startTut,endTut,PROFIT,ton:{FX,MUSIC,SEL,amb,musicNow,setup,sfx,wake},widen,draw,nSort,nextSort,get foot(){return foot},get st(){return st},get ui(){return ui},crossOver,beltSwap,save,get blds(){return blds},get belts(){return belts},get grid(){return grid},get cells(){return cells},get AUTO(){return AUTO},get blocked(){return blocked},get solid(){return solid},cam,get MW(){return MW},get MH(){return MH},T,isOpen,los,findPath,
   step(sec,dt){dt=dt||1/60;for(let t=0;t<sec;t+=dt)update(dt)},build,setBelt,demolish,buyUp,tryPush,undo,moveTo,jam,planBelt,buildPlan,setTool(t){ui.tool=t},setRot(r){ui.rot=r},
   clear(x0,y0,x1,y1){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const it of cells[y*MW+x].slice())removeItem(it)}};
 

@@ -1,10 +1,10 @@
 // Montagmorgen: Konstanten
 // Kartengroesse, Sorten, Gebaeudetypen, Rezepte, Verbesserungen. Importiert nichts.
 
-const W=1280,H=800,T=32,LS=1.25,PS=2;
+const W=1280,T=32,LS=1.25,PS=2;let H=800; // H ist auf dem Handy kleiner (E-030 b), setH() stellt um
 // Kartengroesse je Stufe (E-025): die lange Partie hat 120 Felder Breite. Importe sind lebendig, setMap() stellt um. Felder mit fester Groesse nehmen MAXC.
 let MW=80,MH=52,WW=MW*T,WH=MH*T;const BIG_W=120,FRONT_W=80,MAXC=BIG_W*52,BACK_ITEMS=9000,OPEN2=0.7;function setMap(w,h){MW=w;MH=h;WW=w*T;WH=h*T}
-const VIEW={x:0,y:0,w:1280,h:800}; // ganze Flaeche: Dock und Kopfleiste schweben ueber der Wiese (E-022)
+const VIEW={x:0,y:0,w:1280,h:800};function setH(h){H=h;VIEW.h=h} // ganze Flaeche: Dock und Kopfleiste schweben ueber der Wiese (E-022)
 const DX=[1,0,-1,0],DY=[0,1,0,-1];
 const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const AUTO_CAP=40,AUTO_RATE=1.5,ST_CAP=30,SAVE_KEY='montagmorgen2-v1';
@@ -18,7 +18,7 @@ const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Gl
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=76,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=77,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -77,4 +77,4 @@ const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,
 const euro=c=>(c/100).toFixed(2).replace('.',',')+' €';
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-export {BACK_ITEMS,BIG_W,FRONT_W,MAXC,MEDALS_L,OPEN2,PROFIT_L,setMap,HARD_ITEMS,MEDALS_H,PROFIT_H,PROFIT,HOT,HOTKEY,JUNK,LAST_TENTS,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,MORE,BT,DX,DY,FONT,H,LS,MH,MW,N_CRATES,N_ITEMS,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,WIDE_COST,TY,UPS,VERSION,VIEW,W,WH,WORLD_SEED,WW,euro,rng};
+export {setH,BACK_ITEMS,BIG_W,FRONT_W,MAXC,MEDALS_L,OPEN2,PROFIT_L,setMap,HARD_ITEMS,MEDALS_H,PROFIT_H,PROFIT,HOT,HOTKEY,JUNK,LAST_TENTS,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,MORE,BT,DX,DY,FONT,H,LS,MH,MW,N_CRATES,N_ITEMS,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,WIDE_COST,TY,UPS,VERSION,VIEW,W,WH,WORLD_SEED,WW,euro,rng};

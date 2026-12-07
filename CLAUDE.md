@@ -242,6 +242,10 @@ bewusst und nach Freigabe aendern.
   gibt es auch rechts Luft in Fensterbreite. Das Fenster hat oben rechts einen Knopf zum Schliessen.
 - Hochformat (Version 76, Till am 06.12.2026: das Spiel soll auf dem iPad quer starten): Eine Seite im Browser kann die Ausrichtung nicht festlegen (Safari kennt keine Sperre, das Manifest wirkt nur als eigene App, und die ist wegen des Spielstands bewusst aus).
   Stattdessen setzt `resize()` auf Geraeten mit Finger (`pointer:coarse`) im Hochformat `ui.port`: `drawPort()` zeigt nur die Bitte ums Drehen, `update()` laeuft nicht, Zeiger werden verworfen. Am PC gilt das nicht.
+- Handy im Querformat (E-030 b, Version 77, Till am 07.12.2026): Ist das Fenster hoechstens 540 Punkte hoch und breiter als 16:10, fuellt die Flaeche die volle Breite. Dafuer schrumpft die logische Hoehe: `H` ist `let` in `konstanten.js`,
+  `resize()` ruft `setH()` (zieht `VIEW.h` nach) und setzt `DOCK.y` und `DOCK.ty` neu. Die Breite `W` bleibt 1280, alles wird rund ein Drittel groesser als mit Balken. Tablet und PC behalten 800.
+  Nichts beim Laden eines Moduls aus `H` ableiten, was unten sitzt. Start-, End- und Menuefenster sind hoechstens 470 hoch und passen. Bekannte Grenze: Das Auswahlfenster kann bei sehr niedriger Hoehe ins Dock ragen.
+  Bewusst kein eigener Handy-Aufbau (Option a): erst pruefen, ob Bauen mit dem Finger auf dem Handy traegt.
 - Texte im Spiel auf Deutsch, keine Gedankenstriche als Satzzeichen.
 - Tablet und Desktop gleichwertig, Zielgroesse ab 1180 x 820.
 - Der Code ist sehr dicht geschrieben (lange Zeilen, kurze Namen). Beim Aendern
