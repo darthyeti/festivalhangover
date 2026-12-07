@@ -241,6 +241,7 @@ function drawSmall(b){const x=b.x*T,y=b.y*T,cx=x+16,cy=y+16;
   ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x+5,y+1.6,22,1.1);ctx.translate(0,5)}
 // Eigene Form je Maschine (E-031 c, Version 79, Till am 07.12.2026): Farbe zeigt die Linie (Dosen und PET blau, Glas bernstein, Zelte gruen), die zweite Stufe ist hoeher und traegt zwei Winkel.
 // Was die Maschine tut, zeigt ihr Aufbau auf der Deckflaeche: Stempel, Schieber, Greifer, Roboterarm, Walzen, Backen, Hubmast, Mulde. Teile duerfen ueber die Deckflaeche hinausragen.
+let mUp=false;
 function mTop(b,k,x,Y,work,pr,c){const D=BT[k],p=work?0.5-0.5*Math.cos(b.anim*4):0,oc=TY[D.out].col,S1='#c5ced3',S2='#5d676d',DK='#0f1315';
   const win=(wx,wy,w,h)=>{rr(ctx,wx,wy,w,h,3);ctx.fillStyle=DK;ctx.fill()},rim=(wx,wy,w,h)=>{rr(ctx,wx,wy,w,h,3);ctx.strokeStyle='#b9c3c8';ctx.lineWidth=1.2;ctx.stroke()};
   const bar=(bx,by,w,h,v)=>{ctx.fillStyle=v?lg(ctx,bx,0,bx+w,0,[S2,'#e6ecef',S2]):lg(ctx,0,by,0,by+h,[S2,'#e6ecef',S2]);ctx.fillRect(bx,by,w,h);ctx.strokeStyle='#2f373b';ctx.lineWidth=0.7;ctx.strokeRect(bx,by,w,h)};
@@ -268,13 +269,13 @@ function mTop(b,k,x,Y,work,pr,c){const D=BT[k],p=work?0.5-0.5*Math.cos(b.anim*4)
     bar(x+6,Y+20,7,9,0);bar(x+51,Y+20,7,9,0)}
   else if(k==='ks'){const n=work?Math.floor(pr*12)+1:0,hy=Y+36-pr*27; // Kastenstapler: Hubmast ragt ueber das Dach, die Gabel hebt den Stapel
     win(x+16,Y+5,29,37);ctx.fillStyle='#8a6238';ctx.fillRect(x+17,Y+36,27,4);for(let q=0;q<Math.min(n,12);q++){const qx=x+17.4+(q%4)*6.7,qy=Y+29-((q/4)|0)*7.4;ctx.fillStyle='#b23a2e';ctx.fillRect(qx,qy,6.1,6.4);ctx.fillStyle='#d9b23a';ctx.fillRect(qx+1.4,qy+2.4,3.3,1.4)}rim(x+16,Y+5,29,37);
-    bar(x+47,Y-12,3.4,56,1);bar(x+54,Y-12,3.4,56,1);bar(x+46,Y-13,12.4,3,0);ctx.fillStyle='#22282b';for(let q=0;q<5;q++)ctx.fillRect(x+50.4,Y-4+q*10,3.6,1.4);
+    {const t0=Y-(mUp?2:12);bar(x+47,t0,3.4,Y+44-t0,1);bar(x+54,t0,3.4,Y+44-t0,1);bar(x+46,t0-1,12.4,3,0);ctx.fillStyle='#22282b';for(let q=mUp?1:0;q<5;q++)ctx.fillRect(x+50.4,Y-4+q*10,3.6,1.4)}
     rr(ctx,x+45,hy-4,14,8,2);ctx.fillStyle='#f0c21c';ctx.fill();ctx.strokeStyle='#5a4708';ctx.lineWidth=0.8;ctx.stroke();ctx.fillStyle='#22282b';ctx.fillRect(x+40,hy+1.4,6,1.8)}
   else{const f=work?pr:0,ly=Y+9+p*7; // Containerpresse: gerippte Mulde, Deckel drueckt von oben, zwei Zylinder ragen ueber das Dach
     ctx.fillStyle=DK;ctx.beginPath();ctx.moveTo(x+11,Y+8);ctx.lineTo(x+53,Y+8);ctx.lineTo(x+49,Y+42);ctx.lineTo(x+15,Y+42);ctx.closePath();ctx.fill();
     ctx.fillStyle='#235740';ctx.beginPath();ctx.moveTo(x+13,Y+10);ctx.lineTo(x+51,Y+10);ctx.lineTo(x+47.5,Y+40);ctx.lineTo(x+16.5,Y+40);ctx.closePath();ctx.fill();if(f>0){ctx.fillStyle=lg(ctx,0,Y+40-24*f,0,Y+40,[TY[10].col,TY[11].col]);ctx.fillRect(x+18,Y+40-24*f,28,24*f)}
     ctx.strokeStyle='#63b890';ctx.lineWidth=1;for(let q=0;q<6;q++){ctx.beginPath();ctx.moveTo(x+17+q*6,Y+10);ctx.lineTo(x+18.5+q*5.4,Y+40);ctx.stroke()}ctx.strokeStyle='#b9c3c8';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+11,Y+8);ctx.lineTo(x+53,Y+8);ctx.lineTo(x+49,Y+42);ctx.lineTo(x+15,Y+42);ctx.closePath();ctx.stroke();
-    ctx.fillStyle='#e9b91c';ctx.fillRect(x+14,ly,36,3.4);ctx.fillStyle='#22282b';for(let q=0;q<5;q++)ctx.fillRect(x+17+q*7,ly,3,3.4);bar(x+13,Y-12,5,ly-Y+12,1);bar(x+46,Y-12,5,ly-Y+12,1);bar(x+11,Y-13,9,3,0);bar(x+44,Y-13,9,3,0)}}
+    ctx.fillStyle='#e9b91c';ctx.fillRect(x+14,ly,36,3.4);ctx.fillStyle='#22282b';for(let q=0;q<5;q++)ctx.fillRect(x+17+q*7,ly,3,3.4);{const t0=Y-(mUp?2:12);bar(x+13,t0,5,ly-t0,1);bar(x+46,t0,5,ly-t0,1);bar(x+11,t0-1,9,3,0);bar(x+44,t0-1,9,3,0)}}}
 function drawMachine(b){const D=BT[b.k],x=b.x*T,y=b.y*T,work=b.t>=0,pr=work?b.t/D.time:0,c=D.col,k=b.k,Y=y-(D.s2?13:7); // zweite Stufe: hoeheres Gehaeuse (E-031)
   // Schlagschatten nach rechts unten, wie bei Zelten und Stationen
   ctx.fillStyle='rgba(10,20,8,.26)';ctx.beginPath();ctx.moveTo(x+6,y+66);ctx.lineTo(x+62,y+66);ctx.lineTo(x+75,y+57);ctx.lineTo(x+75,y+12);ctx.lineTo(x+60,y+2);ctx.lineTo(x+60,y+40);ctx.closePath();ctx.fill();
@@ -285,7 +286,7 @@ function drawMachine(b){const D=BT[b.k],x=b.x*T,y=b.y*T,work=b.t>=0,pr=work?b.t/
   rr(ctx,x+4,Y-1,56,50,5);ctx.fillStyle=lg(ctx,x+4,Y,x+60,Y+50,[shade(c,0.42),c,shade(c,-0.2)]);ctx.fill();ctx.strokeStyle=shade(c,-0.62);ctx.lineWidth=1.2;ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x+8,Y+47.2,48,1.2);ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x+8,Y+0.4,48,1.3);ctx.fillRect(x+5.2,Y+4,1.3,41);
   ctx.fillStyle=shade(c,-0.5);[[8,3],[56,3],[8,45],[56,45]].forEach(q=>{ctx.beginPath();ctx.arc(x+q[0],Y+q[1],1.3,0,6.3);ctx.fill()});
-  mTop(b,k,x,Y,work,pr,c);
+  mUp=b.y>0&&[0,1].some(q=>{const o=grid[(b.y-1)*MW+b.x+q];return!!o&&o.w>1});mTop(b,k,x,Y,work,pr,c); // steht direkt darueber ein Gebaeude, ragt nichts in dessen Anzeige (Version 82)
   let need=false;for(const q in D.inp)if(b.buf[q]<D.inp[q])need=true;
   lamp(x+9.5,y+44,b.out>=2?'#ff5b4d':work?'#57d06a':need?'#e8c03a':'#57d06a',b.out>=2);
   rr(ctx,x+16,y+42,30,4,2);ctx.fillStyle='#14181a';ctx.fill();if(pr>0){rr(ctx,x+16,y+42,30*pr,4,2);ctx.fillStyle='#57d06a';ctx.fill()}
@@ -294,8 +295,8 @@ function drawMachine(b){const D=BT[b.k],x=b.x*T,y=b.y*T,work=b.t>=0,pr=work?b.t/
   {const now=performance.now();if(b.gm==null)b.gm=b.made;else if(b.gm!==b.made){b.gm=b.made;b.puT=now}const fx=x+9.3,fy=Y+13,pk=b.puT?(now-b.puT)/900:9;
     ctx.fillStyle='#14181a';ctx.beginPath();ctx.arc(fx,fy,4.6,0,6.3);ctx.fill();ctx.strokeStyle=work?'#f0c21c':'#6f7a80';ctx.lineWidth=1.7;ctx.lineCap='butt';for(let q=0;q<3;q++){const a=(work?b.anim*12:0.4)+q*2.094;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx+Math.cos(a)*4.1,fy+Math.sin(a)*4.1);ctx.stroke()}
     if(b.out>0){const k=Math.min(1,pk*900/280);mini(D.out,x+54,y+50-Math.sin(k*Math.PI)*7,0.75*(0.55+0.45*k),0,0)}}
-  if(cam.z>=0.7){let i=0;const ks=Object.keys(D.inp),tw=ks.length*34;for(const q of ks){const px=x+32-tw/2+i*34;rr(ctx,px,Y-15,32,12,4);ctx.fillStyle='rgba(16,20,22,.82)';ctx.fill();mini(+q,px+7,Y-9,0.42,1,0);
-      txt(b.buf[q]+'/'+D.inp[q],px+30,Y-5.5,8,b.buf[q]>=D.inp[q]?'#9be28a':'#e6ecef','right',true);i++}}
+  if(cam.z>=0.7){let i=0;const ks=Object.keys(D.inp),tw=ks.length*34;for(const q of ks){const px=x+32-tw/2+i*34,cy=mUp?Y+1:Y-15;rr(ctx,px,cy,32,12,4);ctx.fillStyle='rgba(16,20,22,.82)';ctx.fill();mini(+q,px+7,cy+6,0.42,1,0); // mit Gebaeude darueber sitzen die Zaehler auf dem eigenen Dach
+      txt(b.buf[q]+'/'+D.inp[q],px+30,cy+9.5,8,b.buf[q]>=D.inp[q]?'#9be28a':'#e6ecef','right',true);i++}}
   // Dampf zuletzt, damit er ueber den Zaehlern liegt. Im Betrieb zieht ein duenner Faden aus dem Luefter, nach jedem fertigen Stueck kommt eine dicke Wolke.
   // Die erste Fassung (Version 35) war so klein und blass, dass Till sie gar nicht bemerkt hat.
   {const now=performance.now(),fx=x+9.3,fy=Y+9,pk=b.puT?(now-b.puT)/1500:9;

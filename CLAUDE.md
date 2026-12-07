@@ -228,6 +228,7 @@ bewusst und nach Freigabe aendern.
   `mTop()` in `grafik.js` zeichnet den Aufbau je Maschine: Dosenpresse mit Stempel und Zylinder, PET-Presse mit Schieber und Trichter, Kistenpacker mit Greifer an einer Schiene, Palettierer mit Roboterarm und Holzpalette,
   Planenpresse mit zwei Walzen, Schrottpresse mit gezahnten Backen, Kastenstapler mit Hubmast, Containerpresse mit gerippter Mulde und zwei Zylindern. Teile duerfen ueber die Deckflaeche hinausragen.
   Farbe zeigt die Linie (`col` in `BT`): Dosen und PET blau, Glas bernstein, Zelte gruen. Die zweite Stufe (`s2` in `BT`: Palettierer, Kastenstapler, Containerpresse) hat ein hoeheres Gehaeuse und zwei gelbe Winkel an der Vorderwand, die erste einen.
+  Maschinen in einer Reihe untereinander (Version 82, Till am 07.12.2026): Steht direkt darueber ein Gebaeude (`mUp`), sitzen die Zaehler auf dem eigenen Dach statt darueber, und Hubmast und Zylinder ragen nicht hinaus. Sonst verdeckten sie Lampe, Fortschritt und Winkel der Maschine darueber.
   Neue Maschinen bekommen einen eigenen Zweig in `mTop()`, eine Farbe aus der Familie ihrer Linie und gegebenenfalls `s2`. Die Dock-Kacheln zeigen weiter Farbe und Ware.
 - Optik: Bauteile haben einen Koerper (Deckflaeche nach oben versetzt, dunklere Vorderwand, Schlagschatten
   nach rechts unten). Maschinen unterscheiden sich durch Farbe und Sichtfenster, nicht durch Aufbauten
