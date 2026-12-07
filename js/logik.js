@@ -33,7 +33,7 @@ const sink=o=>o.k==='auto'||o.k==='lager'||!!(BT[o.k]&&BT[o.k].inp);
 const small=o=>o.k==='split'||o.k==='sort'||o.k==='cross';
 // Verteiler seitlich in eine Kreuzung (Version 75): erlaubt, wenn hinter der Kreuzung in dieser Richtung ein Band wegfuehrt. Vorher ging es nur geradeaus,
 // Tills linker Palettierer bekam deshalb nie PET-Ballen: Der Abzweig des Verteilers begann mit einer Bruecke. Der Sortierer bleibt bei geradeaus, sein Rest soll nicht abbiegen.
-function crossAway(o,d){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'&&q.dir===d}return false}
+function crossAway(o,d){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'?q.dir!==(d+2)%4:sink(q)||q.k==='split'||q.k==='sort'}return false} // seit Version 80 zaehlt auch eine Maschine, ein Kleinteil oder ein Band, das dort abknickt
 function pushOut(b,ty,ex){const c=[],pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){if(d===ex)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
     if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&crossAway(o,d))))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))))c.push(x,y,d)}}
