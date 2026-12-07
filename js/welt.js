@@ -9,13 +9,36 @@ let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid;
 // Stufe Schwer (E-023): feste Hindernisse, um die Baender und Wege herum muessen. Ein See und Baumgruppen als Ellipsen, solid haelt je Feld 0 frei, 1 See, 2 Wald.
 const OBS=[{t:'see',x:1730,y:845,rx:235,ry:150},{t:'wald',x:2345,y:250,rx:128,ry:92},
   {t:'wald',x:434,y:848,rx:82,ry:64,p:5},{t:'wald',x:939,y:848,rx:327,ry:64,p:5},{t:'wald',x:1436,y:848,rx:74,ry:64,p:5},{t:'wald',x:2006,y:848,rx:52,ry:64,p:5},{t:'wald',x:2360,y:848,rx:206,ry:64,p:5}]; // Waldstreifen quer (Version 60, von Till so gewuenscht): teilt die Wiese ab dem Hof in oben und unten, Durchgaenge nur an den drei Laengswegen, der See liegt im Streifen. p macht die Ellipse eckig
-const obsList=()=>ui.hard&&!ui.tut?OBS:[],inO=(o,x,y,m)=>Math.abs((x-o.x)/(o.rx+m))**(o.p||2)+Math.abs((y-o.y)/(o.ry+m))**(o.p||2)<1,inObs=(x,y,m)=>obsList().some(o=>inO(o,x,y,m));
+const obsList=()=>ui.hard&&!ui.tut?(ui.seed?genObs(ui.seed):OBS):[],inO=(o,x,y,m)=>Math.abs((x-o.x)/(o.rx+m))**(o.p||2)+Math.abs((y-o.y)/(o.ry+m))**(o.p||2)<1,inObs=(x,y,m)=>obsList().some(o=>inO(o,x,y,m));
 const PYS=[WH*0.27,WH*0.74],PXS=[WW*0.22,WW*0.52,WW*0.83,3230],nPX=()=>ui.big&&!ui.tut?4:3,FW=()=>ui.big&&!ui.tut?FRONT_W*T:WW; // vierter Laengsweg nur auf der langen Wiese, FW: Breite des vorderen Abschnitts
 const pathY=(k,x)=>PYS[k]+26*Math.sin(x/160+k*2),pathX=(k,y)=>PXS[k]+20*Math.sin(y/90+k);
 function pathDist(x,y){let d=1e9;for(let k=0;k<2;k++)d=Math.min(d,Math.abs(y-pathY(k,x)));for(let k=0;k<nPX();k++)d=Math.min(d,Math.abs(x-pathX(k,y)));return d}
 const inYard=(x,y)=>x<9.5*T&&y>21.5*T&&y<31.5*T;
+// Gewuerfelte Wiese (E-032 a, Version 78, Till am 07.12.2026): Auf Schwer entstehen Wald und Seen je Partie neu aus ui.seed, der Nummer der Wiese. 0 ist die feste Wiese von frueher (alte Spielstaende, Tests).
+// Bauform wie die feste Wiese: Riegel aus eckigen Waldstuecken zwischen den Wegen (die Wege bleiben als Durchgaenge frei), dazu Seen und Waeldchen in den Feldern dazwischen. okObs() prueft jede Anordnung, sonst wird neu gewuerfelt.
+let obsC=null,obsS=-1;
+function genObs(seed){if(obsS===seed)return obsC;obsS=seed;for(let a=0;a<60;a++){const L=tryObs(rng(seed*7919+a*104729+13));if(okObs(L))return obsC=L}return obsC=OBS}
+function tryObs(r){const L=[],F=FRONT_W*T,X=[350,PXS[0],PXS[1],PXS[2],F+56],Y=[-20,PYS[0],PYS[1],WH+20],ri=(a,b)=>a+r()*(b-a);
+  const free=(x,y,rx,ry)=>pathDist(x,y)>Math.max(rx,ry)+44&&!(x-rx<350&&y+ry>19*T&&y-ry<34*T)&&!L.some(o=>Math.abs(o.x-x)<o.rx+rx+30&&Math.abs(o.y-y)<o.ry+ry+30);
+  const nH=r()<0.8?1:r()<0.5?2:0;for(let k=0;k<nH;k++){const b=r(),y=b<0.6?ri(620,1060):b<0.8?ri(170,290):ri(1390,1500),ry=ri(54,70),n=2+(r()*3|0),i0=r()*(5-n)|0; // Querriegel ueber zwei bis vier Felder
+    if(L.some(o=>Math.abs(o.y-y)<180))continue;
+    for(let i=i0;i<i0+n;i++){const a=X[i]+(i?56:0),e=X[i+1]-56,w=e-a;if(b<0.6&&w>420&&r()<0.35){const rx=ri(150,Math.min(240,w/2-70)),cx=ri(a+rx+50,e-rx-50);L.push({t:'see',x:cx,y:y+ri(-20,20),rx,ry:ri(110,150)}); // See im Riegel, links und rechts Wald
+        for(const [p,q] of [[a,cx-rx+16],[cx+rx-16,e]])if(q-p>70)L.push({t:'wald',x:(p+q)/2,y,rx:(q-p)/2,ry,p:5})}
+      else L.push({t:'wald',x:(a+e)/2,y,rx:w/2,ry,p:5})}}
+  if(r()<0.55){const i=r()*4|0,a=X[i]+(i?56:0),e=X[i+1]-56,x=ri(a+130,e-130),rx=ri(52,66),j0=r()*3|0,n=r()<0.5?1:2; // Laengsriegel in einem Feld, Luecken an den Querwegen
+    for(let j=j0;j<Math.min(3,j0+n);j++){const p=Y[j]+62,q=Y[j+1]-62;if(i===0&&j===1)continue;if(L.some(o=>Math.abs(o.x-x)<o.rx+rx+90&&Math.abs(o.y-(p+q)/2)<o.ry+(q-p)/2-20&&o.rx<o.ry*1.5))continue;L.push({t:'wald',x,y:(p+q)/2,rx,ry:(q-p)/2,p:5})}}
+  const add=(t,n,x0,x1,rx0,rx1,ry0,ry1)=>{for(let k=0,g=0;k<n&&g<200;g++){const rx=ri(rx0,rx1),ry=ri(ry0,ry1),x=ri(x0+rx,x1-rx),y=ri(60+ry,WH-60-ry);if(!free(x,y,rx,ry))continue;L.push(t==='see'?{t,x,y,rx,ry}:{t,x,y,rx,ry,p:r()<0.5?2:3});k++}};
+  add('see',1+(r()*2|0),360,F-60,110,200,80,130);add('wald',2+(r()*3|0),360,F-60,60,115,50,85);
+  if(MW>FRONT_W){add('see',r()<0.6?1:0,F+150,WW-60,100,170,80,120);add('wald',1+(r()*2|0),F+150,WW-60,60,110,50,85)} // auch auf der Buehnenwiese
+  return L}
+function okObs(L){const N=MW*MH,S=new Uint8Array(N);let nf=0;for(const o of L)for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)if(!S[ty*MW+tx]&&inO(o,tx*T+16,ty*T+16,0)){S[ty*MW+tx]=1;if(tx<FRONT_W)nf++}
+  const f=nf/(FRONT_W*MH);if(f<0.055||f>0.12)return false; // Flaeche vorn aehnlich der festen Wiese
+  for(let ty=19;ty<34;ty++)for(let tx=0;tx<11;tx++)if(S[ty*MW+tx])return false; // Hof und Vorplatz frei
+  const q=[26*MW+5];S[q[0]]=2;let n=1;while(q.length){const c=q.pop(),x=c%MW,y=(c/MW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const d=ny*MW+nx;if(S[d])continue;S[d]=2;n++;q.push(d)}}
+  for(let i=0;i<N;i++)if(!S[i])return false; // jede freie Stelle ist vom Hof aus erreichbar
+  return true}
 function genWorld(){
-  const r=rng(WORLD_SEED);camps=[];foot=[];let tries=0;solid=new Uint8Array(MW*MH);
+  const r=rng(WORLD_SEED+ui.seed*7919);camps=[];foot=[];let tries=0;solid=new Uint8Array(MW*MH);
   for(const o of obsList())for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++)if(inO(o,tx*T+16,ty*T+16,0))solid[ty*MW+tx]=o.t==='see'?1:2;
   const HUES=['#d9482b','#2f7fc1','#e2a21d','#4d9b54','#7b4fa8','#d8d2c0','#1f9c9c','#e06a9a'];
   // Uebungswiese des Tutorials (E-024): ein Lager mit einem Zelt nahe am Hof, wenig Pfand, sonst leeres Gras
@@ -53,8 +76,8 @@ function genWorld(){
 }
 // Lange Partie (E-025 b): hinter dem vorderen Abschnitt liegt die Buehnenwiese. Eigene Zufallsfolge, damit vorn alles bleibt wie auf Schwer.
 // Ihre Stuecke tragen z und liegen erst nach dem Oeffnen in cells: Bis dahin findet sie weder near() noch ein Helfer.
-function genBack(HUES,gauss){const r=rng(WORLD_SEED+71),x0=FW(),n0=camps.length;let tries=0;
-  while(camps.length<n0+58&&tries++<30000){const x=x0+120+r()*(WW-x0-200),y=70+r()*(WH-140);if(pathDist(x,y)<56||camps.some(c=>Math.hypot(c.x-x,c.y-y)<138))continue;
+function genBack(HUES,gauss){const r=rng(WORLD_SEED+71+ui.seed*7919),x0=FW(),n0=camps.length;let tries=0;
+  while(camps.length<n0+58&&tries++<30000){const x=x0+120+r()*(WW-x0-200),y=70+r()*(WH-140);if(pathDist(x,y)<56||inObs(x,y,78)||camps.some(c=>Math.hypot(c.x-x,c.y-y)<138))continue;
     const c={x,y,objs:[]},nt=1+(r()*2.4|0);for(let k=0;k<nt;k++){const a=r()*6.28,d=k?34+r()*12:0,o={t:'tent',x:x+Math.cos(a)*d*1.3,y:y+Math.sin(a)*d*0.8,col:HUES[r()*HUES.length|0],s:0.85+r()*0.3,flip:r()<0.5};c.objs.push(o);foot.push({x:o.x,y:o.y-7*o.s,r:25*o.s,o})}
     if(r()<0.5){const a=r()*6.28,o={t:'pav',x:x+Math.cos(a)*52,y:y+Math.sin(a)*34,col:r()<0.5?'#f1efe6':'#3c78b4'};c.objs.push(o);foot.push({x:o.x,y:o.y-8,r:24,o})}
     const nc=1+(r()*3|0);for(let k=0;k<nc;k++){const a=r()*6.28;c.objs.push({t:'chair',x:x+Math.cos(a)*(40+r()*18),y:y+Math.sin(a)*(26+r()*12),col:HUES[r()*HUES.length|0],flip:r()<0.5})}
@@ -63,7 +86,7 @@ function genBack(HUES,gauss){const r=rng(WORLD_SEED+71),x0=FW(),n0=camps.length;
   while(items.length<i0+NT&&guard++<NT*40){let x,y;const crate=items.length>=i0+NI,mode=crate?0:r();
     if(mode<0.66){const c=B[r()*B.length|0],a=r()*6.28,d=26+Math.abs(gauss())*(crate?30:56);x=c.x+Math.cos(a)*d*1.3;y=c.y+Math.sin(a)*d*0.85}
     else if(mode<0.84){if(r()<0.5){x=x0+r()*(WW-x0);y=pathY(r()*2|0,x)+gauss()*28}else{y=r()*WH;x=pathX(3,y)+gauss()*28}}else{x=x0+r()*(WW-x0);y=r()*WH}
-    if(x<x0+40||y<12||x>WW-10||y>WH-10)continue;if(foot.some(f=>Math.hypot(f.x-x,(f.y-y)*1.35)<f.r))continue;
+    if(x<x0+40||y<12||x>WW-10||y>WH-10||solid[((y/T)|0)*MW+((x/T)|0)]||inObs(x,y,8))continue;if(foot.some(f=>Math.hypot(f.x-x,(f.y-y)*1.35)<f.r))continue;
     const t=r(),m=crate?3:t<0.45?0:t<0.75?1:2;items.push({i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,z:1,c:((y/T)|0)*MW+((x/T)|0)})}}
 // Der Bauzaun geht auf: Die Stuecke hinten werden auffindbar, die Felder frei.
 function openBack(){if(st.o2)return;st.o2=true;for(const it of items)if(it.z&&it.alive)cells[it.c].push(it);calcBlocked()}
@@ -111,4 +134,4 @@ function addItems(n,m){const r=rng(777+items.length);let k=0,g=0;while(k<n&&g++<
     const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c};items.push(it);cells[c].push(it);st.left[m]++;st.total++;k++}}
 function removeItem(it){if(!it.alive)return;it.alive=false;const c=cells[it.c];c.splice(c.indexOf(it),1);st.left[it.m]--;eraseItem(it)}
 
-export {FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
+export {genObs,FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};

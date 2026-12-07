@@ -529,6 +529,12 @@ function serve() {
   const ctx7 = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctx7.addInitScript(() => { try { localStorage.setItem('festivalhangover-stufe', 'schwer'); } catch (e) {} });
   const page7 = await ctx7.newPage(); page7.on('pageerror', e => errors.push('stufen: ' + e.message)); await page7.goto(url); await page7.waitForFunction(() => window.__G && window.__G.st);
   const two = await page7.evaluate(() => { const G = window.__G; return { big: G.ui.big, mw: G.MW, items: G.items.length }; });
+  // Gewuerfelte Wiese (E-032): andere Hindernisse, gleiche Menge, nichts liegt im Wald, alles erreichbar, der Spielstand bringt die Nummer mit
+  const rnd = await page7.evaluate(() => { const G = window.__G, s0 = Array.from(G.solid).join(''), n0 = G.items.length, seed0 = G.ui.seed; G.newSeed(5);
+    const s5 = Array.from(G.solid).join(''); let bad = G.items.filter(i => G.solid[i.c]).length, fb = 0; for (let k = 1; k <= 150; k++) { const L = G.genObs(k); if (L.length === 7 && L[0].x === 1730) fb++; }
+    G.genObs(5); G.step(2); G.save(); return { seed0, diff: s0 !== s5, same: G.items.length === n0, bad, fb, seed: G.ui.seed, s5 }; });
+  await page7.reload(); await page7.waitForFunction(() => window.__G && window.__G.st);
+  const rnd2 = await page7.evaluate(() => ({ seed: window.__G.ui.seed, t: window.__G.st.t, s: Array.from(window.__G.solid).join('') }));
   // Hochformat auf einem Geraet mit Finger: Hinweis, die Partie steht. Im Querformat laeuft sie wieder.
   const ctx8 = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }); const page8 = await ctx8.newPage(); page8.on('pageerror', e => errors.push('hochformat: ' + e.message)); await page8.goto(url); await page8.waitForFunction(() => window.__G && window.__G.st);
   await page8.waitForTimeout(600); const port = await page8.evaluate(() => ({ p: window.__G.ui.port, t: window.__G.st.t }));
@@ -542,6 +548,7 @@ function serve() {
   server.close();
 
   const checks = [
+    ['Gewuerfelte Wiese: neue Hindernisse, gleiche Menge, nichts im Wald, 150 Nummern ohne Rueckfall, Spielstand laedt dieselbe Wiese', rnd.seed0 === 0 && rnd.diff && rnd.same && rnd.bad === 0 && rnd.fb === 0 && rnd.seed === 5 && rnd2.seed === 5 && rnd2.t >= 2 && rnd2.s === rnd.s5, JSON.stringify({ ...rnd, s5: 0, r2: [rnd2.seed, rnd2.t] })],
     ['Handy quer: Flaeche nutzt die volle Breite, Dock am unteren Rand trifft, Tablet und PC behalten 800', ph.h === 591 && ph.dy === ph.h - 8 && ph.tool === 'belt' && !ph.port && tab === 800, JSON.stringify([ph, tab])],
     ['Hochformat mit Finger: Hinweis und Stillstand, im Querformat laeuft die Partie', port.p === true && port.t === 0 && land.p === false && land.t > 0, JSON.stringify([port, land])],
     ['Verteiler bedient einen Abzweig, der mit einer Kreuzung beginnt', spx.split === 'split' && spx.cross === 'cross' && spx.left > 0 && spx.up > 0, JSON.stringify(spx)],
