@@ -222,6 +222,11 @@ bewusst und nach Freigabe aendern.
   Nicht wieder je Feld einzeln mit Rand zeichnen. `beltParts(t)` liefert die Haelften eines Felds, ein seitlicher Zulauf hat die Breite seines Herkunftsbands.
   Farben stehen in `BELT`. Gelb ist dem Rand des Doppelbands vorbehalten, die Bruecke der Kreuzung hat ein Gelaender aus Stahl.
   Die Kreuzung (`drawCross`) zeichnet eine Achse so breit wie ein anliegendes Doppelband (seit Version 43), sie traegt aber weiter nur ein Stueck je Achse.
+- Eigene Form je Maschine (E-031 c, Version 79, Till am 07.12.2026: am Gebaeude war nicht zu erkennen, zu welcher Linie es gehoert und welche Stufe es ist). Loest die Vorgabe vom 20.11.2026 (keine Aufbauten) ab.
+  `mTop()` in `grafik.js` zeichnet den Aufbau je Maschine: Dosenpresse mit Stempel und Zylinder, PET-Presse mit Schieber und Trichter, Kistenpacker mit Greifer an einer Schiene, Palettierer mit Roboterarm und Holzpalette,
+  Planenpresse mit zwei Walzen, Schrottpresse mit gezahnten Backen, Kastenstapler mit Hubmast, Containerpresse mit gerippter Mulde und zwei Zylindern. Teile duerfen ueber die Deckflaeche hinausragen.
+  Farbe zeigt die Linie (`col` in `BT`): Dosen und PET blau, Glas bernstein, Zelte gruen. Die zweite Stufe (`s2` in `BT`: Palettierer, Kastenstapler, Containerpresse) hat ein hoeheres Gehaeuse und zwei gelbe Winkel an der Vorderwand, die erste einen.
+  Neue Maschinen bekommen einen eigenen Zweig in `mTop()`, eine Farbe aus der Familie ihrer Linie und gegebenenfalls `s2`. Die Dock-Kacheln zeigen weiter Farbe und Ware.
 - Optik: Bauteile haben einen Koerper (Deckflaeche nach oben versetzt, dunklere Vorderwand, Schlagschatten
   nach rechts unten). Maschinen unterscheiden sich durch Farbe und Sichtfenster, nicht durch Aufbauten
   (von Till am 20.11.2026 so gewuenscht).

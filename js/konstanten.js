@@ -18,7 +18,7 @@ const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Gl
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=78,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=79,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -27,15 +27,15 @@ const BT={
  cross:{name:'Kreuzung',cost:400,w:1,h:1,info:['Zwei Bänder kreuzen sich,','ohne sich zu mischen.','Es geht nur geradeaus','weiter, nie um die Ecke.']},
  sort:{name:'Sortierer',cost:500,w:1,h:1,info:['Wirft seine Sorte in','Pfeilrichtung aus, der','Rest läuft weiter. Ist der','Auswurf voll, läuft auch','die Sorte weiter, wenn sie','dort abgenommen wird.']},
  station:{name:'Sammelstation',cost:1500,w:2,h:2,info:['Sammler räumen den','Umkreis leer und geben','so viel ab, wie ein Band trägt.']},
- pd:{name:'Dosenpresse',cost:4000,w:2,h:2,inp:{0:12},out:4,time:6,col:'#7d8a93'},
- pp:{name:'PET-Presse',cost:4000,w:2,h:2,inp:{1:8},out:5,time:8,col:'#3f86b8'},
- kp:{name:'Kistenpacker',cost:6000,w:2,h:2,inp:{2:12,3:1},out:6,time:6,col:'#a8553a'},
- pal:{name:'Palettierer',cost:15000,w:2,h:2,inp:{4:4,5:4},out:7,time:16,col:'#c98a2a'},
+ pd:{name:'Dosenpresse',cost:4000,w:2,h:2,inp:{0:12},out:4,time:6,col:'#5f95d6'},
+ pp:{name:'PET-Presse',cost:4000,w:2,h:2,inp:{1:8},out:5,time:8,col:'#2f78b5'},
+ kp:{name:'Kistenpacker',cost:6000,w:2,h:2,inp:{2:12,3:1},out:6,time:6,col:'#c9882a'},
+ pal:{name:'Palettierer',cost:15000,w:2,h:2,inp:{4:4,5:4},out:7,time:16,col:'#27508f',s2:1},
  ab:{name:'Abbautrupp',cost:30000,w:2,h:2,info:['Zwei Arbeiter bauen Zelte','und Pavillons ab, auf der','ganzen Wiese. Nahe Zelte','gehen schneller.']},
- pl:{name:'Planenpresse',cost:40000,w:2,h:2,inp:{8:6},out:10,time:5,col:'#2f8f80'},
- sc:{name:'Schrottpresse',cost:40000,w:2,h:2,inp:{9:8},out:11,time:6,col:'#69737a'},
- ks:{name:'Kastenstapler',cost:20000,w:2,h:2,inp:{6:12},out:12,time:18,col:'#b0503c'},
- cp:{name:'Containerpresse',cost:30000,w:2,h:2,inp:{10:3,11:2},out:13,time:14,col:'#3d7f62'},
+ pl:{name:'Planenpresse',cost:40000,w:2,h:2,inp:{8:6},out:10,time:5,col:'#3f9a5a'},
+ sc:{name:'Schrottpresse',cost:40000,w:2,h:2,inp:{9:8},out:11,time:6,col:'#7a9a4a'},
+ ks:{name:'Kastenstapler',cost:20000,w:2,h:2,inp:{6:12},out:12,time:18,col:'#b5651d',s2:1},
+ cp:{name:'Containerpresse',cost:30000,w:2,h:2,inp:{10:3,11:2},out:13,time:14,col:'#2f6f4a',s2:1},
 // Verladerampe (E-028 a): nimmt die drei Spitzenprodukte, die fertige Ladung faehrt mit dem Lkw ab und wird sofort bezahlt (sell), sie braucht kein Band zur Annahme.
  rampe:{name:'Verladerampe',cost:100000,w:3,h:3,inp:{7:6,12:1,13:1},out:14,time:10,col:'#4d6a8a',sell:true},
  lager:{name:'Zwischenlager',cost:15000,w:2,h:2,cap:40,info:['Nimmt bis zu 40 Stück auf','und gibt sie auf jedes Band','ab, das wegführt. Fängt','Schübe ab, bevor etwas','in die Annahme überläuft.']},
