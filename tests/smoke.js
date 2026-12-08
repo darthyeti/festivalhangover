@@ -556,8 +556,10 @@ function serve() {
   await page8.bringToFront(); const tab = await page8.evaluate(() => window.__G.H);
   await browser.close();
   server.close();
+  const kombi = require('child_process').spawnSync('node', [require('path').join(__dirname, 'kombi.js')], { encoding: 'utf8' }); // 270 Ketten aus Kleinteilen, eigene Datei
 
   const checks = [
+    ['Kombinationen aus Verteiler, Sortierer, Bruecke, Maschine und Lager: Ware kommt an, nichts laeuft zurueck (tests/kombi.js)', kombi.status === 0, (kombi.stdout || '').slice(0, 600) + (kombi.stderr || '').slice(0, 300)],
     ['Gewuerfelte Wiese: neue Hindernisse, gleiche Menge, nichts im Wald, 150 Nummern ohne Rueckfall, Spielstand laedt dieselbe Wiese', rnd.seed0 === 0 && rnd.diff && rnd.same && rnd.bad === 0 && rnd.fb === 0 && rnd.seed === 5 && rnd2.seed === 5 && rnd2.t >= 2 && rnd2.s === rnd.s5, JSON.stringify({ ...rnd, s5: 0, r2: [rnd2.seed, rnd2.t] })],
     ['Handy quer: Flaeche nutzt die volle Breite, Dock am unteren Rand trifft, Tablet und PC behalten 800', ph.h === 591 && ph.dy === ph.h - 8 && ph.tool === 'belt' && !ph.port && tab === 800, JSON.stringify([ph, tab])],
     ['Hochformat mit Finger: Hinweis und Stillstand, im Querformat laeuft die Partie', port.p === true && port.t === 0 && land.p === false && land.t > 0, JSON.stringify([port, land])],
