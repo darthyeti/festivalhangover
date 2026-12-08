@@ -33,10 +33,10 @@ const sink=o=>o.k==='auto'||o.k==='lager'||!!(BT[o.k]&&BT[o.k].inp);
 const small=o=>o.k==='split'||o.k==='sort'||o.k==='cross';
 // Verteiler seitlich in eine Kreuzung (Version 75): erlaubt, wenn hinter der Kreuzung in dieser Richtung ein Band wegfuehrt. Vorher ging es nur geradeaus,
 // Tills linker Palettierer bekam deshalb nie PET-Ballen: Der Abzweig des Verteilers begann mit einer Bruecke. Der Sortierer bleibt bei geradeaus, sein Rest soll nicht abbiegen.
-function crossAway(o,d){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'?q.dir!==(d+2)%4:sink(q)||q.k==='split'||q.k==='sort'}return false} // seit Version 80 zaehlt auch eine Maschine, ein Kleinteil oder ein Band, das dort abknickt
+function crossAway(o,d,hard,ty,b){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'?q.dir!==(d+2)%4:!hard?sink(q)||q.k==='split'||q.k==='sort':q.k==='auto'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null))}return false} // seit Version 80 zaehlt auch eine Maschine, ein Kleinteil oder ein Band, das dort abknickt
 function pushOut(b,ty,ex){const c=[],pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){if(d===ex)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4&&crossAway(o,d))))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d))))c.push(x,y,d)}}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4&&crossAway(o,d))))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,ty,b))))c.push(x,y,d)}}
   if(pass&&!c.length)c.push(...sideOuts(b,ex));
   const n=c.length/3;for(let i=0;i<n;i++){const j=((b.rr+i)%n)*3;if(tryPush(c[j],c[j+1],ty,c[j+2])){b.rr=(b.rr+i+1)%n;return true}}return false}
 // Kurve direkt am Verteiler oder Sortierer: Ohne geraden Ausgang nimmt auch ein Band daneben, das quer wegfuehrt
@@ -46,7 +46,7 @@ function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d
 // Zahl der moeglichen Ausgaenge eines Gebaeudes, gleiche Nachbarschaft wie pushOut
 function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d))))c++}}return c+(pass?sideOuts(b,-1).length/3:0)}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,null,b))))c++}}return c+(pass?sideOuts(b,-1).length/3:0)}
 // Wartet ein Stueck nur, weil die Maschine am Ende der Strecke von dieser Sorte genug hat (oder ein Zwischenlager voll ist)? Dann ist das Rueckstau, kein Fehler.
 // Seit Version 71 warnt eine Kreuzung in dem Fall nicht mehr: Tills Kistenpacker waren mit Leerkaesten satt, die Kreuzung davor zeigte dauernd ein Warnzeichen.
 function sated(x,y,d,ty){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;
