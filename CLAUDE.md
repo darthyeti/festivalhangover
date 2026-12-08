@@ -140,6 +140,7 @@ bewusst und nach Freigabe aendern.
   Sortierer oder Verteiler nur geradeaus weiter, Verteiler und Sortierer in eine Kreuzung ebenfalls nur geradeaus. Sitzt ein Stueck laenger als zwei Sekunden fest, ist jeder Nachbar recht.
   Ausnahme seit Version 75 (Till am 04.12.2026): Ein Verteiler gibt auch seitlich in eine Kreuzung, wenn dahinter in dieser Richtung ein Band wegfuehrt (`crossAway`). Vorher blieb ein Abzweig, der mit einer Bruecke begann, ohne Ware:
   Tills linker Palettierer bekam nie PET-Ballen. Der Sortierer bleibt bei geradeaus.
+  Nie zurueck (Version 83, Till am 08.12.2026): Die Ausnahme gilt nicht entgegen der Laufrichtung des Stuecks. Seit Version 80 gab der zweite Verteiler einer Reihe Verteiler, Bruecke, Verteiler die Ware zurueck in die Bruecke, beide Verteiler blockierten sich. Tills Dosenballen vor drei Palettierern standen.
   Seit Version 80 (Till am 07.12.2026) zaehlt hinter der Kreuzung auch eine Maschine, die Annahme, ein Lager, ein Kleinteil oder ein Band, das dort abknickt: Tills Palettierer standen direkt hinter den Bruecken und blieben leer.
 - Sortierer oder Verteiler direkt an Annahme oder Maschine (Version 49): Durchlaufende Ware geht geradeaus hinein (`sink` in `pushOut`, auch in `straightOut` und `outCount`).
   Vorher gab ein Sortierer nur an Baender, Kleinteile und Kreuzungen weiter. Tills Reihe aus drei Sortierern direkt vor der Annahme stand deshalb komplett.
