@@ -1,11 +1,11 @@
 // Montagmorgen: Welt
 // Erzeugt Lager, Hindernisse und Stuecke aus festen Zufallssamen. Haelt die Weltdaten und die raeumliche Suche.
 import {BACK_ITEMS,FRONT_W,MAXC,HARD_ITEMS,MH,MW,N_CRATES,N_ITEMS,T,WH,WORLD_SEED,WW,rng} from './konstanten.js';
-import {locked,st,ui} from './zustand.js';
+import {hofOn,locked,st,ui} from './zustand.js';
 import {placeB} from './bauen.js';
 import {eraseItem} from './grafik.js';
 
-let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid;
+let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid,tors=[];
 // Stufe Schwer (E-023): feste Hindernisse, um die Baender und Wege herum muessen. Ein See und Baumgruppen als Ellipsen, solid haelt je Feld 0 frei, 1 See, 2 Wald.
 const OBS=[{t:'see',x:1730,y:845,rx:235,ry:150},{t:'wald',x:2345,y:250,rx:128,ry:92},
   {t:'wald',x:434,y:848,rx:82,ry:64,p:5},{t:'wald',x:939,y:848,rx:327,ry:64,p:5},{t:'wald',x:1436,y:848,rx:74,ry:64,p:5},{t:'wald',x:2006,y:848,rx:52,ry:64,p:5},{t:'wald',x:2360,y:848,rx:206,ry:64,p:5}]; // Waldstreifen quer (Version 60, von Till so gewuenscht): teilt die Wiese ab dem Hof in oben und unten, Durchgaenge nur an den drei Laengswegen, der See liegt im Streifen. p macht die Ellipse eckig
@@ -43,7 +43,7 @@ function genWorld(){
   const HUES=['#d9482b','#2f7fc1','#e2a21d','#4d9b54','#7b4fa8','#d8d2c0','#1f9c9c','#e06a9a'];
   // Uebungswiese des Tutorials (E-024): ein Lager mit einem Zelt nahe am Hof, wenig Pfand, sonst leeres Gras
   if(ui.tut){const c={x:660,y:850,objs:[]},o={t:'tent',x:660,y:850,col:HUES[1],s:1,flip:false};c.objs.push(o,{t:'chair',x:712,y:872,col:HUES[0],flip:true},{t:'grill',x:612,y:880});foot.push({x:o.x,y:o.y-7,r:25,o});camps.push(c)}
-  while(!ui.tut&&camps.length<105&&tries++<40000){
+  while(!ui.tut&&!hofOn()&&camps.length<105&&tries++<40000){
     const x=80+r()*(FW()-160),y=70+r()*(WH-140);
     if(pathDist(x,y)<56||inYard(x-70,y)||inYard(x,y)||inObs(x,y,78))continue;
     if(camps.some(c=>Math.hypot(c.x-x,c.y-y)<150))continue;
@@ -58,7 +58,7 @@ function genWorld(){
     camps.push(c)}
   blocked=new Uint8Array(MW*MH);calcBlocked();
   items=[];cells=[];for(let i=0;i<MW*MH;i++)cells.push([]);
-  const gauss=()=>(r()+r()+r()-1.5)/1.5;let guard=0;const NI=ui.tut?90:ui.hard?HARD_ITEMS:N_ITEMS,NC=ui.tut?4:ui.hard?Math.round(HARD_ITEMS*0.0325):N_CRATES,NT=NI+NC;
+  const gauss=()=>(r()+r()+r()-1.5)/1.5;let guard=0;const NI=hofOn()?0:ui.tut?90:ui.hard?HARD_ITEMS:N_ITEMS,NC=hofOn()?0:ui.tut?4:ui.hard?Math.round(HARD_ITEMS*0.0325):N_CRATES,NT=NI+NC;
   while(items.length<NT&&guard++<NT*40){
     let x,y;const crate=items.length>=NI,mode=crate||ui.tut?0:r();
     if(mode<0.66){const c=camps[r()*camps.length|0],a=r()*6.28,d=26+Math.abs(gauss())*(crate?30:52);x=c.x+Math.cos(a)*d*1.3;y=c.y+Math.sin(a)*d*0.85}
@@ -73,6 +73,8 @@ function genWorld(){
   st.left=[0,0,0,0];items.forEach(it=>st.left[it.m]++);st.total=items.length;
   grid=new Array(MW*MH).fill(null);belts=[];blds=[];
   AUTO={k:'auto',x:1,y:25,w:2,h:3,q:[],acc:0,spin:0,bon:0,rr:0};placeB(AUTO);
+  // Wertstoffhof (E-034 a): keine Lager, kein Pfand. Zwei Tore der Anlieferung stehen fest, das zweite oeffnet mit dem dritten Auftrag. Sie geben ihre Ladung wie ein Zwischenlager auf Baender ab.
+  tors=[];if(hofOn())for(const [x,y] of [[30,16],[30,33]]){const q={k:'tor',x,y,w:2,h:3,buf:[],cool:0,paid:0,rr:0,inD:0,tr:-99,i:tors.length};tors.push(q);placeB(q)}
 }
 // Lange Partie (E-025 b): hinter dem vorderen Abschnitt liegt die Buehnenwiese. Eigene Zufallsfolge, damit vorn alles bleibt wie auf Schwer.
 // Ihre Stuecke tragen z und liegen erst nach dem Oeffnen in cells: Bis dahin findet sie weder near() noch ein Helfer.
@@ -134,4 +136,4 @@ function addItems(n,m){const r=rng(777+items.length);let k=0,g=0;while(k<n&&g++<
     const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c};items.push(it);cells[c].push(it);st.left[m]++;st.total++;k++}}
 function removeItem(it){if(!it.alive)return;it.alive=false;const c=cells[it.c];c.splice(c.indexOf(it),1);st.left[it.m]--;eraseItem(it)}
 
-export {genObs,FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
+export {tors,genObs,FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
