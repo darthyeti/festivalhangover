@@ -29,7 +29,7 @@ const UNP={7:[4,4,4,4,5,5,5,5],13:[10,10,10,11,11],12:[6,6,6,6,6,6,6,6,6,6,6,6],
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=88,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=89,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -50,13 +50,13 @@ const BT={
 // Verladerampe (E-028 a): nimmt die drei Spitzenprodukte, die fertige Ladung faehrt mit dem Lkw ab und wird sofort bezahlt (sell), sie braucht kein Band zur Annahme.
  rampe:{name:'Verladerampe',cost:100000,w:3,h:3,inp:{7:6,12:1,13:1},out:14,time:10,col:'#4d6a8a',sell:true},
 // Wertstoffhof (E-035 b): vier Linien mit zwei bis drei Stufen. Farbe je Stoffgruppe: Metall stahlblau, Kunststoff gelb, Glas tuerkis, Papier braun.
- pap:{name:'Papierpresse',cost:5000,w:2,h:2,inp:{15:10},out:16,time:5,col:'#a98152'},pf:{name:'Papierfabrik',cost:22000,w:2,h:2,inp:{16:3},out:27,time:9,col:'#7d5a34',s2:1},
- shr:{name:'Schredder',cost:8000,w:2,h:2,inp:{17:6},out:18,time:7,col:'#7d93ad'},ofen:{name:'Schmelzofen',cost:15000,w:2,h:2,inp:{4:2},out:19,time:6,col:'#5f7fa6'},
- gie:{name:'Gießerei',cost:25000,w:2,h:2,inp:{19:2},out:20,time:8,col:'#44628c',s2:1},walz:{name:'Walzwerk',cost:30000,w:2,h:2,inp:{11:2,18:1},out:21,time:10,col:'#2f4a73',s2:1},
- mue:{name:'Mühle',cost:12000,w:2,h:2,inp:{5:1},out:22,time:3,col:'#e0b23a'},ext:{name:'Extruder',cost:22000,w:2,h:2,inp:{22:3},out:23,time:8,col:'#d1952a',s2:1},
- fol:{name:'Folienanlage',cost:35000,w:2,h:2,inp:{10:2,23:1},out:24,time:12,col:'#b8771d',s2:1},
- bre:{name:'Glasbrecher',cost:10000,w:2,h:2,inp:{2:12},out:25,time:4,col:'#57b89a'},hut:{name:'Glashütte',cost:25000,w:2,h:2,inp:{25:3},out:26,time:9,col:'#2f8f78',s2:1},
- ent:{name:'Entpacker',cost:10000,w:2,h:2,inp:{6:1,7:1,12:1,13:1},out:2,time:3,col:'#8e959b'}, // nimmt je ein Stueck gemischte Ware, gibt den Inhalt einzeln ab (UNP). out ist nur Platzhalter fuer die Zeichnung
+ pap:{name:'Papierpresse',cost:10000,w:2,h:2,inp:{15:10},out:16,time:5,col:'#a98152'},pf:{name:'Papierfabrik',cost:70000,w:2,h:2,inp:{16:3},out:27,time:9,col:'#7d5a34',s2:1},
+ shr:{name:'Schredder',cost:30000,w:2,h:2,inp:{17:6},out:18,time:7,col:'#7d93ad'},ofen:{name:'Schmelzofen',cost:30000,w:2,h:2,inp:{4:2},out:19,time:6,col:'#5f7fa6'},
+ gie:{name:'Gießerei',cost:50000,w:2,h:2,inp:{19:2},out:20,time:8,col:'#44628c',s2:1},walz:{name:'Walzwerk',cost:50000,w:2,h:2,inp:{11:2,18:1},out:21,time:10,col:'#2f4a73',s2:1},
+ mue:{name:'Mühle',cost:10000,w:2,h:2,inp:{5:1},out:22,time:3,col:'#e0b23a'},ext:{name:'Extruder',cost:45000,w:2,h:2,inp:{22:3},out:23,time:8,col:'#d1952a',s2:1},
+ fol:{name:'Folienanlage',cost:100000,w:2,h:2,inp:{10:2,23:1},out:24,time:12,col:'#b8771d',s2:1},
+ bre:{name:'Glasbrecher',cost:40000,w:2,h:2,inp:{2:12},out:25,time:4,col:'#57b89a'},hut:{name:'Glashütte',cost:80000,w:2,h:2,inp:{25:3},out:26,time:9,col:'#2f8f78',s2:1},
+ ent:{name:'Entpacker',cost:35000,w:2,h:2,inp:{6:1,7:1,12:1,13:1},out:2,time:3,col:'#8e959b'}, // nimmt je ein Stueck gemischte Ware, gibt den Inhalt einzeln ab (UNP). out ist nur Platzhalter fuer die Zeichnung
  gr:{name:'Greifer',cost:5000,w:2,h:2,col:'#d9a02b',info:['Holt Stück für Stück vom Haufen','und legt es auf ein Band, das','wegführt. Muss nah am Haufen','stehen. Jeder weitere kostet mehr.']},
  pile:{name:'Haufen',cost:0,w:6,h:6,info:['Hier kippen die Lkw ab, alles','durcheinander. Greifer holen','die Ware herunter. Ist der Haufen','voll, warten die Lkw.']},
  end:{name:'Endlager',cost:0,w:3,h:3,info:['Nimmt alles an und bezahlt,','was zu seiner Stoffgruppe','gehört. Alles andere ist ein','Fehlwurf und kostet Strafe.']},
@@ -71,9 +71,21 @@ const HOT={},HOTKEY={};
 // Werkzeugliste umstellen (E-034 a): Der Wertstoffhof hat keine Stationen, dafuer Papierpresse und Schredder. TOOLS, HOT und HOTKEY werden an Ort und Stelle neu gefuellt, Importe bleiben gueltig.
 function setTools(hof){TOOLS.length=0;TOOLS.push(...(hof?TOOLS_H:TOOLS_W));TY.forEach((t,i)=>{t.val=hof&&VAL_H[i]!=null?VAL_H[i]:VAL_W[i]});BT.lager.cost=15000;for(const c in HOT)delete HOT[c];for(const c in HOTKEY)delete HOTKEY[c];'1234567890qetfghjklv'.split('').forEach((c,i)=>{const k=hof?KEYS_H[i]:TOOLS[i+1];if(k)HOT[c]=k});HOT.x='demo';for(const c in HOT)HOTKEY[HOT[c]]=c.toUpperCase()}
 setTools(false);
-// Auftraege des Wertstoffhofs: die ersten fest (sie fuehren durch die Linien), danach endlos gewuerfelt. ty Sorte, n Menge, s Frist in Sekunden, r Lohn in Cent
-const HOF_ORDERS=[{ty:22,n:8,s:300,r:12000},{ty:16,n:5,s:300,r:14000},{ty:19,n:5,s:330,r:18000},{ty:23,n:4,s:360,r:26000},{ty:20,n:4,s:360,r:34000},{ty:18,n:6,s:360,r:26000},{ty:27,n:4,s:360,r:30000},{ty:21,n:4,s:420,r:42000},{ty:26,n:4,s:420,r:36000},{ty:24,n:3,s:480,r:50000}],
- HOF_FIN=[20,21,23,24,26,27],HOF_START=40000,HOF_FINE=2500,HOF_LOAD=20,HOF_WAIT=3,HOF_PILE=240,HOF_OUT=10,HOF_BAD=200,HOF_REST=50,GR_RATE=1,GR_R=3,GR_CAP=4; // HOF_OUT: so viele abgewiesene Lkw, dann schliesst der Hof
+// Stufen des Wertstoffhofs (Version 89, Till am 10.12.2026: Maschinen nach und nach freispielen, die Lkw liefern erst spaeter die ganze Vielfalt, Geld soll knapp sein). Begruendungen stehen in HOF_DESIGN.md.
+// Je Stufe: t Titel, how Hinweis, ty und need das Lieferziel, r Praemie in Cent, add neue Ware im Lkw (Sorte, Gewicht), open neue Bauteile, tt Pause zwischen zwei Lkw in Sekunden. Die letzte Stufe hat kein Ziel mehr: Endausbau.
+const HOF_LV=[
+ {t:'Kunststoff mahlen',how:'Greifer an den Haufen stellen, ein Band zur Mühle, von dort ins Endlager Kunststoff. Ein Sortierer auf Kunststoff hält das Altpapier heraus: Es gehört ins Endlager Papier.',ty:22,need:10,r:8000,add:[[5,5],[15,5]],open:['mue'],tt:30},
+ {t:'Papier pressen',how:'Loses Altpapier bringt fast nichts. Die Papierpresse macht Ballen daraus. Ein Zwischenlager fängt Schübe ab.',ty:16,need:6,r:12000,add:[],open:['pap','lager'],tt:27},
+ {t:'Dosenballen schmelzen',how:'Ab jetzt bringen die Lkw auch Dosenballen. Der Schmelzofen macht Aluschmelze daraus, sie gehört ins Endlager Metall.',ty:19,need:10,r:20000,add:[[4,5]],open:['ofen','wide'],tt:24},
+ {t:'Zweite Verarbeitung',how:'Gießerei und Extruder veredeln weiter: Schmelze wird zu Alubarren, Flakes werden zu Granulat. Die zweite Stufe bringt rund das Dreifache.',ty:20,need:8,r:30000,add:[],open:['gie','ext'],tt:21},
+ {t:'Schrott und Elektro',how:'Neu im Lkw: Elektroschrott und Schrottbündel. Der Schredder macht Metallgranulat, das Walzwerk braucht Granulat und Schrottbündel für Stahlträger.',ty:21,need:6,r:40000,add:[[17,4],[11,2]],open:['shr','walz'],tt:18},
+ {t:'Kästen auspacken',how:'Volle Kästen sind gemischte Ware: Kein Endlager nimmt sie. Der Entpacker holt Glas und Leerkasten heraus, der Glasbrecher macht Scherben.',ty:25,need:12,r:50000,add:[[6,2.5]],open:['ent','bre'],tt:15},
+ {t:'Feinware',how:'Planenballen kommen dazu. Folienanlage (Planenballen und Granulat), Glashütte und Papierfabrik sind die letzten Maschinen.',ty:24,need:6,r:65000,add:[[10,3]],open:['fol','hut','pf'],tt:12},
+ {t:'Endausbau',how:'Jetzt kommt alles: Paletten, Container und Getränkepaletten müssen durch den Entpacker. Die Lkw werden immer mehr. Halte durch und erfülle Eilaufträge.',add:[[7,1],[13,1],[12,0.6]],open:[],tt:10}],
+ HOF_OPEN=(()=>{const o={};HOF_LV.forEach((L,i)=>{for(const k of L.open)o[k]=i});return o})(), // Bauteil -> Stufe (ab 0), ab der es frei ist. Was hier fehlt, ist von Anfang an frei
+// Linien fuer die Uebersicht (drawBook): Zahl = Sorte, Text = Maschine, Liste = mehrere Zutaten
+ HOF_CHAINS=[{g:1,rows:[[5,'mue',22,'ext',23],[[10,23],'fol',24]]},{g:3,rows:[[15,'pap',16,'pf',27]]},{g:0,rows:[[4,'ofen',19,'gie',20],[17,'shr',18],[[11,18],'walz',21]]},{g:2,rows:[[6,'ent',[2,3]],[2,'bre',25,'hut',26]]},{g:-1,rows:[[7,'ent',[4,5]],[13,'ent',[10,11]],[12,'ent',6]]}],
+ HOF_START=30000,HOF_FINE=2500,HOF_LOAD=20,HOF_WAIT=3,HOF_PILE=240,HOF_OUT=10,HOF_BAD=200,HOF_REST=50,GR_RATE=1,GR_R=3,GR_CAP=4; // HOF_OUT: so viele abgewiesene Lkw, dann schliesst der Hof
 const UPS=[
  {k:'bag',name:'Größere Tüte',base:400,g:1.6,max:6,sub:l=>'fasst '+(25+10*l)},
  {k:'shoe',name:'Laufschuhe',base:500,g:1.6,max:5,sub:l=>'Tempo '+(110+18*l)},
@@ -106,4 +118,4 @@ const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,
 const euro=c=>(c/100).toFixed(2).replace('.',',')+' €';
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-export {GRP,GRP_OF,fm,UNP,DGRP,DGN,HOF_FIN,HOF_PILE,HOF_OUT,HOF_BAD,HOF_REST,GR_RATE,GR_R,GR_CAP,setTools,HOF_ORDERS,HOF_START,HOF_FINE,HOF_LOAD,HOF_WAIT,setH,BACK_ITEMS,BIG_W,FRONT_W,MAXC,MEDALS_L,OPEN2,PROFIT_L,setMap,HARD_ITEMS,MEDALS_H,PROFIT_H,PROFIT,HOT,HOTKEY,JUNK,LAST_TENTS,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,MORE,BT,DX,DY,FONT,H,LS,MH,MW,N_CRATES,N_ITEMS,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,WIDE_COST,TY,UPS,VERSION,VIEW,W,WH,WORLD_SEED,WW,euro,rng};
+export {HOF_LV,HOF_OPEN,HOF_CHAINS,GRP,GRP_OF,fm,UNP,DGRP,DGN,HOF_PILE,HOF_OUT,HOF_BAD,HOF_REST,GR_RATE,GR_R,GR_CAP,setTools,HOF_START,HOF_FINE,HOF_LOAD,HOF_WAIT,setH,BACK_ITEMS,BIG_W,FRONT_W,MAXC,MEDALS_L,OPEN2,PROFIT_L,setMap,HARD_ITEMS,MEDALS_H,PROFIT_H,PROFIT,HOT,HOTKEY,JUNK,LAST_TENTS,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,MORE,BT,DX,DY,FONT,H,LS,MH,MW,N_CRATES,N_ITEMS,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,WIDE_COST,TY,UPS,VERSION,VIEW,W,WH,WORLD_SEED,WW,euro,rng};
