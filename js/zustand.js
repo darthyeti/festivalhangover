@@ -1,6 +1,6 @@
 // Montagmorgen: Zustand
 // Spielstand st, Bedienzustand ui, Kamera. Nur dieses Modul weist st neu zu (resetState).
-import {MEDALS,MEDALS_H,MEDALS_L,PROFIT,PROFIT_H,PROFIT_L,SAVE_KEY,OPEN,T,WH} from './konstanten.js';
+import {HOF_LV,HOF_OPEN,BT,UNP,MEDALS,MEDALS_H,MEDALS_L,PROFIT,PROFIT_H,PROFIT_L,SAVE_KEY,OPEN,T,WH} from './konstanten.js';
 
 let st;
 function resetState(){st=newState()}
@@ -13,12 +13,14 @@ const upPrice=u=>Math.round(u.base*Math.pow(u.g,st.up[u.k])/10)*10;
 
 // Abgeleitete Werte aus Verbesserungen und Zielen
 // Abbautrupp: kein Umkreis, die Arbeiter laufen ueber die ganze Wiese (Wunsch von Till nach T-014). Weite Wege kosten Zeit, das ist die Grenze
-const stR=()=>(8+3*st.up.range)*T,abR=()=>1e9,bspd=()=>3+1.5*st.up.belt,isOpen=k=>!(OPEN[k]>st.ph),isSt=b=>b.k==='station'||b.k==='ab';
+const stR=()=>(8+3*st.up.range)*T,abR=()=>1e9,bspd=()=>3+1.5*st.up.belt,hofLv=()=>st.hof?st.hof.lv:0,isOpen=k=>hofOn()?!(HOF_OPEN[k]>hofLv()):!(OPEN[k]>st.ph),openAt=k=>hofOn()?(HOF_OPEN[k]==null?0:HOF_OPEN[k]+1):OPEN[k],isSt=b=>b.k==='station'||b.k==='ab';
 // Sorten, die ein Sortierer waehlen kann. Mit jeder Presse kommt ihr Ballen dazu, mit dem Abbautrupp Plane und Gestaenge
-const hofOn=()=>ui.hof&&!ui.tut,sorts=()=>{if(hofOn())return[100,101,102,103,4,11,17,18,19,5,10,22,23,3,2,25,15,16,6,7,12,13];const a=[0,1,2,3];if(isOpen('pd'))a.push(4);if(isOpen('pp'))a.push(5);if(isOpen('ab'))a.push(8,9);if(isOpen('ks'))a.push(6);if(isOpen('cp'))a.push(10,11);if(isOpen('rampe'))a.push(7,12,13);return a},nSort=()=>sorts().length,nextSort=f=>{const a=sorts();return a[(a.indexOf(f)+1)%a.length]};
+// Im Hof kennt der Sortierer nur, was es auf der erreichten Stufe schon gibt: Ware aus den Lkw, Erzeugnisse freier Maschinen und den Inhalt gemischter Ware, sobald der Entpacker frei ist
+const HSORT=[4,11,17,18,19,5,10,22,23,3,2,25,15,16,6,7,12,13],hofHas=()=>{const lv=hofLv(),h=new Set();for(let i=0;i<=lv;i++)for(const q of HOF_LV[i].add)h.add(q[0]);for(const k in HOF_OPEN)if(HOF_OPEN[k]<=lv&&BT[k]&&BT[k].inp&&k!=='ent')h.add(BT[k].out);if(HOF_OPEN.ent<=lv)for(const t of [...h])if(UNP[t])for(const m of UNP[t])h.add(m);return h};
+const hofOn=()=>ui.hof&&!ui.tut,sorts=()=>{if(hofOn()){const h=hofHas();return[100,101,102,103].concat(HSORT.filter(t=>h.has(t)))}const a=[0,1,2,3];if(isOpen('pd'))a.push(4);if(isOpen('pp'))a.push(5);if(isOpen('ab'))a.push(8,9);if(isOpen('ks'))a.push(6);if(isOpen('cp'))a.push(10,11);if(isOpen('rampe'))a.push(7,12,13);return a},nSort=()=>sorts().length,nextSort=f=>{const a=sorts();return a[(a.indexOf(f)+1)%a.length]};
 // Stufe (E-023): Schwer hat eigene Wertung, eigenen Spielstand und eigene Bestwerte (Anhang '-schwer2': die 2 seit Version 60, weil der Waldstreifen die Wiese geaendert hat, alte Staende und Bestwerte gelten nicht mehr)
 // Lange Partie (E-025 b): ui.big, immer zusammen mit ui.hard (vorn dieselbe Wiese mit Wald und See). locked(): der hintere Abschnitt ist noch hinter dem Bauzaun
-const medals=()=>ui.big?MEDALS_L:ui.hard?MEDALS_H:MEDALS,profit=()=>ui.big?PROFIT_L:ui.hard?PROFIT_H:PROFIT,lvl=()=>ui.hof?'-hof2':ui.big?'-lang1':ui.hard?'-schwer2':'',saveKey=()=>SAVE_KEY+lvl(),locked=()=>ui.big&&!ui.tut&&!st.o2;
+const medals=()=>ui.big?MEDALS_L:ui.hard?MEDALS_H:MEDALS,profit=()=>ui.big?PROFIT_L:ui.hard?PROFIT_H:PROFIT,lvl=()=>ui.hof?'-hof3':ui.big?'-lang1':ui.hard?'-schwer2':'',saveKey=()=>SAVE_KEY+lvl(),locked=()=>ui.big&&!ui.tut&&!st.o2;
 function toast(txt){ui.toast={txt,t:performance.now()}}
 
-export {hofOn,locked,medals,profit,lvl,saveKey,abR,bspd,cam,isOpen,isSt,nSort,nextSort,sorts,resetState,st,stR,toast,ui,upPrice};
+export {hofLv,openAt,hofHas,hofOn,locked,medals,profit,lvl,saveKey,abR,bspd,cam,isOpen,isSt,nSort,nextSort,sorts,resetState,st,stR,toast,ui,upPrice};

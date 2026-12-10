@@ -1,6 +1,6 @@
 // Montagmorgen: Logik
 // Spielregeln: Baender, Maschinen, Sammelstationen, Spielfigur. Zeichnet nichts.
-import {GRP,GRP_OF,fm,UNP,HOF_FIN,HOF_PILE,HOF_OUT,HOF_BAD,HOF_REST,GR_RATE,GR_R,GR_CAP,HOF_ORDERS,HOF_FINE,HOF_LOAD,HOF_WAIT,OPEN2,JUNK,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,BT,DX,DY,GOALS,MH,MW,OPEN,RAW,ST_CAP,T,TY,euro} from './konstanten.js';
+import {HOF_LV,HOF_OPEN,GRP,GRP_OF,fm,UNP,HOF_PILE,HOF_OUT,HOF_BAD,HOF_REST,GR_RATE,GR_R,GR_CAP,HOF_FINE,HOF_LOAD,HOF_WAIT,OPEN2,JUNK,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,BT,DX,DY,GOALS,MH,MW,OPEN,RAW,ST_CAP,T,TY,euro} from './konstanten.js';
 import {hofOn,abR,bspd,isSt,locked,st,stR,toast,ui} from './zustand.js';
 import {sfx} from './ton.js';
 import {pile,ends,frontDone,openBack,AUTO,belts,blds,findPath,foot,grid,los,near,nearTent,nearestIn,removeItem,setTentGone,tentsLeft} from './welt.js';
@@ -176,25 +176,30 @@ function finish(){if(hofOn())return;let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0
     else if(BT[b.k].inp){for(const k in b.buf){add(+k,b.buf[k]);b.buf[k]=0}add(BT[b.k].out,b.out);b.out=0}}
   st.money+=v;st.earned+=v;st.rest={n,v};st.done=true;sfx('win')}
 // Ziele: Ist das aktuelle erreicht, beginnt das naechste und schaltet seine Bauteile frei.
-// Wertstoffhof (E-034 a, ausgebaut mit E-035 b, Version 87, Till am 10.12.2026: Die Komplexitaet der Verarbeitung soll tragen, nicht Sammeln oder Transport).
-// Lkw kippen auf einen zentralen Haufen, Greifer holen die Ware herunter, Auftraege mit Frist geben die Richtung vor. Kein Einsammeln.
-// st.hof: tt Sekunden bis zum naechsten Lkw, w wartende Lkw, lost abgewiesene, done und miss erledigte und verpasste Auftraege, bad Fehlwuerfe, rest Stueck im Restmuell, tr Zeit des letzten Abkippens,
-// o der laufende Auftrag (ty, n, s0 Stand beim Start, dl Frist, r Lohn), over Zeitpunkt der Schliessung. Nach HOF_OUT abgewiesenen Lkw ist Schluss, gewertet werden die erledigten Auftraege.
-// Der Strom wird dichter: Die Pause zwischen zwei Lkw sinkt in zehn Minuten von 26 auf 6 Sekunden, danach waechst die Ladung.
-const hofN=()=>Math.min(60,HOF_LOAD+Math.floor(Math.max(0,st.t/60-10)*1.5));
+// Wertstoffhof (E-034 a, E-035 b, Stufen seit Version 89). Lkw kippen auf einen zentralen Haufen, Greifer holen die Ware herunter. Kein Einsammeln.
+// Fortschritt in Stufen (HOF_LV): Jede Stufe hat ein Lieferziel. Wer es erreicht, bekommt die Praemie, neue Maschinen und neue Ware im Lkw. Verpassen kann man ein Stufenziel nicht.
+// Daneben laufen ab Stufe 2 Eilauftraege mit Frist und Lohn (h.o), sie bringen das Geld fuer den Ausbau. Ein verpasster Eilauftrag kostet nichts ausser dem Lohn.
+// st.hof: lv Stufe (ab 0), lt Beginn der Stufe, ls Stand des Stufenziels bei Beginn, tt Sekunden bis zum naechsten Lkw, w wartende Lkw, lost abgewiesene, done und miss Eilauftraege, bad Fehlwuerfe, rest Stueck im Restmuell,
+// tr Zeit des letzten Abkippens, o der Eilauftrag (ty, n, s0, dl, r) oder null, on Zeitpunkt des naechsten, oc Zaehler, over Zeitpunkt der Schliessung. Nach HOF_OUT abgewiesenen Lkw ist Schluss.
+// Takt: Jede Stufe hat ihre Pause zwischen zwei Lkw (30 bis 10 s). Wer in einer Stufe trödelt, bekommt je Minute eine Viertelsekunde weniger (hoechstens 4 s). Im Endausbau sinkt die Pause bis auf 5 s, danach waechst die Ladung.
+const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-h.lt)/60;return h.lv<HOF_LV.length-1?L.tt-Math.min(4,m*0.25):Math.max(5,L.tt-m*0.4)};
+const hofN=()=>{const h=st.hof;return h&&h.lv===HOF_LV.length-1?Math.min(60,HOF_LOAD+Math.floor(Math.max(0,(st.t-h.lt)/60-12.5)*2)):HOF_LOAD};
 function grNear(b){const dx=Math.max(pile.x-(b.x+b.w),b.x-(pile.x+pile.w),0),dy=Math.max(pile.y-(b.y+b.h),b.y-(pile.y+pile.h),0);return Math.max(dx,dy)<=GR_R}
-function newHof(){const h={tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,over:0};nextOrder(h);return h}
-function nextOrder(h){const k=h.done+h.miss,F=HOF_ORDERS[k];let o;if(F)o={ty:F.ty,n:F.n,r:F.r,dl:st.t+F.s};
-  else{const ty=HOF_FIN[(k*5+2)%HOF_FIN.length],n=Math.max(3,Math.round(4*(1+(k-HOF_ORDERS.length)*0.2))),v=TY[ty].val*n;o={ty,n,r:Math.round(v*1.2/100)*100,dl:st.t+Math.round(300+n*30)}}
-  o.s0=st.sold[o.ty];h.o=o}
-// Was ein Lkw bringt: zuerst Ballen und Altpapier, mit jedem Auftrag kommt mehr dazu, spaeter auch gemischte Ware (Kaesten, Paletten, Container), die erst durch den Entpacker muss.
-function hofLoad(h){const k=h.done+h.miss,M=[[5,5],[15,6]];if(k>=1)M.push([4,5]);if(k>=3)M.push([17,4],[11,2]);if(k>=5)M.push([10,3],[6,2]);if(k>=7)M.push([7,1],[13,1]);if(k>=9)M.push([12,0.5]);let sum=0;for(const q of M)sum+=q[1];const a=[],n=hofN();
+function newHof(){return{lv:0,lt:0,ls:0,tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,on:0,oc:0,over:0}}
+// Eilauftrag: eine Sorte, die eine freie Maschine herstellt, aber nicht das laufende Stufenziel. Menge und Lohn wachsen langsam mit der Zahl der Auftraege.
+function nextOrder(h){const P=[];for(const k in HOF_OPEN)if(HOF_OPEN[k]<=h.lv&&BT[k]&&BT[k].inp&&k!=='ent'&&BT[k].out!==HOF_LV[h.lv].ty)P.push(BT[k].out);if(!P.length){h.o=null;h.on=st.t+30;return}
+  const ty=P[(h.oc*7+3)%P.length],n=Math.max(3,Math.round((TY[ty].val>=1000?3:TY[ty].val>=400?5:8)*(1+h.oc*0.06))),v=TY[ty].val*n;h.oc++;h.o={ty,n,r:Math.round((v*0.8+4000)/500)*500,dl:st.t+Math.round(210+n*22),s0:st.sold[ty]}}
+// Was ein Lkw bringt: die Ware aller erreichten Stufen, nach Gewicht gemischt
+function hofLoad(h){const M=[];for(let i=0;i<=h.lv;i++)M.push(...HOF_LV[i].add);let sum=0;for(const q of M)sum+=q[1];const a=[],n=hofN();
   for(let i=0;i<n;i++){let x=Math.random()*sum;for(const q of M){x-=q[1];if(x<0){a.push(q[0]);break}}}return a}
-function updHof(dt){const h=st.hof,free=()=>pile.buf.length+hofN()<=HOF_PILE,drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
+function updHof(dt){const h=st.hof,L=HOF_LV[h.lv],free=()=>pile.buf.length+hofN()<=HOF_PILE,drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
   if(h.w>0&&st.t-h.tr>2&&free()){drop();h.w--}
-  h.tt-=dt;if(h.tt<=0){h.tt+=Math.max(6,26-st.t/60*2);if(!h.w&&free())drop();else if(h.w<HOF_WAIT)h.w++;else{h.lost++;st.money-=HOF_FINE;sfx('err');toast(h.lost>=HOF_OUT?'Zu viele Lkw abgewiesen: Der Hof wird geschlossen':'Haufen voll: Lkw abgewiesen, '+euro(HOF_FINE)+' Strafe ('+h.lost+' von '+HOF_OUT+')');if(h.lost>=HOF_OUT){h.over=st.t;ui.sel=null;sfx('win')}}}
-  const o=h.o,v=st.sold[o.ty]-o.s0;if(v>=o.n){h.done++;pay(o.r,(pile.x+3)*T,pile.y*T-10,'#9be28a',true);sfx('goal');toast('Auftrag erledigt: '+euro(o.r)+' Lohn');nextOrder(h)}
-  else if(st.t>o.dl){h.miss++;toast('Auftrag verpasst: '+o.n+' '+TY[o.ty].n+' waren gefragt');nextOrder(h)}}
+  h.tt-=dt;if(h.tt<=0){h.tt+=hofGap();if(!h.w&&free())drop();else if(h.w<HOF_WAIT)h.w++;else{h.lost++;st.money-=HOF_FINE;sfx('err');toast(h.lost>=HOF_OUT?'Zu viele Lkw abgewiesen: Der Hof wird geschlossen':'Haufen voll: Lkw abgewiesen, '+euro(HOF_FINE)+' Strafe ('+h.lost+' von '+HOF_OUT+')');if(h.lost>=HOF_OUT){h.over=st.t;ui.sel=null;sfx('win')}}}
+  if(L.ty!=null&&st.sold[L.ty]-h.ls>=L.need){pay(L.r,(pile.x+3)*T,pile.y*T-10,'#9be28a',true);h.lv++;h.lt=st.t;const N=HOF_LV[h.lv];h.ls=N.ty!=null?st.sold[N.ty]:0;h.tt=Math.max(h.tt,8);ui.newT=performance.now();ui.lvT=performance.now();sfx('goal');
+    const neu=N.open.map(k=>BT[k]?BT[k].name:'Doppelband'),ware=N.add.map(q=>TY[q[0]].n);toast('Stufe '+(h.lv+1)+' · '+euro(L.r)+' Prämie'+(neu.length?' · Neu: '+neu.join(', '):'')+(ware.length?' · Im Lkw: '+ware.join(', '):''));if(h.lv===1)h.on=st.t+40}
+  const o=h.o;if(o){if(st.sold[o.ty]-o.s0>=o.n){h.done++;pay(o.r,(pile.x+3)*T,pile.y*T-10,'#ffe27a',true);sfx('goal');toast('Eilauftrag erledigt: '+euro(o.r)+' Lohn');h.o=null;h.on=st.t+45}
+    else if(st.t>o.dl){h.miss++;toast('Eilauftrag verpasst: '+o.n+' '+TY[o.ty].n+' waren gefragt');h.o=null;h.on=st.t+45}}
+  else if(h.lv>=1&&st.t>=h.on)nextOrder(h)}
 function goals(){if(hofOn())return;st.tl=tentsLeft();st.tt=foot.length;
   if(locked()&&Math.abs(st.t-ui.o2T)>1){ui.o2T=st.t;st.fp=frontDone();if(st.fp>=OPEN2){openBack();ui.topoDirty=ui.orderDirty=true;ui.openT=performance.now();toast('Der Bauzaun ist offen · Die Bühnenwiese muss auch noch sauber werden');sfx('goal')}} // lange Partie (E-025 b): einmal je Sekunde zaehlen, wie sauber der vordere Abschnitt ist
   while(st.ph<GOALS.length-1&&GOALS[st.ph].val(st)>=GOALS[st.ph].need){st.ph++;const neu=Object.keys(OPEN).filter(k=>OPEN[k]===st.ph).map(k=>BT[k]?BT[k].name:'Doppelband');
@@ -209,4 +214,4 @@ function update(dt){if(st.done||(st.hof&&st.hof.over))return;st.t+=dt;if(hofOn()
   if(ui.busyT>st.t)ui.busyT=st.t;
   if(!ui.tut&&st.left[0]+st.left[1]+st.left[2]+st.left[3]===0&&!st.tl&&!st.player.bag.length&&!AUTO.q.length&&st.t-ui.busyT>3&&blds.every(b=>!isSt(b)||(!b.buf.length&&b.helpers.every(h=>!h.load.length))))finish()}
 
-export {grNear,hofN,newHof,jam,msg,pop,straightOut,tryPush,update};
+export {hofGap,grNear,hofN,newHof,jam,msg,pop,straightOut,tryPush,update};

@@ -1,0 +1,141 @@
+# Wertstoffhof: Entscheidungen des Lead Dev als Designer
+
+Till hat am 10.12.2026 die Designer-Rolle fuer den Wertstoffhof bis zum naechsten Morgen uebergeben:
+"Ich moechte, dass du dir dazu Gedanken machst und diesen Spielmodus vollstaendig selbst baust. Wenn du Fragen hast,
+ueberlege, wie ich antworten wuerde, oder schau, wie vergleichbare Spiele das geloest haben. Notiere deine Entscheidung
+und Begruendung." Diese Datei ist das Protokoll. Jede Entscheidung laesst sich einzeln zuruecknehmen.
+
+Vorgaben von Till aus derselben Nachricht:
+1. Neue Maschinen und Optionen brauchen erkennbare, selbsterklaerende Bildzeichen.
+2. Es braucht einen Fortschritt: Maschinen werden nach und nach freigespielt.
+3. Die Lkw-Ladungen passen dazu und liefern erst spaeter die ganze Vielfalt.
+4. Man kann nicht alles auf einmal bauen, dazu fehlt das Geld.
+
+Zu den Vergleichen: Ich habe keine neue Recherche gemacht. Die Verweise auf andere Spiele (shapez, Factorio,
+Mindustry) stammen aus meiner Kenntnis dieser Spiele und sind als Orientierung gemeint, nicht als Beleg.
+
+## D-01 Fortschritt in acht Stufen mit Lieferziel (Version 89)
+
+Entscheidung: Der Hof hat acht Stufen (`HOF_LV`). Jede Stufe hat ein Lieferziel (eine Sorte, eine Menge). Wer es
+erreicht, bekommt eine Praemie, neue Maschinen und neue Ware im Lkw. Ein Stufenziel hat keine Frist.
+
+Begruendung: So arbeitet schon das Hauptspiel (Ziele schalten Bauteile frei), Till kennt das Muster und hat es dort
+freigegeben. shapez macht es genauso: Lieferung an die Zentrale schaltet das naechste Bauteil frei. Ohne Frist, weil
+der Druck im Hof schon von den Lkw kommt. Zwei Fristen gleichzeitig waeren Stress ohne Entscheidung.
+
+Verworfen: Freischalten gegen Geld (Forschung wie in Factorio). Dann waere Geld zugleich Bremse fuer Maschinen und fuer
+Fortschritt, und wer knapp ist, haengt fest. Verworfen auch: Freischalten nach Zeit. Das belohnt Warten.
+
+## D-02 Die Ladung waechst mit der Stufe, nicht mit der Uhr
+
+Entscheidung: Jede Stufe bringt hoechstens zwei neue Sorten in den Lkw (`add`). Reihenfolge: PET-Ballen und Altpapier,
+dann Dosenballen, dann Elektroschrott und Schrottbuendel, dann volle Kaesten, dann Planenballen, zuletzt Paletten,
+Container und Getraenkepaletten.
+
+Begruendung: Tills Vorgabe 3. Neue Ware kommt immer zusammen mit der Maschine, die sie verarbeitet. So gibt es nie
+Ware, mit der man nichts anfangen kann. Gemischte Ware kommt zuletzt, weil sie den Entpacker und danach alle vier
+Linien braucht.
+
+## D-03 Reihenfolge der Linien: erst eine Stufe je Linie, dann die Tiefe
+
+Entscheidung: Stufe 1 Muehle, 2 Papierpresse und Zwischenlager, 3 Schmelzofen und Doppelband, 4 Giesserei und Extruder,
+5 Schredder und Walzwerk, 6 Entpacker und Glasbrecher, 7 Folienanlage, Glashuette und Papierfabrik, 8 Endausbau.
+
+Begruendung: Die ersten drei Stufen lehren je eine einfache Maschine (ein Eingang, ein Ausgang). Stufe 4 zeigt zum
+ersten Mal, dass sich eine zweite Verarbeitung lohnt. Maschinen mit zwei Zutaten (Walzwerk, Folienanlage) kommen erst
+danach, weil sie zwei Zulaeufe brauchen. Der Sortierer bietet nur Sorten an, die es auf der Stufe schon gibt.
+
+## D-04 Der Lkw-Takt haengt an der Stufe
+
+Entscheidung: Die Pause zwischen zwei Lkw sinkt je Stufe von 30 auf 10 Sekunden (`tt`). Wer in einer Stufe bleibt,
+verliert je Minute eine Viertelsekunde, hoechstens vier. Im Endausbau sinkt die Pause bis auf 5 Sekunden, nach rund
+zwoelf Minuten waechst zusaetzlich die Ladung.
+
+Begruendung: In Version 87 lief der Takt nur nach der Uhr. Mit Stufen waere das unfair: Wer langsam ausbaut, wuerde
+ueberrollt, bevor er die noetigen Maschinen ueberhaupt bauen darf. Der kleine Abzug je Minute verhindert, dass man in
+einer fruehen Stufe ewig sicher sitzt. Das Endlosspiel beginnt mit Stufe 8.
+
+## D-05 Geld ist knapp: Preise steigen mit der Tiefe
+
+Entscheidung: Startgeld 300 Euro (vorher 400). Preise: Muehle und Papierpresse 100, Schmelzofen und Schredder 300,
+Entpacker 350, Glasbrecher 400, Extruder 450, Giesserei und Walzwerk 500, Papierfabrik 700, Glashuette 800,
+Folienanlage 1.000 Euro. Jede weitere Maschine derselben Art kostet das 1,2-fache, jeder weitere Greifer das 1,6-fache.
+Praemien: 80, 120, 200, 300, 400, 500, 650 Euro.
+
+Begruendung: Tills Vorgabe 4. Gemessen mit dem Testspieler (`tests/hofbot.js`): Mit den ersten Preisen (Version 87)
+konnte er jede neue Maschine im Augenblick der Freischaltung bezahlen und war nach 16:29 in der letzten Stufe. Mit
+den neuen Preisen muss er ab Stufe 4 sparen (Giesserei gut eine Minute nach der Freischaltung, Extruder nach drei,
+Walzwerk nach sechs) und erreicht Stufe 8 nach rund 23 Minuten. Schredder und Walzwerk habe ich nach der zweiten
+Messung wieder gesenkt (von 400 und 650), weil Stufe 5 sonst zwoelf Minuten dauerte. Ein Mensch plant und zoegert: Ich rechne mit 40 bis 60 Minuten.
+
+## D-06 Eilauftraege als zweite Geldquelle
+
+Entscheidung: Ab Stufe 2 laeuft neben dem Stufenziel immer hoechstens ein Eilauftrag mit Frist und Lohn. Er verlangt
+ein Erzeugnis einer freien Maschine, nie das laufende Stufenziel. Verpassen kostet nur den Lohn.
+
+Begruendung: Till mochte die Auftraege mit Frist im Prototyp. Als Fortschritt taugen sie nicht (siehe D-01), als
+Zubrot schon: Sie belohnen, wer mehrere Linien gleichzeitig laufen laesst, statt nur das Stufenziel zu bedienen.
+
+## D-07 Wertung: Stufe, dann Eilauftraege
+
+Entscheidung: Der Hof schliesst weiter nach zehn abgewiesenen Lkw. Gewertet wird die erreichte Stufe, bei Gleichstand
+die Zahl der Eilauftraege. Der Bestwert steht je Browser.
+
+Begruendung: Die Stufe sagt in einer Zahl, wie weit jemand kam. Nach Stufe 8 zaehlen nur noch die Eilauftraege, das
+ist dann das Endlosspiel. Eine Zeitwertung passt nicht: Hier ist langes Durchhalten gut.
+
+## D-08 Bildzeichen: ein Piktogramm je Maschine, ueberall dasselbe
+
+Entscheidung: Jede Hofmaschine hat ein eigenes weisses Piktogramm (`hIcon`): Mahlrad, Schnecke im Rohr, Rolle mit Bahn,
+Stapel mit Pressstempel, Rolle mit Blatt, Zahnwalzen mit Bruchstuecken, Flamme, Giesskelle ueber Barren, zwei Walzen
+mit Traeger, gesprungene Flasche, Glasblock mit Flamme, offene Kiste mit Pfeil. Es steht auf der Dock-Kachel, auf dem
+Dach der Maschine und in der Linienuebersicht. Die Farbe des Gehaeuses zeigt weiter die Stoffgruppe.
+
+Begruendung: Tills Vorgabe 1. In Version 87 zeigte die Kachel die Ware, das Dach einen geliehenen Aufbau der Wiese
+(die Muehle sah aus wie die Schrottpresse). Ein Zeichen, das an drei Stellen gleich aussieht, lernt man einmal.
+Vergleichbare Spiele halten es ebenso: ein festes Symbol je Bauteil in Leiste und Welt.
+
+Verworfen: zwoelf neue animierte Aufbauten wie auf der Wiese. Schoener, aber in einer Nacht nicht in guter Qualitaet
+machbar, und fuer das Wiedererkennen weniger wichtig als ein klares Zeichen. Kann spaeter folgen.
+
+## D-09 Stoffgruppen als Bildzeichen statt Buchstaben
+
+Entscheidung: Metall ist eine Sechskantmutter, Kunststoff eine Flasche, Glas ein Kelch, Papier ein Blatt mit Eselsohr
+(`gIcon`), jeweils auf der Farbe der Gruppe. Gilt fuer Sortierer, Endlager, Dock und Uebersicht.
+
+Begruendung: M, K, G und P musste man lesen und sich merken. Bildzeichen gehen auch ohne Text.
+
+## D-10 Rezepte als Bildfolge und eine Uebersicht aller Linien
+
+Entscheidung: Die Infokarte im Dock zeigt das Rezept als Bildfolge (Zutaten, Pfeil, Erzeugnis, Dauer, Wert). Der Knopf
+Linien in der Stufenkarte oeffnet eine Uebersicht aller Linien vom Lkw bis ins Endlager. Gesperrte Maschinen sind
+blass und nennen ihre Stufe. Solange die Uebersicht offen ist, steht das Spiel.
+
+Begruendung: Mit 13 Maschinen und 20 Sorten kann sich niemand mehr alles merken. Factorio und shapez loesen das mit
+einem Rezeptfenster. Die Uebersicht zeigt zugleich, was noch kommt, das gibt ein Ziel.
+
+## D-11 Gesperrtes bleibt sichtbar
+
+Entscheidung: Gesperrte Maschinen stehen blass mit Schloss und Stufe im Dock, wie auf der Wiese.
+
+Begruendung: Gleiches Muster wie im Hauptspiel. Man sieht, worauf man hinarbeitet.
+
+## D-12 Ein Testspieler fuer den Hof
+
+Entscheidung: `tests/hofbot.js` baut eine feste Anlage an einem Hauptband und kauft, was frei und bezahlbar ist.
+
+Begruendung: Die Zahlen von Version 87 waren geschaetzt. Als Designer brauche ich Messwerte. Der Testspieler ist eine
+Untergrenze: Er plant nicht und zoegert nicht, baut aber auch nur eine einzige Linie.
+
+Messung mit den Zahlen von Version 89 (eine Partie): Stufe 2 nach 0:56, 3 nach 3:50, 4 nach 5:50, 5 nach 9:10,
+6 nach 18:13, 7 nach 20:45, 8 nach 23:23, geschlossen nach rund 39 Minuten mit 6 Eilauftraegen und 0 Fehlwuerfen.
+Die Partien streuen um ein bis zwei Minuten, weil die Ladungen gewuerfelt sind.
+
+## Offen, fuer Till
+
+- Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
+  Das kann sich zaeh anfuehlen.
+- Der Testspieler scheitert, weil er nur ein Hauptband baut. Ob ein Mensch mit einer zweiten Linie deutlich laenger
+  durchhaelt, weiss ich nicht.
+- Tutorial fuer den Hof gibt es nicht, die Hinweise der Stufenkarte muessen reichen.
+- iPad und Handy sind nicht getestet.
