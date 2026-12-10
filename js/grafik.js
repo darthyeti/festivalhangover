@@ -618,7 +618,8 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050,y=T
     panelBtn(x+10,by,w-20,'Abreißen (+'+euro(b.paid)+')',()=>demolish(b.x,b.y),'#6a4a44')}}
   rr(ctx,x+w-32,y+7,24,24,6);ctx.fillStyle='#3c454b';ctx.fill();txt('×',x+w-20,y+25,17,'#e6ecef','center',true);button(x+w-32,y+7,24,24,()=>{ui.sel=null;ui.move=null}); // Fenster schliessen
   panelRect={x,y,w,h}}
-function drawPlanBar(){if(ui.tool!=='belt')return;const P=ui.plan,y=DOCK.y-46,x=W/2-275,cr=isOpen('cross');if(!P&&!cr)return;
+function drawPlanBar(){if(ui.tool!=='belt'||ui.grp)return; // die aufgeklappte Gruppe des Hofs liegt an derselben Stelle
+  const P=ui.plan,y=DOCK.y-46,x=W/2-275,cr=isOpen('cross');if(!P&&!cr)return;
   card(P?x-8:x+422,y-7,P?(cr?566:436):136,48,14,0.92);
   if(P){const n=P.path.length-P.crosses,can=st.money>=P.cost,label='Bauen · '+n+(n===1?' Feld':' Felder')+(P.crosses?' · '+P.crosses+(P.crosses===1?' Kreuzung':' Kreuzungen'):'')+' · '+euro(P.cost);
     rr(ctx,x,y,300,34,7);ctx.fillStyle=can?'#3f8f4f':'#3c454b';ctx.fill();txt(label,x+150,y+22,12.5,can?'#fff':'#9aa4aa','center',true);button(x,y,300,34,()=>confirmPlan());
