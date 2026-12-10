@@ -554,11 +554,20 @@ function serve() {
   await page9.waitForTimeout(500); const ph = await page9.evaluate(() => { const G = window.__G, K = G.DOCK; return { h: G.H, dy: K.y + K.h, x: (K.xs[1] + K.s / 2) * 844 / 1280, y: (K.ty + K.s / 2) * 844 / 1280, port: G.ui.port }; });
   await page9.evaluate(() => { window.__G.st.ph = 7; }); await page9.touchscreen.tap(ph.x, ph.y); await page9.waitForTimeout(200); ph.tool = await page9.evaluate(() => window.__G.ui.tool);
   await page8.bringToFront(); const tab = await page8.evaluate(() => window.__G.H);
+  // Wertstoffhof (E-034 a): eigener Modus, Lkw liefern, Auftrag wird erfuellt, volles Tor weist Lkw ab, Spielstand laedt
+  const ctxH = await browser.newContext({ viewport: { width: 1280, height: 800 } }); await ctxH.addInitScript(() => { try { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('festivalhangover-stufe', 'hof'); } } catch (e) { } });
+  const pageH = await ctxH.newPage(); pageH.on('pageerror', e => errors.push('hof: ' + e.message)); await pageH.goto(url); await pageH.waitForFunction(() => window.__G && window.__G.st);
+  const hof = await pageH.evaluate(() => { const G = window.__G, o = { on: G.ui.hof, items: G.items.length, tors: G.tors.length, m0: G.st.money, o0: G.st.hof.o.ty }; G.step(200); o.lost = G.st.hof.lost; o.full = G.tors[0].buf.length; o.jam = G.jam(G.tors[0]);
+    const t = G.tors[0]; for (let x = t.x - 1; x > 3; x--)G.setBelt(x, t.y + 1, 2); for (let y = t.y + 1; y < 26; y++)G.setBelt(3, y, 1); G.setBelt(3, 26, 2);
+    G.beltSwap('sort', 20, t.y + 1); const so = G.grid[(t.y + 1) * G.MW + 20]; so.filter = 0; so.dir = 3; G.st.money += 1e6; G.build('pd', 20, t.y - 1); for (let x = 19; x > 10; x--)G.setBelt(x, t.y - 1, 2); for (let y = t.y - 1; y < t.y + 1; y++)G.setBelt(10, y, 1);
+    G.step(400); o.done = G.st.hof.done; o.sold4 = G.st.sold[4]; o.demo = G.demolish(t.x, t.y); o.still = G.tors.length === 2 && G.grid[t.y * G.MW + t.x] === t; G.save(); o.t = G.st.t; return o; });
+  await pageH.waitForTimeout(300); await pageH.reload(); await pageH.waitForFunction(() => window.__G && window.__G.st); const hof2 = await pageH.evaluate(() => ({ t: window.__G.st.t, done: window.__G.st.hof.done, on: window.__G.ui.hof, bl: window.__G.blds.filter(b => b.k === 'tor').length }));
   await browser.close();
   server.close();
   const kombi = require('child_process').spawnSync('node', [require('path').join(__dirname, 'kombi.js')], { encoding: 'utf8' }); // 270 Ketten aus Kleinteilen, eigene Datei
 
   const checks = [
+    ['Wertstoffhof: Lkw liefern ohne Wiese, volles Tor weist ab, Auftrag wird erfuellt, Tor bleibt stehen, Spielstand laedt', hof.on && hof.items === 0 && hof.tors === 2 && hof.o0 === 4 && hof.lost > 0 && hof.full === 60 && !!hof.jam && hof.done >= 1 && hof.sold4 >= 5 && hof.still && hof2.on && hof2.t >= hof.t && hof2.done === hof.done && hof2.bl === 2, JSON.stringify([hof, hof2])],
     ['Kombinationen aus Verteiler, Sortierer, Bruecke, Maschine und Lager: Ware kommt an, nichts laeuft zurueck (tests/kombi.js)', kombi.status === 0, (kombi.stdout || '').slice(0, 600) + (kombi.stderr || '').slice(0, 300)],
     ['Gewuerfelte Wiese: neue Hindernisse, gleiche Menge, nichts im Wald, 150 Nummern ohne Rueckfall, Spielstand laedt dieselbe Wiese', rnd.seed0 === 0 && rnd.diff && rnd.same && rnd.bad === 0 && rnd.fb === 0 && rnd.seed === 5 && rnd2.seed === 5 && rnd2.t >= 2 && rnd2.s === rnd.s5, JSON.stringify({ ...rnd, s5: 0, r2: [rnd2.seed, rnd2.t] })],
     ['Handy quer: Flaeche nutzt die volle Breite, Dock am unteren Rand trifft, Tablet und PC behalten 800', ph.h === 591 && ph.dy === ph.h - 8 && ph.tool === 'belt' && !ph.port && tab === 800, JSON.stringify([ph, tab])],

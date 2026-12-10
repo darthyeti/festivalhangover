@@ -1,8 +1,8 @@
 // Montagmorgen: Bauen
 // Bauen, Abriss, Verbesserungen, Speichern und Laden.
 import {BT,DX,DY,GOALS,MH,MORE,MW,SAVE_KEY,T,TENT_COST,UPS,WIDE_COST,WORLD_SEED,euro} from './konstanten.js';
-import {saveKey,cam,isOpen,isSt,st,toast,ui,upPrice} from './zustand.js';
-import {openBack,AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
+import {hofOn,saveKey,cam,isOpen,isSt,st,toast,ui,upPrice} from './zustand.js';
+import {tors,openBack,AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
 import {msg,pop,straightOut} from './logik.js';
 import {sfx} from './ton.js';
 
@@ -38,7 +38,7 @@ function unloadTo(o,bag){const n0=bag.length;
   else if(o.k==='lager'){for(const m of o.buf)bag.push(m);o.buf.length=0}
   else if(BT[o.k].inp){const R=BT[o.k];if(o.t>=0){for(const k in R.inp)o.buf[k]+=R.inp[k];o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(let i=0;i<o.out;i++)bag.push(R.out);o.out=0}
   return bag.length-n0}
-function demolish(x,y,noTent){if(x<0||y<0||x>=MW||y>=MH)return;const o=grid[y*MW+x];if(!o){const f=noTent?null:tentAt(x,y);if(f)removeTent(f,x,y);return}if(o.k==='auto')return;
+function demolish(x,y,noTent){if(x<0||y<0||x>=MW||y>=MH)return;const o=grid[y*MW+x];if(!o){const f=noTent?null:tentAt(x,y);if(f)removeTent(f,x,y);return}if(o.k==='auto'||o.k==='tor')return;
   sfx('demo',x*T+16,y*T+16);const got=unloadTo(o,st.player.bag);if(got)pop(x*T+16,y*T-6,'+'+got+' in die Tüte','#cfe8ff');
   if(o.k==='belt'){grid[y*MW+x]=null;belts.splice(belts.indexOf(o),1);st.money+=50+(o.b?WIDE_COST:0)}
   else{for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)grid[(o.y+j)*MW+o.x+i]=null;blds.splice(blds.indexOf(o),1);st.money+=o.paid;
@@ -118,12 +118,12 @@ function buyUp(i){const u=UPS[i],p=upPrice(u);if(st.up[u.k]>=u.max||st.money<p)r
 // Spielstand Version 2: merkt sich auch, was auf Baendern, in Sortierern, Verteilern, Kreuzungen, Maschinen und in der
 // Warteschlange der Annahme liegt. Was Sammler gerade tragen, wird ins Lager ihrer Station gelegt. Version 1 laedt weiterhin.
 function save(){if(ui.tut)return;try{const bits=new Uint8Array(Math.ceil(items.length/8));items.forEach((it,i)=>{if(!it.alive)bits[i>>3]|=1<<(i&7)});let s='';for(let i=0;i<bits.length;i++)s+=String.fromCharCode(bits[i]);
-  localStorage.setItem(saveKey(),JSON.stringify({v:2,ws:ui.seed,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
+  localStorage.setItem(saveKey(),JSON.stringify({v:2,hof:hofOn()?Object.assign({},st.hof,{tb:tors.map(q=>q.buf)}):undefined,ws:ui.seed,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
     auto:{q:AUTO.q,acc:AUTO.acc},belts:belts.map(t=>t.b?[t.x,t.y,t.dir,t.item,t.prog,t.from,[t.b.item,t.b.prog,t.b.from]]:[t.x,t.y,t.dir,t.item,t.prog,t.from]),
-    blds:blds.filter(b=>b.k!=='auto').map(b=>({k:b.k,x:b.x,y:b.y,dir:b.dir,filter:b.filter,paid:b.paid,buf:isSt(b)?b.buf.concat(...b.helpers.map(h=>h.load)):b.buf,out:b.out,made:b.made,t:b.t,item:b.item,from:b.from,it:b.it,dr:b.dr,ind:b.inD||undefined}))}))}catch(e){}}
+    blds:blds.filter(b=>b.k!=='auto'&&b.k!=='tor').map(b=>({k:b.k,x:b.x,y:b.y,dir:b.dir,filter:b.filter,paid:b.paid,buf:isSt(b)?b.buf.concat(...b.helpers.map(h=>h.load)):b.buf,out:b.out,made:b.made,t:b.t,item:b.item,from:b.from,it:b.it,dr:b.dr,ind:b.inD||undefined}))}))}catch(e){}}
 function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;const d=JSON.parse(raw);if(d.v!==1&&d.v!==2)return;if(d.seed!=null&&d.seed!==WORLD_SEED)return;if((d.ws||0)!==ui.seed)return;
-  if((d.n||8260)!==items.length){toast('Die Wiese ist neu angelegt. Der alte Spielstand passt nicht mehr.');return}
-  st.money=d.money;st.earned=d.earned;st.t=d.t;Object.assign(st.up,d.up);st.sold=d.sold;while(st.sold.length<15)st.sold.push(0);st.ph=d.ph==null?GOALS.length-1:d.ph;st.viaBelt=d.viaBelt||0;st.rest=d.rest||null;
+  if((d.n==null?8260:d.n)!==items.length){toast('Die Wiese ist neu angelegt. Der alte Spielstand passt nicht mehr.');return}
+  st.money=d.money;st.earned=d.earned;st.t=d.t;Object.assign(st.up,d.up);st.sold=d.sold;while(st.sold.length<19)st.sold.push(0);if(d.hof&&hofOn()){st.hof=d.hof;tors.forEach((q,i)=>{q.buf=(d.hof.tb&&d.hof.tb[i])||[]});delete st.hof.tb}st.ph=d.ph==null?GOALS.length-1:d.ph;st.viaBelt=d.viaBelt||0;st.rest=d.rest||null;
   // Die Verbesserung der Annahme gibt es nicht mehr (die Annahme soll der Engpass bleiben). Bezahlte Stufen werden erstattet.
   {let r=0;for(const u of UPS)while(st.up[u.k]>u.max){st.up[u.k]--;r+=upPrice(u)}if(r){st.money+=r;toast('Gestrichene Stufen erstattet: '+euro(r))}}// E-015: Stufen ueber dem Hoechstwert zurueckzahlen
   if(st.up.auto){let r=0;for(let l=0;l<st.up.auto;l++)r+=Math.round(500*Math.pow(1.6,l)/10)*10;st.money+=r;toast('Ausbau der Annahme erstattet: '+euro(r))}delete st.up.auto;
