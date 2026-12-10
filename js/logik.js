@@ -21,8 +21,8 @@ function accept(b,ty,dir){
   if(b.k==='auto'){if(ty>=RAW&&!JUNK(ty)){sfx(ty===7||ty>=12?'pal':'sale',b.x*T+32,b.y*T+48);st.viaBelt++;st.sold[ty]++;pay(TY[ty].val,b.x*T+50,b.y*T+20,'#ffd23e',true);return true}if(b.q.length<AUTO_CAP){st.viaBelt++;b.q.push(ty);return true}return false}
   if(b.k==='cross'){const a=dir%2;if(b.it[a]>=0)return false;b.it[a]=ty;b.dr[a]=dir;b.wt[a]=0.45/bspd();return true}
   if(b.k==='split'||b.k==='sort'){if(b.item>=0)return false;b.item=ty;b.wait=0.45/bspd();b.from=dir;return true}
-  if(b.k==='lager'){if(b.buf.length>=BT.lager.cap)return false;b.buf.push(ty);return true}
-  const R=BT[b.k].inp;if(R&&R[ty]!=null&&b.buf[ty]<R[ty]*2){b.buf[ty]++;return true}return false}
+  if(b.k==='lager'){if(b.buf.length>=BT.lager.cap)return false;b.buf.push(ty);b.inD|=1<<dir;return true} // inD merkt sich, aus welcher Richtung Ware hereinkommt: Diese Seite ist Zulauf, nie letzter Ausweg (E-033 a)
+  const R=BT[b.k].inp;if(R&&R[ty]!=null&&b.buf[ty]<R[ty]*2){b.buf[ty]++;b.inD|=1<<dir;return true}return false}
 // Ausgang = angrenzendes Band, das vom Gebaeude wegfuehrt. Ein Sortierer reicht an einen Nachbarn nur geradeaus weiter,
 // in eine Kreuzung ebenso, sonst landet ein Stueck in einem Nachbarn ohne Ausweg. Haengt es laenger als zwei Sekunden fest, ist jeder Nachbar recht.
 // Abnehmer direkt am Sortierer oder Verteiler: Annahme oder Maschine. Durchlaufende Ware geht geradeaus hinein, wie von einem Band (seit Version 49).
@@ -38,15 +38,27 @@ function pushOut(b,ty,ex){const c=[],pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){if(d===ex)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
     if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4&&crossAway(o,d))))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,ty,b))))c.push(x,y,d)}}
   if(pass&&!c.length)c.push(...sideOuts(b,ex));
+  if(!pass&&!isSt(b)&&!c.length)c.push(...lastOuts(b,ty)); // E-033 a: ohne Band und Bruecke nimmt eine Maschine auch einen anliegenden Verteiler oder Sortierer
   const n=c.length/3;for(let i=0;i<n;i++){const j=((b.rr+i)%n)*3;if(tryPush(c[j],c[j+1],ty,c[j+2])){b.rr=(b.rr+i+1)%n;return true}}return false}
 // Kurve direkt am Verteiler oder Sortierer: Ohne geraden Ausgang nimmt auch ein Band daneben, das quer wegfuehrt
 function sideOuts(b,ex){const c=[];for(let d=0;d<4;d++){if(d===ex)continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&o.k==='belt'&&o.dir%2!==d%2)c.push(x,y,d)}return c}
 // Hat ein Verteiler oder Sortierer einen geraden Ausgang fuer durchlaufende Ware? Sonst gilt die Kurve
 function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d===ex)continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))return true}return false}
 // Zahl der moeglichen Ausgaenge eines Gebaeudes, gleiche Nachbarschaft wie pushOut
+// Letzter Ausweg fuer Maschinen und Lager (E-033 a, Version 85, Till am 10.12.2026): Fuehrt kein Band und keine Bruecke weg, zaehlt ein anliegender Verteiler oder Sortierer als Ausgang,
+// auch hinter einer Bruecke. Mit einem Band am Ausgang bleibt alles wie vorher, sonst liefe fertige Ware in bestehenden Anlagen in die Zufuhr.
+// outVia() unterscheidet Ausgang und Zulauf: Geradeaus hinter den Kleinteilen muss ein Band wegfuehren oder ein Abnehmer stehen, der die Sorte braucht, oder das letzte Kleinteil hat seitlich ein Band, das wegfuehrt.
+// Dazu merkt sich jedes Gebaeude in inD, von welcher Seite schon Ware hereinkam (auch ueber einen Abzweig von der Seite): Dorthin gibt es nie ab. inD steht im Spielstand.
+// Zeigt dort ein Band auf die Kleinteile zu, ist es der Zulauf: Dann gibt die Maschine nichts hinein. Die einfache Fassung schob am Ende jeder Kette die Ware zurueck, Lager blieben leer (tests/kombi.js).
+function outVia(o,d,ty,b){let x=o.x,y=o.y,q=o,s=null;for(let n=0;n<8&&q&&small(q);n++){if(q.k!=='cross')s=q;x+=DX[d];y+=DY[d];q=x<0||y<0||x>=MW||y>=MH?null:grid[y*MW+x]}
+  if(!s||(q&&small(q)))return false;if(q&&q.k==='belt')return q.dir!==(d+2)%4;
+  if(q&&q!==b&&sink(q))return q.k==='auto'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null));
+  for(const e of [(d+1)%4,(d+3)%4]){const tx=s.x+DX[e],ty2=s.y+DY[e];if(tx<0||ty2<0||tx>=MW||ty2>=MH)continue;const t=grid[ty2*MW+tx];if(t&&t.k==='belt'&&t.dir===e)return true}return false}
+function lastOuts(b,ty){const c=[];for(let d=0;d<4;d++){if(b.inD>>((d+2)%4)&1)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&small(o)&&outVia(o,d,ty,b))c.push(x,y,d)}}return c}
 function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,null,b))))c++}}return c+(pass?sideOuts(b,-1).length/3:0)}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,null,b))))c++}}return c+(pass?sideOuts(b,-1).length/3:!isSt(b)&&!c?lastOuts(b).length/3:0)}
 // Wartet ein Stueck nur, weil die Maschine am Ende der Strecke von dieser Sorte genug hat (oder ein Zwischenlager voll ist)? Dann ist das Rueckstau, kein Fehler.
 // Seit Version 71 warnt eine Kreuzung in dem Fall nicht mehr: Tills Kistenpacker waren mit Leerkaesten satt, die Kreuzung davor zeigte dauernd ein Warnzeichen.
 function sated(x,y,d,ty){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;

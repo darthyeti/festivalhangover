@@ -149,6 +149,10 @@ bewusst und nach Freigabe aendern.
   Ausnahme seit Version 81 (Till am 07.12.2026): Maschinen und Lager geben in eine Kreuzung direkt an ihnen ab, wenn dahinter ein Weiterweg liegt (`crossAway`). Tills Pressen standen direkt unter einem querenden Band, die Bruecken darueber waren ihr einziger Ausgang, beide meldeten Stau.
   Enger seit Version 84 (08.12.2026, beim systematischen Durchgehen gefunden): Fuer Maschinen und Lager zaehlt hinter der Kreuzung nur ein Band, die Annahme, ein Lager (nicht von Lager zu Lager) oder eine Maschine, deren Rezept die Sorte braucht (`crossAway` mit `hard`).
   Sonst gab eine Maschine ihre Ware ueber die Bruecke zurueck in den eigenen Zulauf (Verteiler, Bruecke, Maschine), ein Lager schob alles zurueck und blieb leer.
+  Letzter Ausweg (E-033 a, Version 85, Till am 10.12.2026): Hat eine Maschine oder ein Lager gar keinen Ausgang nach diesen Regeln, zaehlt ein anliegender Verteiler oder Sortierer als Ausgang, auch hinter einer Bruecke (`lastOuts`).
+  Mit einem Band am Ausgang nimmt sie nur das Band, bestehende Anlagen verhalten sich wie vorher. Die fertige Ware laeuft dann in dem Strang mit, an dem das Kleinteil haengt.
+  Zulauf ist nie Ausgang: `outVia()` prueft den Weg hinter den Kleinteilen (Band, das wegfuehrt, passender Abnehmer oder seitliches Band am letzten Kleinteil), und `b.inD` merkt sich je Gebaeude, von welcher Seite Ware hereinkam (im Spielstand als `ind`, Versetzen setzt es zurueck).
+  Die erste, einfache Fassung schob am Ende jeder Kette die Ware zurueck und liess Lager leer: Das fiel nur durch `tests/kombi.js` auf.
 - Ueberlauf am Sortierer (seit Version 31): Ist der Auswurf voll, laeuft die eigene Sorte nur weiter, wenn `drains(b)` in `logik.js` auf dem Weiterweg
   einen Abnehmer findet (Annahme oder Maschine mit passendem Rezept). Sonst wartet sie. Das Ergebnis liegt in `drainC` und gilt, bis `beltOrder()` neu laeuft.
   Grund: Tills Zeltkette stand dauerhaft, weil uebergelaufene Planen in einem Sortierer ohne Weiterweg steckten.
@@ -274,7 +278,7 @@ bewusst und nach Freigabe aendern.
   `http://localhost:8000/` oeffnen, oder die Pages-Adresse nutzen.
 - Rauchtest: `node tests/smoke.js` (Playwright mit Chromium, startet selbst einen
   Server). Vor jedem Commit an Spielcode ausfuehren.
-- Kombinationen: `node tests/kombi.js` baut 270 kurze Ketten aus Verteiler, Sortierer, Bruecke, Maschine und Lager und prueft, dass Ware ankommt und nichts zuruecklaeuft (rund zehn Sekunden).
+- Kombinationen: `node tests/kombi.js` baut 271 kurze Ketten aus Verteiler, Sortierer, Bruecke, Maschine und Lager und prueft, dass Ware ankommt und nichts zuruecklaeuft (rund zehn Sekunden).
   Laeuft am Ende des Rauchtests mit. Wer `pushOut`, `crossAway` oder `accept` aendert, laesst es zuerst laufen und ergaenzt neue Bauformen dort.
 - Testspieler: `node tests/bot.js [--stations 2] [--belt 0] [--range 2] [--items N] [--double] [--minutes 240]`
   spielt eine ganze Partie automatisch (rund eine Minute Rechenzeit) und gibt Zeiten je Ziel,

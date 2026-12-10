@@ -1,6 +1,6 @@
 // Kombinationen aus Verteiler, Sortierer, Bruecke, Maschine und Lager (Till am 08.12.2026: systematisch durchgehen).
 // Baut 270 kurze Ketten auf der Uebungswiese: Zulauf (Band oder Maschine), ein bis drei Kleinteile, Ende (Band, Maschine, Lager), gerade und als Abzweig.
-// Erwartet: Ware kommt an, nichts laeuft zurueck in den Zulauf. Bewusst ohne Durchfluss: Maschine direkt oder ueber Bruecken an Verteiler oder Sortierer.
+// Erwartet: Ware kommt an, nichts laeuft zurueck in den Zulauf. Dazu ein Fall mit Band und Verteiler an derselben Maschine: Dann nimmt sie nur das Band (E-033 a).
 // Aufruf: node tests/kombi.js (rund zehn Sekunden). Laeuft auch am Ende des Rauchtests. Wer pushOut, crossAway oder accept in logik.js aendert, schaut hier zuerst.
 const {chromium}=require('playwright');const {spawn}=require('child_process');
 (async()=>{const sv=spawn('python3',['-m','http.server','8130'],{cwd:require('path').join(__dirname,'..'),stdio:'ignore'});await new Promise(r=>setTimeout(r,800));
@@ -28,9 +28,13 @@ const res=await p.evaluate(()=>{const G=__G,out=[];G.startTut();const K=['split'
   for(const src of ['belt','mach'])for(const seq of seqs)for(const end of ['belt','mach','lager'])out.push(run(src,seq,end,false));
   const s2=[];for(const a of K){s2.push([a]);for(const b of K)s2.push([a,b])}
   for(const seq of s2)for(const end of ['belt','mach','lager'])out.push(run('belt',seq,end,true));
+  {wipe();G.build('pd',32,12);const M=G.blds.find(q=>q.k==='pd');for(let y=11;y>7;y--)G.setBelt(32,y,3);for(let x=34;x<40;x++)G.setBelt(x,12,0);G.setRot(1);G.beltSwap('split',34,12);let up=0,side=0;
+    for(let i=0;i<160;i++){M.buf[0]=24;G.step(0.25);for(const t of G.belts)if(t.item===4){if(t.x===32&&t.y===8){t.item=-1;up++}if(t.y===12&&t.x===39){t.item=-1;side++}}}
+    out.push({src:'mach',seq:'Band und Verteiler',end:'belt',side:false,n:up,n2:0,built:true,leak:side})}
   G.endTut();return out});
 const need=r=>r.end==='mach'?4:5;
-const exp=r=>r.src==='mach'&&/^(cross>)*s/.test(r.seq);const bad=res.filter(r=>!exp(r)&&(!r.built||r.leak||r.n<need(r)||(r.side&&r.n2<5)));console.log('erwartet ohne Durchfluss (Maschine direkt an Verteiler oder Sortierer)',res.filter(exp).length);
+// Seit E-033 a (Version 85) gibt eine Maschine ohne Band auch in Verteiler und Sortierer ab: Es gibt keine erwarteten Ausfaelle mehr.
+const bad=res.filter(r=>(!r.built||r.leak||r.n<need(r)||(r.side&&r.n2<5)));
 console.log('Faelle',res.length,'nicht gebaut',res.filter(r=>!r.built).length,'ohne Durchfluss',bad.length);
 for(const r of bad)console.log(JSON.stringify(r));
 await b.close();sv.kill();process.exit(bad.length?1:0)})().catch(e=>{console.error(e);process.exit(1)});
