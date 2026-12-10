@@ -131,6 +131,29 @@ Messung mit den Zahlen von Version 89 (eine Partie): Stufe 2 nach 0:56, 3 nach 3
 6 nach 18:13, 7 nach 20:45, 8 nach 23:23, geschlossen nach rund 39 Minuten mit 6 Eilauftraegen und 0 Fehlwuerfen.
 Die Partien streuen um ein bis zwei Minuten, weil die Ladungen gewuerfelt sind.
 
+## D-13 Der erste Schritt wird gezeigt (Version 90)
+
+Entscheidung: Solange kein Greifer steht, pulsiert der Rahmen um den Haufen und traegt die Aufschrift
+"Greifer in diesen Rahmen stellen".
+
+Begruendung: Der Hof beginnt leer, ohne Figur und ohne Wiese. Ohne Greifer passiert nichts ausser dass der Haufen
+waechst. Ein Tutorial gibt es nicht, also muss der erste Schritt im Bild stehen.
+
+## D-14 Banner beim Stufenwechsel (Version 90)
+
+Entscheidung: Fuenf Sekunden lang steht die neue Stufe mit den Zeichen der neuen Maschinen und der neuen Ware im Lkw
+in der Bildmitte.
+
+Begruendung: Der Stufenwechsel ist die Belohnung des Modus. Eine Textmeldung allein ging im Betrieb unter, und sie
+nannte nur Namen. Das Banner zeigt dieselben Zeichen, die danach im Dock aufleuchten.
+
+## D-15 Schnellere Baender auch am Haufen (Version 90)
+
+Entscheidung: Die Verbesserung der Baender steht im Fenster des Haufens, nicht nur im Fenster des Restmuells.
+
+Begruendung: Auf der Wiese haengen die Verbesserungen an der Annahme. Im Hof ist die Annahme der Restmuell, dort sucht
+sie niemand. Den Haufen tippt jeder an, sobald er voll wird, und genau dann braucht man die schnelleren Baender.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
