@@ -140,6 +140,7 @@ bewusst und nach Freigabe aendern.
   Eilauftraege (`st.hof.o`, `nextOrder()`) laufen ab Stufe 2 daneben und bringen nur Geld. Spielstand `-hof3`, Bestwert `festivalhangover-best-hof3` (Stufe mal 1000 plus Eilauftraege). `HOF_ORDERS` gibt es nicht mehr.
   Bildzeichen: `hIcon()` zeichnet das Piktogramm je Maschine (Dock, Dach, Uebersicht), `gIcon()` das Zeichen je Stoffgruppe. Neue Hofmaschinen brauchen einen Zweig in `hIcon()` und einen Eintrag in `MT`.
   `drawOrder()` ist die Stufenkarte, `drawBook()` die Uebersicht der Linien (`ui.book`, das Spiel steht solange). Die Infokarte im Dock zeigt Rezepte als Bildfolge.
+  Version 90: `drawLvUp()` zeigt beim Stufenwechsel fuenf Sekunden ein Banner (`ui.lvT`), ohne Greifer pulsiert der Rahmen um den Haufen mit Aufschrift, die Baender-Verbesserung steht auch im Fenster des Haufens.
   Testspieler: `node tests/hofbot.js [--minutes 90] [--shot bild.png]`. Wer Preise, Praemien, Ziele oder den Takt aendert, laesst ihn laufen und traegt die Messung in `HOF_DESIGN.md` nach.
   Abriss legt Ware im Hof zurueck auf den Haufen. `goals()` und `finish()` tun im Hof nichts. Offen: Testspieler und Tutorial kennen den Hof nicht, alle Zahlen sind geschaetzt und noch nie von Hand durchgespielt.
   Ich hatte drei einzelne Schritte empfohlen, Till wollte alles auf einmal: Fehler in den Grundlagen (Greifer, Takt) koennen deshalb erst jetzt auffallen.
