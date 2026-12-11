@@ -20,7 +20,7 @@ const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Gl
  {n:'Scherben',val:120,col:'#6fb08a'},{n:'Glasblöcke',val:700,col:'#8fd6c0'},{n:'Papierrollen',val:650,col:'#efe6d0'}]; // 15 bis 27: Wertstoffhof (E-034 a, E-035 b)
 // Wertstoffhof (E-035 b): Stoffgruppen fuer Grobsortierer und Endlager. Gemischte Ware (volle Kaesten, Paletten, Getraenkepaletten, Container) hat keine Gruppe: Sie muss erst durch den Entpacker.
 const GRP=[{n:'Metall',col:'#8fa3b5',c:'M'},{n:'Kunststoff',col:'#e0b23a',c:'K'},{n:'Glas',col:'#57b89a',c:'G'},{n:'Papier',col:'#c8a06a',c:'P'}],
- GRP_OF={0:0,4:0,9:0,11:0,17:0,18:0,19:0,20:0,21:0,1:1,3:1,5:1,8:1,10:1,22:1,23:1,24:1,2:2,25:2,26:2,15:3,16:3,27:3},fm=(f,ty)=>f>=100?GRP_OF[ty]===f-100:f===ty;
+ GRP_OF={0:0,4:0,9:0,11:0,17:0,18:0,19:0,20:0,21:0,1:1,3:1,5:1,8:1,10:1,22:1,23:1,24:1,2:2,25:2,26:2,15:3,16:3,27:3},fm=(f,ty)=>f===104?UNP[ty]!=null:f>=100?GRP_OF[ty]===f-100:f===ty; // 104 (Version 91): alle gemischte Ware, ein Sortierer reicht fuer den Entpacker
 // Im Hof ist die Ware aus dem Hauptspiel Rohstoff: eigene Preise, die Tiefe der Verarbeitung lohnt (je Stufe rund das Anderthalbfache). setTools() stellt TY.val um.
 const VAL_H={2:3,3:50,4:150,5:100,6:60,7:800,10:130,11:200,12:500,13:600,15:4,16:120,17:12,18:260},VAL_W=TY.map(t=>t.val);
 // Entpacker: Was in gemischter Ware steckt. Ein Stueck hinein, der Inhalt einzeln heraus.
@@ -29,7 +29,7 @@ const UNP={7:[4,4,4,4,5,5,5,5],13:[10,10,10,11,11],12:[6,6,6,6,6,6,6,6,6,6,6,6],
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=90,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=91,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -79,7 +79,7 @@ const HOF_LV=[
  {t:'Dosenballen schmelzen',how:'Ab jetzt bringen die Lkw auch Dosenballen. Der Schmelzofen macht Aluschmelze daraus, sie gehört ins Endlager Metall.',ty:19,need:10,r:20000,add:[[4,5]],open:['ofen','wide'],tt:24},
  {t:'Zweite Verarbeitung',how:'Gießerei und Extruder veredeln weiter: Schmelze wird zu Alubarren, Flakes werden zu Granulat. Die zweite Stufe bringt rund das Dreifache.',ty:20,need:8,r:30000,add:[],open:['gie','ext'],tt:21},
  {t:'Schrott und Elektro',how:'Neu im Lkw: Elektroschrott und Schrottbündel. Der Schredder macht Metallgranulat, das Walzwerk braucht Granulat und Schrottbündel für Stahlträger.',ty:21,need:6,r:40000,add:[[17,4],[11,2]],open:['shr','walz'],tt:18},
- {t:'Kästen auspacken',how:'Volle Kästen sind gemischte Ware: Kein Endlager nimmt sie. Der Entpacker holt Glas und Leerkasten heraus, der Glasbrecher macht Scherben.',ty:25,need:12,r:50000,add:[[6,2.5]],open:['ent','bre'],tt:15},
+ {t:'Kästen auspacken',how:'Volle Kästen sind gemischte Ware: Kein Endlager nimmt sie. Ein Sortierer auf der Gruppe Gemischt führt sie dem Entpacker zu, der holt Glas und Leerkasten heraus. Der Glasbrecher macht Scherben.',ty:25,need:12,r:50000,add:[[6,2.5]],open:['ent','bre'],tt:15},
  {t:'Feinware',how:'Planenballen kommen dazu. Folienanlage (Planenballen und Granulat), Glashütte und Papierfabrik sind die letzten Maschinen.',ty:24,need:6,r:65000,add:[[10,3]],open:['fol','hut','pf'],tt:12},
  {t:'Endausbau',how:'Jetzt kommt alles: Paletten, Container und Getränkepaletten müssen durch den Entpacker. Die Lkw werden immer mehr. Halte durch und erfülle Eilaufträge.',add:[[7,1],[13,1],[12,0.6]],open:[],tt:10}],
  HOF_OPEN=(()=>{const o={};HOF_LV.forEach((L,i)=>{for(const k of L.open)o[k]=i});return o})(), // Bauteil -> Stufe (ab 0), ab der es frei ist. Was hier fehlt, ist von Anfang an frei
