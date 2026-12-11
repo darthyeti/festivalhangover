@@ -174,6 +174,19 @@ Paletten, Getraenkepaletten und Container aus.
 Begruendung: Der Entpacker nimmt vier Sorten, Till haette vier Sortierer davor gebraucht. Das ist Fummelei ohne
 Entscheidung. Die Luecke hatte ich beim Bau uebersehen.
 
+## D-18 Weniger Kaesten im Lkw (Version 93, von Till gefunden am 11.12.2026)
+
+Volle Kaesten im Lkw: Gewicht 2,5 auf 0,8. Getraenkepaletten: 0,6 auf 0,1.
+
+Begruendung: Ich hatte die Ladung nach Stueck im Lkw gewichtet, nicht nach dem, was nach dem Auspacken auf den Baendern liegt.
+Ein voller Kasten wird zu 13 Stueck, eine Getraenkepalette ueber 12 Kaesten zu 156. Im Endausbau waren damit rund 77 % der
+Ware Glas und Leerkaesten (Stufe 7: knapp 60 %), bei einem Lkw alle zehn Sekunden ueber acht Stueck Glas je Sekunde.
+Till spielte bis Stufe 8 (39:59) und fragte, ob es nicht sehr viele Getraenkekisten seien. Jetzt rund 40 % im Endausbau, 30 % in Stufe 7.
+Der Kasten behaelt 12 Flaschen wie auf der Wiese. Wer `add` oder `UNP` aendert, rechnet den Anteil nach dem Auspacken nach.
+
+Messung Testspieler: Stufe 6 nach 16:58, Stufe 7 nach 22:38, Stufe 8 nach 24:22, geschlossen nach 40:08 (vorher rund 37),
+8 Eilauftraege erledigt, 3 verpasst, 0 Fehlwuerfe. Stufe 6 (12 Scherben) dauert 5:40.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
