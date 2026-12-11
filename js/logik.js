@@ -182,7 +182,7 @@ function finish(){if(hofOn())return;let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0
 // st.hof: lv Stufe (ab 0), lt Beginn der Stufe, ls Stand des Stufenziels bei Beginn, tt Sekunden bis zum naechsten Lkw, w wartende Lkw, lost abgewiesene, done und miss Eilauftraege, bad Fehlwuerfe, rest Stueck im Restmuell,
 // tr Zeit des letzten Abkippens, o der Eilauftrag (ty, n, s0, dl, r) oder null, on Zeitpunkt des naechsten, oc Zaehler, over Zeitpunkt der Schliessung. Nach HOF_OUT abgewiesenen Lkw ist Schluss.
 // Takt: Jede Stufe hat ihre Pause zwischen zwei Lkw (30 bis 10 s). Wer in einer Stufe trödelt, bekommt je Minute eine Viertelsekunde weniger (hoechstens 4 s). Im Endausbau sinkt die Pause bis auf 5 s, danach waechst die Ladung.
-const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-h.lt)/60;return h.lv<HOF_LV.length-1?L.tt-Math.min(4,m*0.25):Math.max(5,L.tt-m*0.4)};
+const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-h.lt)/60;return h.lv<HOF_LV.length-1?L.tt-Math.min(4,m*0.25):Math.max(5,L.tt-m*0.3)};
 const hofN=()=>{const h=st.hof;return h&&h.lv===HOF_LV.length-1?Math.min(60,HOF_LOAD+Math.floor(Math.max(0,(st.t-h.lt)/60-12.5)*2)):HOF_LOAD};
 function grNear(b){const dx=Math.max(pile.x-(b.x+b.w),b.x-(pile.x+pile.w),0),dy=Math.max(pile.y-(b.y+b.h),b.y-(pile.y+pile.h),0);return Math.max(dx,dy)<=GR_R}
 function newHof(){return{lv:0,lt:0,ls:0,tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,on:0,oc:0,over:0}}
