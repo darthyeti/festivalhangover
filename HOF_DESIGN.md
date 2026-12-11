@@ -187,6 +187,20 @@ Der Kasten behaelt 12 Flaschen wie auf der Wiese. Wer `add` oder `UNP` aendert, 
 Messung Testspieler: Stufe 6 nach 16:58, Stufe 7 nach 22:38, Stufe 8 nach 24:22, geschlossen nach 40:08 (vorher rund 37),
 8 Eilauftraege erledigt, 3 verpasst, 0 Fehlwuerfe. Stufe 6 (12 Scherben) dauert 5:40.
 
+## D-19 Keine Getraenkepaletten im Lkw, Endausbau beginnt sanfter (Version 94, von Till gefunden am 11.12.2026)
+
+Getraenkepaletten kommen nicht mehr per Lkw. Der Endausbau beginnt mit einem Lkw alle 12 statt 10 Sekunden,
+der Takt zieht um 0,3 statt 0,4 Sekunden je Minute an.
+
+Begruendung: Till in seiner zweiten Partie (Stufe 8, 32:58): Mit den Getraenkepaletten wird es schlagartig zu voll.
+Eine Getraenkepalette wird zu 12 vollen Kaesten und die zu 156 Stueck, als Schub. Seltener machen (D-18) hilft gegen einen
+Schub nicht. Dazu kamen in Stufe 8 drei gemischte Sorten und ein schnellerer Takt auf einmal: Die Menge nach dem Auspacken
+verdoppelte sich von Stufe 7 auf 8 (2,3 auf 4,7 Stueck je Sekunde), jetzt steigt sie um rund 30 %.
+Der Druck im Endausbau soll aus der wachsenden Ladung kommen, die man kommen sieht, nicht aus einem Sprung.
+`UNP` kennt die Getraenkepalette weiter, alte Spielstaende mit Paletten auf dem Haufen laufen.
+
+Messung Testspieler: Stufe 8 nach 24:17, geschlossen nach 44:43 (vorher 40:08), 7 Eilauftraege erledigt, 4 verpasst, 0 Fehlwuerfe.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
