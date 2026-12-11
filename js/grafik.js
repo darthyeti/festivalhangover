@@ -541,7 +541,7 @@ function drawBook(){if(!ui.book)return;if(!hofOn()){ui.book=false;return}btns=[]
   let col=0,ry=y+82;HOF_CHAINS.forEach((Cn,ci)=>{if(ci===3){col=1;ry=y+82}const bx=x+24+col*552;grpBadge(bx+15,ry+rh/2-6,Cn.g,13);txt(Cn.g<0?'Gemischt':GRP[Cn.g].n,bx+15,ry+rh/2+20,9.5,'#cfd8cf','center',true);
     Cn.rows.forEach(R=>{let cx=bx+96;R.forEach((t,i)=>{if(i){ctx.strokeStyle='#6f7a80';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx-58,ry+rh/2-8);ctx.lineTo(cx-44,ry+rh/2-8);ctx.moveTo(cx-48.5,ry+rh/2-12);ctx.lineTo(cx-44,ry+rh/2-8);ctx.lineTo(cx-48.5,ry+rh/2-4);ctx.stroke()}tok(t,cx,ry+rh/2-6);cx+=102});ry+=rh});
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(bx,ry+1,520,1);ry+=9});
-  txt('Gelb beschriftet: kommt schon mit dem Lkw. Gemischte Ware nimmt kein Endlager an, sie muss erst durch den Entpacker.',x+24,y+hh-18,10.5,'#8f9aa0','left')}
+  txt('Gelb beschriftet: kommt schon mit dem Lkw. Gemischte Ware nimmt kein Endlager an, sie muss erst durch den Entpacker. Leerkästen sind Kunststoff: direkt ins Endlager.',x+24,y+hh-18,10.5,'#8f9aa0','left')}
 function drawGoal(){if(hofOn()){drawOrder();return}if(st.ph>=GOALS.length-1)return; // letztes Ziel: nichts mehr freizuschalten, Fortschritt und Medaille stehen in der Kopfleiste
   const G=GOALS[st.ph],x=10,y=TOPY+8,w=404,v=Math.min(G.need,G.val(st)),k=v/G.need,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
   card(x,y,w,h,14);
