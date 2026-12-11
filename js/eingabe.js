@@ -50,7 +50,7 @@ function pUp(e){const had=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.si
     // Im Baumodus waehlt ein Tipp auf ein vorhandenes Gebaeude es aus (Till, 30.11.2026: Nach dem Setzen kam man nicht an den Sortierer, ohne erst auf Laufen zu wechseln).
     // Ein frisch gesetzter Sortierer ist sofort ausgewaehlt, damit Sorte und Auswurf gleich einstellbar sind. Das Werkzeug bleibt, Reihen lassen sich weiter bauen.
     const tx=Math.floor(w.x/T),ty=Math.floor(w.y/T),u=tx>=0&&ty>=0&&tx<MW&&ty<MH?grid[ty*MW+tx]:null;let nb=null;
-    if(u&&u.k!=='belt'){if(ui.tool==='sort'&&u.k==='sort'&&ui.sel===u)u.filter=nextSort(u.filter);else{ui.sel=u;sfx('sel',null,null,u.k)}}
+    if(u&&u.k!=='belt'){if(ui.tool==='sort'&&u.k==='sort'&&ui.sel===u){if(hofOn()){u.off=!u.off;ui.orderDirty=true}else u.filter=nextSort(u.filter)}else{ui.sel=u;sfx('sel',null,null,u.k)}}
     else if(ui.tool==='cross'&&o&&o.k==='belt')crossOver(g.x,g.y);else if((ui.tool==='split'||ui.tool==='sort')&&o&&o.k==='belt')nb=beltSwap(ui.tool,g.x,g.y);else nb=build(ui.tool,g.x,g.y);
     if(nb&&nb.k==='sort')ui.sel=nb;else if(nb)ui.sel=null}
   else if(a.type==='move'&&ui.move&&ptr.inView){const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;const b=ui.move,g=movePos();if(moveTo(b,g.x,g.y)){ui.move=null;ui.sel=b}}

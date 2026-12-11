@@ -70,7 +70,7 @@ function sated(x,y,d,ty){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>
     const R=BT[o.k]&&BT[o.k].inp;return!!(R&&R[ty]!=null&&o.buf[ty]>=R[ty]*2)}return false}
 // Dasselbe fuer Sortierer und Verteiler (Version 72): Alle Wege, auf denen das wartende Stueck weiterkoennte, enden vor einem satten Abnehmer.
 // Die eigene Sorte am Sortierer geht in Pfeilrichtung, fremde Ware ueberall sonst hin. Kann die eigene Sorte ueberlaufen (drains), staut es dahinter wirklich.
-function satedOut(b){const ty=b.item,own=b.k==='sort'&&fm(b.filter,ty);if(own)return sated(b.x,b.y,b.dir,ty)&&!drains(b);let n=0;
+function satedOut(b){const ty=b.item,own=b.k==='sort'&&!b.off&&fm(b.filter,ty);if(own)return sated(b.x,b.y,b.dir,ty)&&!drains(b);let n=0;
   for(let d=0;d<4;d++){if(d===(b.from+2)%4||(b.k==='sort'&&d===b.dir))continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
     if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o))continue;if(!sated(b.x,b.y,d,ty))return false;n++}return n>0}
 // Warum ein Gebaeude gerade nicht weiterkommt, leer wenn alles laeuft. Aendert nichts am Zustand.
@@ -83,7 +83,7 @@ function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Ban
   if(b.k==='ent')return b.oq.length&&b.ow>1.5?stuck():'';
   if(b.k==='lager')return!outCount(b)?'Kein Ausgang: Band wegführen':b.buf.length>=BT.lager.cap?'Lager voll':'';
   // Sortierer am Ende einer Strecke: Eine fremde Sorte (Ueberlauf von weiter vorn) kommt nie wieder heraus. Das ist kein Stau, es fehlt der Weiterweg
-  if(b.k==='sort'&&b.item>=0&&!fm(b.filter,b.item)&&b.wait<-1&&!straightOut(b)&&!sideOuts(b,b.dir).length)return'Falsche Sorte, kein Weiterweg';
+  if(b.k==='sort'&&b.item>=0&&(b.off||!fm(b.filter,b.item))&&b.wait<-1&&!straightOut(b)&&!sideOuts(b,b.dir).length)return'Falsche Sorte, kein Weiterweg';
   if(b.k==='split'||b.k==='sort')return b.item>=0&&b.wait<-1&&!satedOut(b)?stuck():'';
   if(b.k==='cross'){for(let a=0;a<2;a++)if(b.it[a]>=0&&b.wt[a]<-1&&!sated(b.x,b.y,b.dr[a],b.it[a]))return'Stau hinter der Kreuzung';return''}
   return BT[b.k].inp&&b.out>=2?stuck():''}
@@ -96,9 +96,9 @@ function drains(b){const c=drainC.get(b);if(c&&c.f===b.filter&&c.d===b.dir&&c.fr
   const outs=(o,inD,skip)=>{for(let d=0;d<4;d++){if(d===(inD+2)%4||d===skip)continue;const x=o.x+DX[d],y=o.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&!(n.k==='belt'&&n.dir===(d+2)%4))st.push(x,y,d)}};
   outs(b,b.from,b.dir);
   while(st.length&&!v){const d=st.pop(),y=st.pop(),x=st.pop();if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(!o)continue;
-    if(o.k==='auto'||o.k==='end'){v=true;break}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&(ty>=100?Object.keys(R).some(k=>GRP_OF[k]===ty-100):R[ty]!=null)))v=true;continue}
+    if(o.k==='auto'||o.k==='end'){v=true;break}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&(ty>=100?Object.keys(R).some(k=>fm(ty,+k)):R[ty]!=null)))v=true;continue}
     const q=(y*MW+x)*2+(o.k==='cross'?d%2:0);if(seen.has(-q-1))continue;seen.add(-q-1);
-    if(o.k==='belt')st.push(x+DX[o.dir],y+DY[o.dir],o.dir);else if(o.k==='cross')st.push(x+DX[d],y+DY[d],d);else outs(o,d,o.k==='sort'&&o.filter!==ty&&!(ty<100&&fm(o.filter,ty))?o.dir:-1)}
+    if(o.k==='belt')st.push(x+DX[o.dir],y+DY[o.dir],o.dir);else if(o.k==='cross')st.push(x+DX[d],y+DY[d],d);else outs(o,d,o.k==='sort'&&(o.off||(o.filter!==ty&&!(ty<100&&fm(o.filter,ty))))?o.dir:-1)}
   drainC.set(b,{f:b.filter,d:b.dir,from:b.from,v});return v}
 // Baender werden vom Ende jeder Kette her abgearbeitet. So rueckt eine volle Strecke im selben Takt dicht auf,
 // unabhaengig davon, in welcher Reihenfolge sie gebaut wurde.
@@ -114,7 +114,7 @@ function updBld(b,dt){
   // Kreuzung: je Achse ein Platz, das Stueck faehrt in seiner Richtung geradeaus weiter
   if(b.k==='cross'){for(let a=0;a<2;a++){if(b.it[a]<0)continue;b.wt[a]-=dt;if(b.wt[a]<=0&&tryPush(b.x+DX[b.dr[a]],b.y+DY[b.dr[a]],b.it[a],b.dr[a]))b.it[a]=-1}return}
   if(b.k==='split'||b.k==='sort'){if(b.item<0)return;b.wait-=dt;if(b.wait>0)return;
-    if(b.k==='sort'&&fm(b.filter,b.item)){if(tryPush(b.x+DX[b.dir],b.y+DY[b.dir],b.item,b.dir))b.item=-1;else if(b.wait<-0.5&&drains(b)&&pushOut(b,b.item,b.dir))b.item=-1}
+    if(b.k==='sort'&&!b.off&&fm(b.filter,b.item)){if(tryPush(b.x+DX[b.dir],b.y+DY[b.dir],b.item,b.dir))b.item=-1;else if(b.wait<-0.5&&drains(b)&&pushOut(b,b.item,b.dir))b.item=-1}
     else if(pushOut(b,b.item,b.k==='sort'?b.dir:-1))b.item=-1;return}
   if(isSt(b)){updStation(b,dt);return}
   if(b.k==='pile'||b.k==='end')return;
@@ -187,8 +187,10 @@ const hofN=()=>{const h=st.hof;return h&&h.lv===HOF_LV.length-1?Math.min(60,HOF_
 function grNear(b){const dx=Math.max(pile.x-(b.x+b.w),b.x-(pile.x+pile.w),0),dy=Math.max(pile.y-(b.y+b.h),b.y-(pile.y+pile.h),0);return Math.max(dx,dy)<=GR_R}
 function newHof(){return{lv:0,lt:0,ls:0,tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,on:0,oc:0,over:0}}
 // Eilauftrag: eine Sorte, die eine freie Maschine herstellt, aber nicht das laufende Stufenziel. Menge und Lohn wachsen langsam mit der Zahl der Auftraege.
-function nextOrder(h){const P=[];for(const k in HOF_OPEN)if(HOF_OPEN[k]<=h.lv&&BT[k]&&BT[k].inp&&k!=='ent'&&BT[k].out!==HOF_LV[h.lv].ty)P.push(BT[k].out);if(!P.length){h.o=null;h.on=st.t+30;return}
-  const ty=P[(h.oc*7+3)%P.length],n=Math.max(3,Math.round((TY[ty].val>=1000?3:TY[ty].val>=400?5:8)*(1+h.oc*0.06))),v=TY[ty].val*n;h.oc++;h.o={ty,n,r:Math.round((v*0.8+4000)/500)*500,dl:st.t+Math.round(210+n*22),s0:st.sold[ty]}}
+// Zwischenprodukte (Version 91, Till am 11.12.2026): Was eine freie Maschine weiterverarbeitet, kommt hoechstens in jedem zweiten Auftrag, ist gekennzeichnet (z) und besser bezahlt.
+// Dafuer schaltet man den Sortierer vor der naechsten Maschine aus. Vorher bestrafte so ein Auftrag, wer seine Linie schon vertieft hatte.
+function nextOrder(h){const P=[],Z=new Set();for(const k in HOF_OPEN)if(HOF_OPEN[k]<=h.lv&&BT[k]&&BT[k].inp&&k!=='ent'){for(const q in BT[k].inp)Z.add(+q);if(BT[k].out!==HOF_LV[h.lv].ty)P.push(BT[k].out)}if(!P.length){h.o=null;h.on=st.t+30;return}
+  const F=P.filter(t=>!Z.has(t)),M=P.filter(t=>Z.has(t)),A=h.oc%2&&M.length?M:F.length?F:P,ty=A[((h.oc>>1)*3+1)%A.length],z=Z.has(ty)?1:0,n=Math.max(3,Math.round((TY[ty].val>=1000?3:TY[ty].val>=400?5:8)*(1+h.oc*0.06))),v=TY[ty].val*n;h.oc++;h.o={ty,n,z,r:Math.round((v*(z?1.3:0.8)+4000)/500)*500,dl:st.t+Math.round(210+n*22),s0:st.sold[ty]}}
 // Was ein Lkw bringt: die Ware aller erreichten Stufen, nach Gewicht gemischt
 function hofLoad(h){const M=[];for(let i=0;i<=h.lv;i++)M.push(...HOF_LV[i].add);let sum=0;for(const q of M)sum+=q[1];const a=[],n=hofN();
   for(let i=0;i<n;i++){let x=Math.random()*sum;for(const q of M){x-=q[1];if(x<0){a.push(q[0]);break}}}return a}

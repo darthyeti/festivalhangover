@@ -154,6 +154,26 @@ Entscheidung: Die Verbesserung der Baender steht im Fenster des Haufens, nicht n
 Begruendung: Auf der Wiese haengen die Verbesserungen an der Annahme. Im Hof ist die Annahme der Restmuell, dort sucht
 sie niemand. Den Haufen tippt jeder an, sobald er voll wird, und genau dann braucht man die schnelleren Baender.
 
+## D-16 Schaltbarer Sortierer und Eilauftraege ueber Zwischenprodukte (Version 91, mit Till am 11.12.2026 besprochen)
+
+Till fragte, ob Eilauftraege ueber Zwischenprodukte sinnvoll sind, die die eigene Linie laengst weiterverarbeitet, und
+schlug schaltbare Sortierer vor. Entscheidung (von Till freigegeben): Jeder Sortierer hat einen Schalter An/Aus, auf
+der Wiese wie im Hof. Aus laeuft alles geradeaus durch, das Bauteil ist abgedunkelt und rot durchgestrichen. Im Hof
+schaltet auch ein zweiter Tipp auf den ausgewaehlten Sortierer. Zwischenprodukte kommen hoechstens in jedem zweiten
+Eilauftrag, sind in der Karte gekennzeichnet und besser bezahlt.
+
+Begruendung: D-06 war an dieser Stelle falsch. Ein Auftrag ueber Flakes bestrafte, wer schon einen Extruder hatte.
+Mit dem Schalter wird daraus eine Entscheidung: kurz umleiten und den Lohn nehmen oder weiter veredeln. Die
+Begrenzung auf jeden zweiten Auftrag verhindert, dass das Umschalten zur Dauerbeschaeftigung wird.
+
+## D-17 Gruppe Gemischt am Sortierer (Version 91, von Till gefunden)
+
+Entscheidung: Der Sortierer hat im Hof eine fuenfte Gruppe Gemischt (Palette mit Kisten). Sie wirft volle Kaesten,
+Paletten, Getraenkepaletten und Container aus.
+
+Begruendung: Der Entpacker nimmt vier Sorten, Till haette vier Sortierer davor gebraucht. Das ist Fummelei ohne
+Entscheidung. Die Luecke hatte ich beim Bau uebersehen.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
