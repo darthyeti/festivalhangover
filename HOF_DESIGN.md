@@ -201,6 +201,16 @@ Der Druck im Endausbau soll aus der wachsenden Ladung kommen, die man kommen sie
 
 Messung Testspieler: Stufe 8 nach 24:17, geschlossen nach 44:43 (vorher 40:08), 7 Eilauftraege erledigt, 4 verpasst, 0 Fehlwuerfe.
 
+## D-20 Getraenkepalette bleibt als seltenes Stueck (Version 95, Till am 12.12.2026)
+
+Till will die Getraenkepalette behalten. Sie kommt im Endausbau wieder selten per Lkw (Gewicht 0,1),
+enthaelt im Hof aber 4 statt 12 volle Kaesten: 52 statt 156 Stueck je Palette.
+
+Begruendung: Der Schub war das Problem aus D-19, nicht die Sorte. Mit 4 Kaesten bleibt das doppelte Auspacken
+als Besonderheit, ohne den Hof zu fluten. Bewusste Abweichung von der Wiese, wo der Kastenstapler 12 Kaesten stapelt.
+
+Messung Testspieler: Stufe 8 nach 24:01, geschlossen nach 44:27 (ohne Getraenkepaletten 44:43), 8 Eilauftraege erledigt, 3 verpasst.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
