@@ -16,7 +16,7 @@ const TY=[{n:'Dosen',val:25,col:'#c9d2d8'},{n:'PET',val:25,col:'#7fc4e8'},{n:'Gl
  {n:'Planen',val:5,col:'#3fa392'},{n:'Gestänge',val:10,col:'#b9c2c8'},{n:'Planenballen',val:400,col:'#58b8a6'},{n:'Schrottbündel',val:600,col:'#9aa4aa'},
  {n:'Getränkepaletten',val:6650,col:'#c2543f'},{n:'Wertstoffcontainer',val:3600,col:'#3d8f6a'},{n:'Lkw-Ladungen',val:52000,col:'#d9482b'},
  {n:'Altpapier',val:4,col:'#c8b48a'},{n:'Papierballen',val:420,col:'#b89462'},{n:'Elektroschrott',val:12,col:'#5c6670'},{n:'Metallgranulat',val:800,col:'#d08a3a'},
- {n:'Aluschmelze',val:500,col:'#ff9a3a'},{n:'Alubarren',val:1500,col:'#dfe6ea'},{n:'Stahlträger',val:1300,col:'#7d8a96'},{n:'PET-Flakes',val:180,col:'#9fd8f2'},{n:'Granulat',val:900,col:'#e8c03a'},{n:'Folienrollen',val:1900,col:'#58b8a6'},
+ {n:'Aluschmelze',val:500,col:'#ff9a3a'},{n:'Alubarren',val:1500,col:'#dfe6ea'},{n:'Stahlträger',val:1300,col:'#7d8a96'},{n:'Kunststoff-Flakes',val:180,col:'#9fd8f2'},{n:'Granulat',val:900,col:'#e8c03a'},{n:'Folienrollen',val:1900,col:'#58b8a6'},
  {n:'Scherben',val:120,col:'#6fb08a'},{n:'Glasblöcke',val:700,col:'#8fd6c0'},{n:'Papierrollen',val:650,col:'#efe6d0'}]; // 15 bis 27: Wertstoffhof (E-034 a, E-035 b)
 // Wertstoffhof (E-035 b): Stoffgruppen fuer Grobsortierer und Endlager. Gemischte Ware (volle Kaesten, Paletten, Getraenkepaletten, Container) hat keine Gruppe: Sie muss erst durch den Entpacker.
 const GRP=[{n:'Metall',col:'#8fa3b5',c:'M'},{n:'Kunststoff',col:'#e0b23a',c:'K'},{n:'Glas',col:'#57b89a',c:'G'},{n:'Papier',col:'#c8a06a',c:'P'}],
@@ -29,7 +29,7 @@ const UNP={7:[4,4,4,4,5,5,5,5],13:[10,10,10,11,11],12:[6,6,6,6],6:[2,2,2,2,2,2,2
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=96,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=97,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
