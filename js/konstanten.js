@@ -29,7 +29,7 @@ const UNP={7:[4,4,4,4,5,5,5,5],13:[10,10,10,11,11],12:[6,6,6,6],6:[2,2,2,2,2,2,2
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=95,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=96,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -53,7 +53,7 @@ const BT={
  pap:{name:'Papierpresse',cost:10000,w:2,h:2,inp:{15:10},out:16,time:5,col:'#a98152'},pf:{name:'Papierfabrik',cost:70000,w:2,h:2,inp:{16:3},out:27,time:9,col:'#7d5a34',s2:1},
  shr:{name:'Schredder',cost:30000,w:2,h:2,inp:{17:6},out:18,time:7,col:'#7d93ad'},ofen:{name:'Schmelzofen',cost:30000,w:2,h:2,inp:{4:2},out:19,time:6,col:'#5f7fa6'},
  gie:{name:'Gießerei',cost:50000,w:2,h:2,inp:{19:2},out:20,time:8,col:'#44628c',s2:1},walz:{name:'Walzwerk',cost:50000,w:2,h:2,inp:{11:2,18:1},out:21,time:10,col:'#2f4a73',s2:1},
- mue:{name:'Mühle',cost:10000,w:2,h:2,inp:{5:1},out:22,time:3,col:'#e0b23a'},ext:{name:'Extruder',cost:45000,w:2,h:2,inp:{22:3},out:23,time:8,col:'#d1952a',s2:1},
+ mue:{name:'Mühle',cost:10000,w:2,h:2,inp:{5:1,3:2},any:1,out:22,time:3,col:'#e0b23a'},ext:{name:'Extruder',cost:45000,w:2,h:2,inp:{22:3},out:23,time:8,col:'#d1952a',s2:1},
  fol:{name:'Folienanlage',cost:100000,w:2,h:2,inp:{10:2,23:1},out:24,time:12,col:'#b8771d',s2:1},
  bre:{name:'Glasbrecher',cost:40000,w:2,h:2,inp:{2:12},out:25,time:4,col:'#57b89a'},hut:{name:'Glashütte',cost:80000,w:2,h:2,inp:{25:3},out:26,time:9,col:'#2f8f78',s2:1},
  ent:{name:'Entpacker',cost:35000,w:2,h:2,inp:{6:1,7:1,12:1,13:1},out:2,time:3,col:'#8e959b'}, // nimmt je ein Stueck gemischte Ware, gibt den Inhalt einzeln ab (UNP). out ist nur Platzhalter fuer die Zeichnung
@@ -79,12 +79,12 @@ const HOF_LV=[
  {t:'Dosenballen schmelzen',how:'Ab jetzt bringen die Lkw auch Dosenballen. Der Schmelzofen macht Aluschmelze daraus, sie gehört ins Endlager Metall.',ty:19,need:10,r:20000,add:[[4,5]],open:['ofen','wide'],tt:24},
  {t:'Zweite Verarbeitung',how:'Gießerei und Extruder veredeln weiter: Schmelze wird zu Alubarren, Flakes werden zu Granulat. Die zweite Stufe bringt rund das Dreifache.',ty:20,need:8,r:30000,add:[],open:['gie','ext'],tt:21},
  {t:'Schrott und Elektro',how:'Neu im Lkw: Elektroschrott und Schrottbündel. Der Schredder macht Metallgranulat, das Walzwerk braucht Granulat und Schrottbündel für Stahlträger.',ty:21,need:6,r:40000,add:[[17,4],[11,2]],open:['shr','walz'],tt:18},
- {t:'Kästen auspacken',how:'Volle Kästen sind gemischte Ware: Kein Endlager nimmt sie. Ein Sortierer auf der Gruppe Gemischt führt sie dem Entpacker zu, der holt Glas und Leerkasten heraus. Der Leerkasten ist Kunststoff und gehört ins Endlager Kunststoff. Der Glasbrecher macht Scherben.',ty:25,need:12,r:50000,add:[[6,0.8]],open:['ent','bre'],tt:15},
+ {t:'Kästen auspacken',how:'Volle Kästen sind gemischte Ware: Kein Endlager nimmt sie. Ein Sortierer auf der Gruppe Gemischt führt sie dem Entpacker zu, der holt Glas und Leerkasten heraus. Der Leerkasten ist Kunststoff: Die Mühle macht aus zwei Leerkästen Flakes. Der Glasbrecher macht Scherben.',ty:25,need:12,r:50000,add:[[6,0.8]],open:['ent','bre'],tt:15},
  {t:'Feinware',how:'Planenballen kommen dazu. Folienanlage (Planenballen und Granulat), Glashütte und Papierfabrik sind die letzten Maschinen.',ty:24,need:6,r:65000,add:[[10,3]],open:['fol','hut','pf'],tt:12},
  {t:'Endausbau',how:'Jetzt kommt alles: Paletten und Container müssen durch den Entpacker. Selten kommt eine Getränkepalette mit vier vollen Kästen. Die Lkw werden immer mehr. Halte durch und erfülle Eilaufträge.',add:[[7,1],[13,1],[12,0.1]],open:[],tt:12}],
  HOF_OPEN=(()=>{const o={};HOF_LV.forEach((L,i)=>{for(const k of L.open)o[k]=i});return o})(), // Bauteil -> Stufe (ab 0), ab der es frei ist. Was hier fehlt, ist von Anfang an frei
 // Linien fuer die Uebersicht (drawBook): Zahl = Sorte, Text = Maschine, Liste = mehrere Zutaten
- HOF_CHAINS=[{g:1,rows:[[5,'mue',22,'ext',23],[[10,23],'fol',24]]},{g:3,rows:[[15,'pap',16,'pf',27]]},{g:0,rows:[[4,'ofen',19,'gie',20],[17,'shr',18],[[11,18],'walz',21]]},{g:2,rows:[[6,'ent',[2,3]],[2,'bre',25,'hut',26]]},{g:-1,rows:[[7,'ent',[4,5]],[13,'ent',[10,11]],[12,'ent',6]]}],
+ HOF_CHAINS=[{g:1,rows:[[5,'mue',22,'ext',23],[3,'mue',22],[[10,23],'fol',24]]},{g:0,rows:[[4,'ofen',19,'gie',20],[17,'shr',18],[[11,18],'walz',21]]},{g:3,rows:[[15,'pap',16,'pf',27]]},{g:2,rows:[[6,'ent',[2,3]],[2,'bre',25,'hut',26]]},{g:-1,rows:[[7,'ent',[4,5]],[13,'ent',[10,11]],[12,'ent',6]]}],
  HOF_START=30000,HOF_FINE=2500,HOF_LOAD=20,HOF_WAIT=3,HOF_PILE=240,HOF_OUT=10,HOF_BAD=200,HOF_REST=50,GR_RATE=1,GR_R=3,GR_CAP=4; // HOF_OUT: so viele abgewiesene Lkw, dann schliesst der Hof
 const UPS=[
  {k:'bag',name:'Größere Tüte',base:400,g:1.6,max:6,sub:l=>'fasst '+(25+10*l)},

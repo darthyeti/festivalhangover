@@ -39,7 +39,7 @@ function unloadTo(o,bag){const n0=bag.length;
   else if(isSt(o)){for(const m of o.buf)bag.push(m);o.buf.length=0;for(const h of o.helpers){for(const m of h.load)bag.push(m);h.load.length=0}}
   else if(o.k==='lager'||o.k==='gr'){for(const m of o.buf)bag.push(m);o.buf.length=0}
   else if(o.k==='ent'){if(o.t>=0){bag.push(o.ut);o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(const m of o.oq)bag.push(m);o.oq.length=0}
-  else if(BT[o.k].inp){const R=BT[o.k];if(o.t>=0){for(const k in R.inp)o.buf[k]+=R.inp[k];o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(let i=0;i<o.out;i++)bag.push(R.out);o.out=0}
+  else if(BT[o.k].inp){const R=BT[o.k];if(o.t>=0){if(R.any){const u=o.ut!=null&&R.inp[o.ut]!=null?o.ut:Object.keys(R.inp)[0];o.buf[u]+=R.inp[u]}else for(const k in R.inp)o.buf[k]+=R.inp[k];o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(let i=0;i<o.out;i++)bag.push(R.out);o.out=0}
   return bag.length-n0}
 function demolish(x,y,noTent){if(x<0||y<0||x>=MW||y>=MH)return;const o=grid[y*MW+x];if(!o){const f=noTent?null:tentAt(x,y);if(f)removeTent(f,x,y);return}if(o.k==='auto'||o.k==='pile'||o.k==='end')return;
   sfx('demo',x*T+16,y*T+16);const got=unloadTo(o,hofOn()?pile.buf:st.player.bag);if(got)pop(x*T+16,y*T-6,'+'+got+(hofOn()?' zurück auf den Haufen':' in die Tüte'),'#cfe8ff'); // im Hof gibt es keine Tuete: Ware geht zurueck auf den Haufen
@@ -137,7 +137,7 @@ function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;con
   for(const q of d.blds){const b=mkB(q.k,q.x,q.y,q.paid);if(q.ind)b.inD=q.ind;if(q.dir!=null)b.dir=q.dir;if(q.filter!=null)b.filter=q.filter;if(q.off)b.off=true;
     if(q.k==='station'||q.k==='ab'||q.k==='lager'||q.k==='gr')b.buf=q.buf||[];else if(q.k==='cross'){if(q.it)b.it=q.it;if(q.dr)b.dr=q.dr}
     else if(q.k==='split'||q.k==='sort'){if(q.item!=null&&q.item>=0){b.item=q.item;b.from=q.from||0;b.wait=0.15}}
-    else if(BT[q.k].inp){Object.assign(b.buf,q.buf);b.out=q.out||0;b.made=q.made||0;if(q.t!=null)b.t=q.t;if(q.k==='ent'){b.oq=q.oq||[];if(q.ut!=null)b.ut=q.ut}}placeB(b)}
+    else if(BT[q.k].inp){Object.assign(b.buf,q.buf);b.out=q.out||0;b.made=q.made||0;if(q.t!=null)b.t=q.t;if(q.ut!=null)b.ut=q.ut;if(q.k==='ent')b.oq=q.oq||[]}placeB(b)}
   cam.x=p.x;cam.y=p.y}catch(e){}}
 
 export {beltSwap,build,buildPlan,buyUp,canBuild,canMove,confirmPlan,crossOver,toggleCross,planBelt,planEnds,demolish,freeTile,load,moveTo,placeB,price,rec,save,setBelt,stepBegin,stepEnd,topo,undo,widen};

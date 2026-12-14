@@ -211,6 +211,18 @@ als Besonderheit, ohne den Hof zu fluten. Bewusste Abweichung von der Wiese, wo 
 
 Messung Testspieler: Stufe 8 nach 24:01, geschlossen nach 44:27 (ohne Getraenkepaletten 44:43), 8 Eilauftraege erledigt, 3 verpasst.
 
+## D-21 Die Muehle nimmt Leerkaesten (E-037 a, Version 96, Till am 14.12.2026)
+
+Die Muehle macht aus 2 Leerkaesten oder 1 PET-Ballen 1 Flakes (`any` in `BT`: eine der Zutaten reicht).
+
+Begruendung: Till fragte, was er mit den Leerkaesten aus dem Entpacker machen soll. Vorher gingen sie unverarbeitet ins Endlager.
+Zwei Leerkaesten (je 0,50 €) sind so viel wert wie ein PET-Ballen (1 €), die Muehle verdient an beiden gleich.
+Keine neue Maschine: Die Sorte kommt nur aus dem Entpacker, eine eigene Linie waere zu viel.
+Die Uebersicht der Linien zeigt die zweite Zeile, Papier steht dafuer in der rechten Spalte (links waeren es sieben Zeilen gewesen).
+
+Messung Testspieler: Stufe 8 nach 24:22, geschlossen nach 44:54, Umsatz 11.047 € (vorher 44:27 und 10.921 €). Er fuehrt die Leerkaesten
+nicht zur Muehle (97 gingen ins Endlager), die Messung zeigt also nur, dass nichts kaputtging. Den Nutzen zeigt erst Tills Partie.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
