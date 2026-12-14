@@ -128,7 +128,7 @@ function updBld(b,dt){
   if(b.k==='auto'){b.acc+=AUTO_RATE*dt;if(b.bon>0)b.bon-=dt;
     if(b.q.length){b.spin+=dt*9;while(b.acc>=1&&b.q.length){const m=b.q.shift();b.acc-=1;b.bon=0.5;st.sold[m]++;sfx('coin',b.x*T+32,b.y*T+48);pay(TY[m].val,b.x*T+40+Math.random()*24,b.y*T+34,'#e9eef0')}}else b.acc=Math.min(b.acc,1);return}
   const R=BT[b.k];
-  if(b.t<0){if(b.out<2){let ok=true;for(const k in R.inp)if(b.buf[k]<R.inp[k])ok=false;if(ok){for(const k in R.inp)b.buf[k]-=R.inp[k];b.t=0}}}
+  if(b.t<0){if(b.out<2){if(R.any){for(const k in R.inp)if(b.buf[k]>=R.inp[k]){b.buf[k]-=R.inp[k];b.ut=+k;b.t=0;break}}else{let ok=true;for(const k in R.inp)if(b.buf[k]<R.inp[k])ok=false;if(ok){for(const k in R.inp)b.buf[k]-=R.inp[k];b.t=0}}}} // any (E-037 a): eine der Zutaten reicht, ut merkt sich, welche gerade verarbeitet wird
   else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=R.time){b.t=-1;b.made++;if(R.sell){st.sold[R.out]++;pay(TY[R.out].val,(b.x+b.w/2)*T,b.y*T+10,'#ffd23e',true);sfx('pal',(b.x+1.5)*T,(b.y+1.5)*T)}else{b.out++;sfx('press',(b.x+1)*T,(b.y+1)*T)}}}
   if(b.out>0&&pushOut(b,R.out,-1))b.out--}
 // Naechster Wegpunkt fuer eine Figur m auf dem Weg nach tx,ty. null heisst: geradeaus, kein Zelt im Weg.
