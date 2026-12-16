@@ -149,6 +149,8 @@ bewusst und nach Freigabe aendern.
   Version 95 (Till am 12.12.2026: als seltenes Stueck behalten): Getraenkepaletten kommen wieder selten (0,1), enthalten im Hof aber 4 statt 12 Kaesten (`UNP`). Die Wiese stapelt weiter 12. Begruendung in D-20.
   Version 96 (E-037 a, Till am 14.12.2026): Die Muehle nimmt 2 Leerkaesten oder 1 PET-Ballen. `any:1` in `BT` heisst: eine der Zutaten aus `inp` reicht, `b.ut` merkt sich die laufende (Spielstand `ut`, Abriss gibt sie zurueck). Texte schreiben dann 'oder' statt '+'. Begruendung in D-21.
   Version 97 (Till am 14.12.2026): Sorte 22 heisst Kunststoff-Flakes statt PET-Flakes, weil auch Leerkaesten hineingehen.
+  Version 98 (Till am 16.12.2026: Sortierer leiten bei vollem Abzweig nicht weiter): `drains()` zaehlt einen Ring als Weiterweg (der Weg fuehrt zurueck zum selben Sortierer), gilt auch auf der Wiese. Vorher hielt ein voller Abzweig den ganzen Ring um den Haufen an.
+  Von den Endlagern zaehlt nur das der eigenen Stoffgruppe, sonst lief der Ueberlauf in einen Fehlwurf. Sackgassen bleiben gesperrt. Begruendung in D-22.
   Testspieler: `node tests/hofbot.js [--minutes 90] [--shot bild.png]`. Wer Preise, Praemien, Ziele oder den Takt aendert, laesst ihn laufen und traegt die Messung in `HOF_DESIGN.md` nach.
   Abriss legt Ware im Hof zurueck auf den Haufen. `goals()` und `finish()` tun im Hof nichts. Offen: Testspieler und Tutorial kennen den Hof nicht, alle Zahlen sind geschaetzt und noch nie von Hand durchgespielt.
   Ich hatte drei einzelne Schritte empfohlen, Till wollte alles auf einmal: Fehler in den Grundlagen (Greifer, Takt) koennen deshalb erst jetzt auffallen.
