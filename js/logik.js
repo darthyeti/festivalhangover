@@ -92,11 +92,13 @@ function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Ban
 // einem Sortierer ohne Weiterweg und blockiert die Strecke fuer immer (Tills Zeltkette, Version 29).
 // Das Ergebnis haengt nur am Aufbau und wird gemerkt, bis sich Baender oder Bauteile aendern (beltOrder leert den Speicher).
 const drainC=new Map();
+// Seit Version 98 (Till am 16.12.2026) zaehlt auch ein Ring: Fuehrt der Weiterweg zurueck zu diesem Sortierer, kommt das Stueck nach einer Runde wieder vorbei.
+// Vorher hielt ein voller Abzweig den ganzen Ring um den Haufen an. Von den Endlagern zaehlt nur das der eigenen Stoffgruppe, sonst lief der Ueberlauf in einen Fehlwurf.
 function drains(b){const c=drainC.get(b);if(c&&c.f===b.filter&&c.d===b.dir&&c.from===b.from)return c.v;const ty=b.filter,seen=new Set([b.y*MW+b.x]),st=[];let v=false;
   const outs=(o,inD,skip)=>{for(let d=0;d<4;d++){if(d===(inD+2)%4||d===skip)continue;const x=o.x+DX[d],y=o.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&!(n.k==='belt'&&n.dir===(d+2)%4))st.push(x,y,d)}};
   outs(b,b.from,b.dir);
   while(st.length&&!v){const d=st.pop(),y=st.pop(),x=st.pop();if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(!o)continue;
-    if(o.k==='auto'||o.k==='end'){v=true;break}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&(ty>=100?Object.keys(R).some(k=>fm(ty,+k)):R[ty]!=null)))v=true;continue}
+    if(o===b||o.k==='auto'){v=true;break}if(o.k==='end'){if(ty<100?GRP_OF[ty]===o.g:ty-100===o.g)v=true;continue}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&(ty>=100?Object.keys(R).some(k=>fm(ty,+k)):R[ty]!=null)))v=true;continue}
     const q=(y*MW+x)*2+(o.k==='cross'?d%2:0);if(seen.has(-q-1))continue;seen.add(-q-1);
     if(o.k==='belt')st.push(x+DX[o.dir],y+DY[o.dir],o.dir);else if(o.k==='cross')st.push(x+DX[d],y+DY[d],d);else outs(o,d,o.k==='sort'&&(o.off||(o.filter!==ty&&!(ty<100&&fm(o.filter,ty))))?o.dir:-1)}
   drainC.set(b,{f:b.filter,d:b.dir,from:b.from,v});return v}

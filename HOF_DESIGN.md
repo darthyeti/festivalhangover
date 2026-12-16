@@ -223,6 +223,22 @@ Die Uebersicht der Linien zeigt die zweite Zeile, Papier steht dafuer in der rec
 Messung Testspieler: Stufe 8 nach 24:22, geschlossen nach 44:54, Umsatz 11.047 € (vorher 44:27 und 10.921 €). Er fuehrt die Leerkaesten
 nicht zur Muehle (97 gingen ins Endlager), die Messung zeigt also nur, dass nichts kaputtging. Den Nutzen zeigt erst Tills Partie.
 
+## D-22 Ein Ring zaehlt als Weiterweg (Version 98, Till am 16.12.2026)
+
+Ist der Abzweig eines Sortierers voll, laeuft die eigene Sorte weiter, wenn der Weiterweg im Kreis zu ihm zurueckfuehrt.
+Von den Endlagern zaehlt als Abnehmer nur das der eigenen Stoffgruppe.
+
+Begruendung: Till fragte, warum seine Sortierer bei vollem Abzweig nicht weiterleiten. Die Regel aus Version 31 laesst Ueberlauf nur durch,
+wenn dahinter ein Abnehmer liegt, sonst steckte er auf der Wiese in Sackgassen. Auf einem Ring um den Haufen hielt damit ein voller Abzweig
+alle Linien an. Jetzt kommt das Stueck nach einer Runde wieder vorbei, die anderen Sorten laufen weiter. Sackgassen bleiben gesperrt.
+Ist eine Linie dauerhaft zu schwach, fuellt sich der Ring mit ihrer Sorte: ein sichtbarer Engpass statt eines ploetzlichen Stillstands.
+Nebenbefund: Jedes Endlager zaehlte als Abnehmer, der Ueberlauf lief dann in ein fremdes Endlager und wurde zum Fehlwurf
+(nachgestellt: 74 Fehlwuerfe in 50 Sekunden). Der Restmuell zaehlt weiter.
+
+Messung Testspieler: Stufe 8 nach 22:35, geschlossen nach 43:06 (vorher 44:54), 8 Eilauftraege erledigt, 3 verpasst, 0 Fehlwuerfe.
+Er baut keinen Ring, der Unterschied liegt im Rahmen des Zufalls der Ladungen. Nachgestellt: Auf einem Ring mit vollem Abzweig kam fremde Ware
+vorher 2-mal am Sortierer vorbei und stand dann, jetzt 72-mal in derselben Zeit.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
