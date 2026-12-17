@@ -239,6 +239,21 @@ Messung Testspieler: Stufe 8 nach 22:35, geschlossen nach 43:06 (vorher 44:54), 
 Er baut keinen Ring, der Unterschied liegt im Rahmen des Zufalls der Ladungen. Nachgestellt: Auf einem Ring mit vollem Abzweig kam fremde Ware
 vorher 2-mal am Sortierer vorbei und stand dann, jetzt 72-mal in derselben Zeit.
 
+## D-23 Der Endausbau kippt langsamer, Meldung zur Greifer-Grenze (Version 99, Till am 17.12.2026)
+
+Im Endausbau waechst die Ladung um 1 statt 2 Stueck je Minute, der Takt wird nicht kuerzer als 7 Sekunden (vorher 5).
+Bringen die Lkw mehr, als die Greifer am Haufen holen koennen, sagt das eine Meldung mit beiden Zahlen (hoechstens alle zwei Minuten).
+
+Begruendung: Tills dritte Partie (Version 98) lief bis Minute 50 mit leerem Haufen und war nach 56 Minuten geschlossen, sein Grund: zu viel Ladung.
+Die Zufuhr stieg in sechs Minuten von 2,6 auf 5,3 Stueck je Sekunde, vier Greifer schaffen 4. Das Ende soll kommen, aber so, dass ein weiterer
+Greifer spuerbar Zeit kauft: Jetzt waechst die Zufuhr um rund 0,14 Stueck je Sekunde und Minute, ein Greifer bringt etwa sieben Minuten.
+Fuer Tills Partie gerechnet: 4 Stueck je Sekunde erst bei Minute 57 statt 53, geschlossen ohne Gegenwehr um Minute 66 statt 56.
+Erste Fassung nur mit halbem Ladungswachstum: Das haette nur zwei Minuten gebracht, weil der Takt der staerkere Treiber war. Deshalb auch die Untergrenze.
+Die Meldung gibt es, weil der volle Haufen bei gesund aussehenden Baendern nicht verraet, dass die Greifer die Grenze sind.
+
+Messung Testspieler: Stufe 8 nach 22:45, geschlossen nach 47:21 (vorher 43 bis 45), 7 Eilauftraege erledigt, 4 verpasst. Er scheitert weiter am einen Hauptband.
+Risiko: Gute Partien dauern jetzt eher 65 bis 75 Minuten. Ob das traegt, zeigt Tills naechste Partie.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):
