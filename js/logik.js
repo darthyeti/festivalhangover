@@ -184,8 +184,8 @@ function finish(){if(hofOn())return;let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0
 // st.hof: lv Stufe (ab 0), lt Beginn der Stufe, ls Stand des Stufenziels bei Beginn, tt Sekunden bis zum naechsten Lkw, w wartende Lkw, lost abgewiesene, done und miss Eilauftraege, bad Fehlwuerfe, rest Stueck im Restmuell,
 // tr Zeit des letzten Abkippens, o der Eilauftrag (ty, n, s0, dl, r) oder null, on Zeitpunkt des naechsten, oc Zaehler, over Zeitpunkt der Schliessung. Nach HOF_OUT abgewiesenen Lkw ist Schluss.
 // Takt: Jede Stufe hat ihre Pause zwischen zwei Lkw (30 bis 10 s). Wer in einer Stufe trödelt, bekommt je Minute eine Viertelsekunde weniger (hoechstens 4 s). Im Endausbau sinkt die Pause bis auf 5 s, danach waechst die Ladung.
-const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-h.lt)/60;return h.lv<HOF_LV.length-1?L.tt-Math.min(4,m*0.25):Math.max(5,L.tt-m*0.3)};
-const hofN=()=>{const h=st.hof;return h&&h.lv===HOF_LV.length-1?Math.min(60,HOF_LOAD+Math.floor(Math.max(0,(st.t-h.lt)/60-12.5)*2)):HOF_LOAD};
+const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-h.lt)/60;return h.lv<HOF_LV.length-1?L.tt-Math.min(4,m*0.25):Math.max(7,L.tt-m*0.3)};
+const hofN=()=>{const h=st.hof;return h&&h.lv===HOF_LV.length-1?Math.min(60,HOF_LOAD+Math.floor(Math.max(0,(st.t-h.lt)/60-12.5))):HOF_LOAD};
 function grNear(b){const dx=Math.max(pile.x-(b.x+b.w),b.x-(pile.x+pile.w),0),dy=Math.max(pile.y-(b.y+b.h),b.y-(pile.y+pile.h),0);return Math.max(dx,dy)<=GR_R}
 function newHof(){return{lv:0,lt:0,ls:0,tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,on:0,oc:0,over:0}}
 // Eilauftrag: eine Sorte, die eine freie Maschine herstellt, aber nicht das laufende Stufenziel. Menge und Lohn wachsen langsam mit der Zahl der Auftraege.
@@ -196,7 +196,7 @@ function nextOrder(h){const P=[],Z=new Set();for(const k in HOF_OPEN)if(HOF_OPEN
 // Was ein Lkw bringt: die Ware aller erreichten Stufen, nach Gewicht gemischt
 function hofLoad(h){const M=[];for(let i=0;i<=h.lv;i++)M.push(...HOF_LV[i].add);let sum=0;for(const q of M)sum+=q[1];const a=[],n=hofN();
   for(let i=0;i<n;i++){let x=Math.random()*sum;for(const q of M){x-=q[1];if(x<0){a.push(q[0]);break}}}return a}
-function updHof(dt){const h=st.hof,L=HOF_LV[h.lv],free=()=>pile.buf.length+hofN()<=HOF_PILE,drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
+function updHof(dt){const h=st.hof,L=HOF_LV[h.lv],free=()=>pile.buf.length+hofN()<=HOF_PILE,drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;{const in1=hofN()/hofGap(),cap=blds.filter(q=>q.k==='gr'&&grNear(q)).length*GR_RATE;if(cap>0&&in1>cap&&st.t-(ui.grW||-999)>120){ui.grW=st.t;const f=v=>v.toFixed(1).replace('.',',');toast('Die Lkw bringen mehr, als die Greifer holen: '+f(in1)+' gegen '+f(cap)+' Stück je Sekunde')}}sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
   if(h.w>0&&st.t-h.tr>2&&free()){drop();h.w--}
   h.tt-=dt;if(h.tt<=0){h.tt+=hofGap();if(!h.w&&free())drop();else if(h.w<HOF_WAIT)h.w++;else{h.lost++;st.money-=HOF_FINE;sfx('err');toast(h.lost>=HOF_OUT?'Zu viele Lkw abgewiesen: Der Hof wird geschlossen':'Haufen voll: Lkw abgewiesen, '+euro(HOF_FINE)+' Strafe ('+h.lost+' von '+HOF_OUT+')');if(h.lost>=HOF_OUT){h.over=st.t;ui.sel=null;sfx('win')}}}
   if(L.ty!=null&&st.sold[L.ty]-h.ls>=L.need){pay(L.r,(pile.x+3)*T,pile.y*T-10,'#9be28a',true);h.lv++;h.lt=st.t;const N=HOF_LV[h.lv];h.ls=N.ty!=null?st.sold[N.ty]:0;h.tt=Math.max(h.tt,8);ui.newT=performance.now();ui.lvT=performance.now();sfx('goal');
