@@ -3,7 +3,7 @@
 import {HOF_START,setTools,H,BIG_W,setMap,GOALS,PROFIT,DX,DY,HOT,MH,MW,RAW,T,TOOLS,VIEW,WH,WW} from './konstanten.js';
 import {hofOn,saveKey,lvl,cam,isOpen,nSort,nextSort,resetState,st,ui} from './zustand.js';
 import {pile,ends,genObs,camps,items,solid,AUTO,belts,blds,blocked,cells,findPath,foot,genWorld,grid,los,removeItem} from './welt.js';
-import {newHof,jam,msg,tryPush,update} from './logik.js';
+import {newHof,jam,jamWhy,msg,tryPush,update} from './logik.js';
 import {FX,MUSIC,SEL,amb,musicNow,pause,setup,sfx,wake} from './ton.js';
 import {price,beltSwap,build,buildPlan,buyUp,crossOver,demolish,load,moveTo,planBelt,planEnds,rec,save,setBelt,stepBegin,stepEnd,undo,widen} from './bauen.js';
 import {setHard,dropLayers,startTut,endTut,DOCK,MM,S,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW} from './grafik.js';
@@ -77,7 +77,7 @@ try{const v=localStorage.getItem('festivalhangover-stufe');ui.hof=v==='hof';ui.b
 start(false);ui.start=!navigator.webdriver; // Startbildschirm, im Testlauf uebersprungen
 requestAnimationFrame(frame);
 window.__G={price,get pile(){return pile},get ends(){return ends},genObs,newSeed(n){ui.seedNext=n;start(true)},get H(){return H},DOCK,setHard,removeItem,get items(){return items},get camps(){return camps},startTut,endTut,PROFIT,ton:{FX,MUSIC,SEL,amb,musicNow,setup,sfx,wake},widen,draw,nSort,nextSort,get foot(){return foot},get st(){return st},get ui(){return ui},crossOver,beltSwap,save,get blds(){return blds},get belts(){return belts},get grid(){return grid},get cells(){return cells},get AUTO(){return AUTO},get blocked(){return blocked},get solid(){return solid},cam,get MW(){return MW},get MH(){return MH},T,isOpen,los,findPath,
-  step(sec,dt){dt=dt||1/60;for(let t=0;t<sec;t+=dt)update(dt)},build,setBelt,demolish,buyUp,tryPush,undo,moveTo,jam,planBelt,buildPlan,setTool(t){ui.tool=t},setRot(r){ui.rot=r},
+  step(sec,dt){dt=dt||1/60;for(let t=0;t<sec;t+=dt)update(dt)},build,setBelt,demolish,buyUp,tryPush,undo,moveTo,jam,jamWhy,planBelt,buildPlan,setTool(t){ui.tool=t},setRot(r){ui.rot=r},
   clear(x0,y0,x1,y1){for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)for(const it of cells[y*MW+x].slice())removeItem(it)}};
 
 export {start};

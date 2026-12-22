@@ -38,9 +38,11 @@ const small=o=>o.k==='split'||o.k==='sort'||o.k==='cross';
 // Verteiler seitlich in eine Kreuzung (Version 75): erlaubt, wenn hinter der Kreuzung in dieser Richtung ein Band wegfuehrt. Vorher ging es nur geradeaus,
 // Tills linker Palettierer bekam deshalb nie PET-Ballen: Der Abzweig des Verteilers begann mit einer Bruecke. Der Sortierer bleibt bei geradeaus, sein Rest soll nicht abbiegen.
 function crossAway(o,d,hard,ty,b){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'?q.dir!==(d+2)%4:!hard?sink(q)||q.k==='split'||q.k==='sort':q.k==='auto'||q.k==='end'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null))}return false} // seit Version 80 zaehlt auch eine Maschine, ein Kleinteil oder ein Band, das dort abknickt
+// Seit Version 101 (Till am 22.12.2026) geht auch geradeaus nichts mehr in eine Kreuzung, hinter der nichts weiterfuehrt: Am Ende von Tills Reihe aus Verteilern und Kreuzungen
+// blieb ein Stueck Granulat fuer immer in der letzten Kreuzung liegen, deshalb warnte die ganze Reihe.
 function pushOut(b,ty,ex){const c=[],pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){if(d===ex)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4&&crossAway(o,d))))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,ty,b))))c.push(x,y,d)}}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4))&&crossAway(o,d))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,ty,b))))c.push(x,y,d)}}
   if(pass&&!c.length)c.push(...sideOuts(b,ex));
   if(!pass&&!isSt(b)&&!c.length)c.push(...lastOuts(b,ty)); // E-033 a: ohne Band und Bruecke nimmt eine Maschine auch einen anliegenden Verteiler oder Sortierer
   const n=c.length/3;for(let i=0;i<n;i++){const j=((b.rr+i)%n)*3;if(tryPush(c[j],c[j+1],ty,c[j+2])){b.rr=(b.rr+i+1)%n;return true}}return false}
@@ -74,7 +76,16 @@ function sated(x,y,d,ty,dep=0){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y
 // Die eigene Sorte am Sortierer geht in Pfeilrichtung, fremde Ware ueberall sonst hin. Kann die eigene Sorte ueberlaufen (drains), staut es dahinter wirklich.
 function satedOut(b,dep=0){const ty=b.item,own=b.k==='sort'&&!b.off&&fm(b.filter,ty);if(own){if(!sated(b.x,b.y,b.dir,ty,dep))return false;if(!drains(b))return true}let n=0; // eigene Sorte mit Ueberlauf: Rueckstau nur, wenn auch der Weiterweg vor satten Abnehmern endet
   for(let d=0;d<4;d++){if(d===(b.from+2)%4||(b.k==='sort'&&d===b.dir))continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
-    if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o))continue;if(!sated(b.x,b.y,d,ty,dep))return false;n++}return n>0||own}
+    if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o)||(o.k==='cross'&&!crossAway(o,d)))continue;if(!sated(b.x,b.y,d,ty,dep))return false;n++}return n>0||own}
+// Genauer Grund fuer das Auswahlfenster (Version 101): welche Sorte wartet und was am Ende ihres Wegs steht. Zwei Zeilen oder null.
+// Till am 22.12.2026: Fuenfzehn Kreuzungen meldeten 'Stau hinter der Kreuzung', aus dem Text war nicht zu lesen, was dort warum wartet.
+function trace(x,y,d,ty){for(let n=0;n<200;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return'Das Band endet ohne Abnehmer.';const o=grid[y*MW+x];if(!o)return'Das Band endet ohne Abnehmer.';
+    if(o.k==='belt'){if(o.dir===(d+2)%4)return'Ein Band läuft entgegen.';d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return'Das Zwischenlager dahinter ist voll.';
+    if(o.k==='end')return'Stau vor dem Endlager '+GRP[o.g].n+'.';if(o.k==='auto')return hofOn()?'Stau vor dem Restmüll.':'Stau vor der Annahme.';if(o.k==='split')return'Der Verteiler dahinter ist belegt.';if(o.k==='sort')return'Der Sortierer dahinter ist belegt.';
+    const D=BT[o.k],R=D&&D.inp;if(!R)return(D?D.name:'Das Bauteil dahinter')+' nimmt nichts an.';return R[ty]==null?D.name+' nimmt das nicht.':o.buf[ty]>=R[ty]*2?D.name+' hat genug davon.':D.name+' ist gerade voll.'}return'Der Weg führt im Kreis.'}
+function jamWhy(b){if(b.k==='cross'){for(let a=0;a<2;a++)if(b.it[a]>=0&&b.wt[a]<-1&&!sated(b.x,b.y,b.dr[a],b.it[a]))return['Es wartet: '+TY[b.it[a]].n,trace(b.x,b.y,b.dr[a],b.it[a])];return null}
+  if((b.k==='split'||b.k==='sort')&&b.item>=0&&b.wait<-1){const own=b.k==='sort'&&!b.off&&fm(b.filter,b.item);let d=own?b.dir:b.from;if(!own&&b.k==='sort'&&d===b.dir)return['Es wartet: '+TY[b.item].n,'Kein Weiterweg geradeaus.'];
+    return['Es wartet: '+TY[b.item].n,trace(b.x,b.y,d,b.item)]}return null}
 // Warum ein Gebaeude gerade nicht weiterkommt, leer wenn alles laeuft. Aendert nichts am Zustand.
 function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Band wegführen';
   if(b.k==='auto')return hofOn()?'':b.q.length>=AUTO_CAP?(st.ph>=2?'Voll. Pressen entlasten':'Warteschlange voll'):'';
@@ -220,4 +231,4 @@ function update(dt){if(st.done||(st.hof&&st.hof.over))return;st.t+=dt;if(hofOn()
   if(ui.busyT>st.t)ui.busyT=st.t;
   if(!ui.tut&&st.left[0]+st.left[1]+st.left[2]+st.left[3]===0&&!st.tl&&!st.player.bag.length&&!AUTO.q.length&&st.t-ui.busyT>3&&blds.every(b=>!isSt(b)||(!b.buf.length&&b.helpers.every(h=>!h.load.length))))finish()}
 
-export {hofGap,grNear,hofN,newHof,jam,msg,pop,straightOut,tryPush,update};
+export {hofGap,grNear,hofN,newHof,jam,jamWhy,msg,pop,straightOut,tryPush,update};
