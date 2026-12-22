@@ -266,6 +266,18 @@ oder Sortierer, galt das als echter Stau. Jetzt schaut `sated()` durch die Reihe
 Weiter gewarnt wird, wenn eine Sorte wartet, die keine der Maschinen nimmt, wenn ein Band ins Leere fuehrt und wenn eine Maschine ihre Ware nicht loswird.
 Gilt auch auf der Wiese.
 
+## D-25 Nichts geht in eine Kreuzung ohne Weiterweg, die Warnung nennt den Grund (Version 101, Till am 22.12.2026)
+
+Verteiler und Sortierer geben auch geradeaus nichts mehr in eine Kreuzung, hinter der nichts weiterfuehrt.
+Das Auswahlfenster zeigt bei Kreuzung, Verteiler und Sortierer zwei Zeilen mehr: welche Sorte wartet und was am Ende ihres Wegs steht.
+
+Begruendung: Nach Version 100 warnte Tills untere Reihe weiter. Sie besteht aus Kreuzungen und Verteilern im Wechsel, die Granulat nach oben
+in die Folienanlagen geben, und endet mit einer Kreuzung. Der letzte Verteiler schob ein Stueck in diese Kreuzung, dort blieb es fuer immer liegen,
+und weil der Weg dahinter kein Abnehmer war, galt die ganze Reihe als echter Stau. Zwei Nachbauten von mir hatten nicht gewarnt, weil ich die Reihe
+erst als Sortierer und dann mit Weiterweg ins Endlager gebaut hatte. Erst Tills Nahaufnahme zeigte die Bauform.
+Deshalb auch der genauere Text: Mit 'Es wartet: Granulat. Das Band endet ohne Abnehmer.' haette Till die Ursache selbst gesehen.
+In einem alten Spielstand liegt das Stueck noch in der letzten Kreuzung. Sie warnt weiter, bis man sie abreisst und neu setzt.
+
 ## Offen, fuer Till
 
 - Kein Mensch hat die Stufen bisher gespielt. Stufe 5 dauert beim Testspieler neun Minuten (Sparen auf Schredder und Walzwerk):

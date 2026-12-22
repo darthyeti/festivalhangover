@@ -68,6 +68,9 @@ bewusst und nach Freigabe aendern.
   Seit Version 72 gilt dasselbe fuer Sortierer und Verteiler (`satedOut()`): keine Warnung, wenn alle Wege des wartenden Stuecks vor satten Abnehmern enden. Stationen warnen weiter, wenn ihr Band voll ist.
   Seit Version 100 (Till am 22.12.2026: gewollter Stau vor sieben Folienanlagen, rund zwanzig Warnzeichen) schaut `sated()` durch eine Reihe von Verteilern und Sortierern hindurch (`dep` begrenzt die Tiefe),
   und am Sortierer zaehlt bei der eigenen Sorte auch der Weiterweg. Eine fremde Sorte, ein Band ins Leere und eine Maschine mit vollem Ausgang warnen weiter.
+  Version 101 (Till am 22.12.2026): `jamWhy(b)` liefert fuer Kreuzung, Verteiler und Sortierer zwei Zeilen fuer das Auswahlfenster (welche Sorte wartet, was am Ende ihres Wegs steht, `trace()`).
+  Dazu eine Regel in `pushOut`: Auch geradeaus geht nichts in eine Kreuzung, hinter der nichts weiterfuehrt (`crossAway`), `satedOut()` zaehlt so eine Kreuzung nicht als Ausgang.
+  Anlass: Tills Reihe aus Kreuzungen und Verteilern endete mit einer Kreuzung, darin blieb ein Stueck fuer immer liegen, die ganze Reihe warnte. Zwei Nachbauten von mir trafen die Bauform nicht: erst die Ursache lesen, dann die Regel aendern. Begruendung in D-25.
 - Die Welt ist deterministisch (`WORLD_SEED`). Spielstand lokal in `localStorage`,
   Schluessel `montagmorgen2-v1` (der Name bleibt, sonst gingen Staende verloren).
   Format Version 2 (`v:2`): enthaelt auch Ware auf Baendern, in Sortierern,

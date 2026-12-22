@@ -4,7 +4,7 @@ import {HOF_LV,HOF_OPEN,HOF_CHAINS,GRP,GRP_OF,DGRP,DGN,HOF_PILE,HOF_OUT,HOF_REST
 import {hofLv,openAt,sorts,hofOn,locked,medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
 import {pile,ends,nPX,addItems,belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
 import {buyUp,canBuild,canMove,confirmPlan,demolish,freeTile,price,save,toggleCross,topo,undo} from './bauen.js';
-import {jam,grNear,hofN,hofGap} from './logik.js';
+import {jam,jamWhy,grNear,hofN,hofGap} from './logik.js';
 import {setVol,sfx,volName} from './ton.js';
 import {start} from './eingabe.js';
 
@@ -660,7 +660,7 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050,y=T
     if(b.k==='station'){let n=0;near((b.x+1)*T,(b.y+1)*T,stR(),()=>{n++});lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · im Umkreis: '+n+' Stück')}
     if(b.k==='ab')lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · Zelte übrig: '+st.tl);
     if(b.k==='lager')lines.push('Vorrat '+b.buf.length+'/'+BT.lager.cap);
-    const why=jam(b);lines.push(why?'Achtung: '+why:'');// Zeile bleibt immer frei, sonst springt die Fensterhoehe
+    const why=jam(b);lines.push(why?'Achtung: '+why:'');{const jw=why&&jamWhy(b);if(jw)lines.push(...jw)}// Zeile bleibt immer frei, sonst springt die Fensterhoehe
     const fix=b.k==='pile'||b.k==='end',hs=hofOn()&&b.k==='sort',nb=b.k==='pile'?1.4:fix?0:hs?4:b.k==='sort'?5:2;h=36+lines.length*15+nb*34+6+(hs?134:0);card(x,y,w,h,14,0.94);
     txt(b.k==='end'?'Endlager '+GRP[b.g].n:D.name,x+12,y+22,14,'#fff','left',true);lines.forEach((s,i)=>txt(s,x+12,y+42+i*15,10.5,s.startsWith('Achtung')?'#ffc94a':'#cfd8dc'));let by=y+36+lines.length*15;
     if(hs){[0,1,2,3,4].forEach(i=>{const bx=x+10+i*40.4,on=b.filter===100+i;rr(ctx,bx,by,38.4,28,8);ctx.fillStyle=on?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=on?'#8fdcec':'#3c454b';ctx.lineWidth=on?1.6:1;ctx.stroke();grpBadge(bx+19.2,by+14,i===4?-1:i,9);button(bx,by,38.4,28,()=>{b.filter=100+i})});by+=34; // fuenfte Gruppe: gemischte Ware fuer den Entpacker
