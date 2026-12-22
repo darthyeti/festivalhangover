@@ -66,6 +66,8 @@ bewusst und nach Freigabe aendern.
   Eine Kreuzung warnt seit Version 71 nicht, wenn das wartende Stueck nur vor einer Maschine steht, die von dieser Sorte genug hat, oder vor einem vollen Zwischenlager (`sated()`).
   Till am 04.12.2026: Seine Kistenpacker waren mit Leerkaesten satt, die Warnung sah nach einem Fehler aus. Rueckstau vor satten Abnehmern ist kein Stau.
   Seit Version 72 gilt dasselbe fuer Sortierer und Verteiler (`satedOut()`): keine Warnung, wenn alle Wege des wartenden Stuecks vor satten Abnehmern enden. Stationen warnen weiter, wenn ihr Band voll ist.
+  Seit Version 100 (Till am 22.12.2026: gewollter Stau vor sieben Folienanlagen, rund zwanzig Warnzeichen) schaut `sated()` durch eine Reihe von Verteilern und Sortierern hindurch (`dep` begrenzt die Tiefe),
+  und am Sortierer zaehlt bei der eigenen Sorte auch der Weiterweg. Eine fremde Sorte, ein Band ins Leere und eine Maschine mit vollem Ausgang warnen weiter.
 - Die Welt ist deterministisch (`WORLD_SEED`). Spielstand lokal in `localStorage`,
   Schluessel `montagmorgen2-v1` (der Name bleibt, sonst gingen Staende verloren).
   Format Version 2 (`v:2`): enthaelt auch Ware auf Baendern, in Sortierern,

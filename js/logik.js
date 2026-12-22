@@ -65,14 +65,16 @@ function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
     if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,null,b))))c++}}return c+(pass?sideOuts(b,-1).length/3:!isSt(b)&&!c?lastOuts(b).length/3:0)}
 // Wartet ein Stueck nur, weil die Maschine am Ende der Strecke von dieser Sorte genug hat (oder ein Zwischenlager voll ist)? Dann ist das Rueckstau, kein Fehler.
 // Seit Version 71 warnt eine Kreuzung in dem Fall nicht mehr: Tills Kistenpacker waren mit Leerkaesten satt, die Kreuzung davor zeigte dauernd ein Warnzeichen.
-function sated(x,y,d,ty){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;
-    if(o.k==='belt'){if(o.dir===(d+2)%4)return false;d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return o.buf.length>=BT.lager.cap;
+// Seit Version 100 (Till am 22.12.2026) gilt das auch durch eine Reihe von Verteilern und Sortierern hindurch: Wartet das naechste Kleinteil selbst nur vor satten Abnehmern, ist auch das Rueckstau.
+// Tills Reihen von Verteilern vor sieben Folienanlagen warnten alle, obwohl die Ware dort mit Absicht wartete. dep begrenzt die Tiefe (Ringe aus Kleinteilen).
+function sated(x,y,d,ty,dep=0){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;
+    if(o.k==='belt'){if(o.dir===(d+2)%4)return false;d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return o.buf.length>=BT.lager.cap;if(o.k==='split'||o.k==='sort')return dep<12&&o.item>=0&&satedOut(o,dep+1);
     const R=BT[o.k]&&BT[o.k].inp;return!!(R&&R[ty]!=null&&o.buf[ty]>=R[ty]*2)}return false}
 // Dasselbe fuer Sortierer und Verteiler (Version 72): Alle Wege, auf denen das wartende Stueck weiterkoennte, enden vor einem satten Abnehmer.
 // Die eigene Sorte am Sortierer geht in Pfeilrichtung, fremde Ware ueberall sonst hin. Kann die eigene Sorte ueberlaufen (drains), staut es dahinter wirklich.
-function satedOut(b){const ty=b.item,own=b.k==='sort'&&!b.off&&fm(b.filter,ty);if(own)return sated(b.x,b.y,b.dir,ty)&&!drains(b);let n=0;
+function satedOut(b,dep=0){const ty=b.item,own=b.k==='sort'&&!b.off&&fm(b.filter,ty);if(own){if(!sated(b.x,b.y,b.dir,ty,dep))return false;if(!drains(b))return true}let n=0; // eigene Sorte mit Ueberlauf: Rueckstau nur, wenn auch der Weiterweg vor satten Abnehmern endet
   for(let d=0;d<4;d++){if(d===(b.from+2)%4||(b.k==='sort'&&d===b.dir))continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
-    if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o))continue;if(!sated(b.x,b.y,d,ty))return false;n++}return n>0}
+    if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o))continue;if(!sated(b.x,b.y,d,ty,dep))return false;n++}return n>0||own}
 // Warum ein Gebaeude gerade nicht weiterkommt, leer wenn alles laeuft. Aendert nichts am Zustand.
 function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Band wegführen';
   if(b.k==='auto')return hofOn()?'':b.q.length>=AUTO_CAP?(st.ph>=2?'Voll. Pressen entlasten':'Warteschlange voll'):'';

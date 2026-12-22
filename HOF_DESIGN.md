@@ -253,6 +253,18 @@ Die Meldung gibt es, weil der volle Haufen bei gesund aussehenden Baendern nicht
 
 Messung Testspieler: Stufe 8 nach 22:45, geschlossen nach 47:21 (vorher 43 bis 45), 7 Eilauftraege erledigt, 4 verpasst. Er scheitert weiter am einen Hauptband.
 Risiko: Gute Partien dauern jetzt eher 65 bis 75 Minuten. Ob das traegt, zeigt Tills naechste Partie.
+Nachtrag 22.12.2026: Till spielte mit Version 99 bis 87:25 (acht, spaeter mehr Greifer, 21 Eilauftraege, kein Fehlwurf, kein abgewiesener Lkw).
+Sein Urteil: Das kann so bleiben, es motiviert auch nach knapp 90 Minuten noch. T-037 ist damit bestanden. Meine Sorge (zu lang, zu zahm) hat sich nicht bestaetigt.
+
+## D-24 Kein Warnzeichen bei gewolltem Rueckstau (Version 100, Till am 22.12.2026)
+
+Eine Reihe von Verteilern oder Sortierern warnt nicht mehr, wenn die Ware nur wartet, weil die Maschinen dahinter genug haben.
+
+Begruendung: Tills Reihen vor sieben Folienanlagen zeigten rund zwanzig Warnzeichen. Der Stau war von ihm gewollt, die Ware soll dort bereitliegen.
+Die Regel aus Version 71 und 72 (Rueckstau vor satten Abnehmern ist kein Stau) sah nur bis zum naechsten Kleinteil: Stand dort wieder ein Verteiler
+oder Sortierer, galt das als echter Stau. Jetzt schaut `sated()` durch die Reihe hindurch, und beim Sortierer zaehlt auch der Weiterweg der eigenen Sorte.
+Weiter gewarnt wird, wenn eine Sorte wartet, die keine der Maschinen nimmt, wenn ein Band ins Leere fuehrt und wenn eine Maschine ihre Ware nicht loswird.
+Gilt auch auf der Wiese.
 
 ## Offen, fuer Till
 
