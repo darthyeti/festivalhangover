@@ -1,9 +1,9 @@
 // Montagmorgen: Logik
 // Spielregeln: Baender, Maschinen, Sammelstationen, Spielfigur. Zeichnet nichts.
-import {HOF_LV,HOF_OPEN,GRP,GRP_OF,fm,UNP,HOF_PILE,HOF_OUT,HOF_BAD,HOF_REST,GR_RATE,GR_R,GR_CAP,HOF_FINE,HOF_LOAD,HOF_WAIT,OPEN2,JUNK,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,BT,DX,DY,GOALS,MH,MW,OPEN,RAW,ST_CAP,T,TY,euro} from './konstanten.js';
-import {hofOn,abR,bspd,isSt,locked,st,stR,toast,ui} from './zustand.js';
+import {FOR,KW_R,KW_F,UF_N,FEST_T,HOF_LV,HOF_OPEN,GRP,GRP_OF,fm,UNP,HOF_OUT,HOF_BAD,HOF_REST,GR_R,GR_CAP,HOF_FINE,HOF_LOAD,HOF_WAIT,OPEN2,JUNK,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,BT,DX,DY,GOALS,MH,MW,OPEN,RAW,ST_CAP,T,TY,euro} from './konstanten.js';
+import {fo,byIdea,pileMax,grRate,lagCap,swT,hofOn,abR,bspd,isSt,locked,st,stR,toast,ui} from './zustand.js';
 import {sfx} from './ton.js';
-import {pile,ends,frontDone,openBack,AUTO,belts,blds,findPath,foot,grid,los,near,nearTent,nearestIn,removeItem,setTentGone,tentsLeft} from './welt.js';
+import {site,placeSite,pile,ends,frontDone,openBack,AUTO,belts,blds,findPath,foot,grid,los,near,nearTent,nearestIn,removeItem,setTentGone,tentsLeft} from './welt.js';
 
 function pop(x,y,txt,col,big){st.pops.push({x,y,txt,col:col||'#ffe27a',t:0,big:!!big})}
 function msg(txt,x,y){if(st.t-st.lastMsg>1){st.lastMsg=st.t;if(txt!=='Tüte voll')sfx('err');st.pops.push({x:x==null?st.player.x:x,y:y==null?st.player.y-34:y,txt,col:'#ff9a7a',t:0})}}
@@ -18,38 +18,41 @@ function tryPush(x,y,ty,dir,pref){if(x<0||y<0||x>=MW||y>=MH)return false;const o
 // Reissverschluss: Kam das letzte Stueck aus derselben Richtung und wartet ein anderes Band fertig am Feld, ist das zuerst dran
 function rival(o,dir){for(let d=0;d<4;d++){if(d===dir)continue;const x=o.x-DX[d],y=o.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&n.k==='belt'&&n.dir===d&&((n.item>=0&&n.prog>=1)||(n.b&&n.b.item>=0&&n.b.prog>=1)))return true}return false}
 function accept(b,ty,dir){
+  if(b.k==='site')return siteIn(b,ty);if(b.k==='uf'){const L=(Math.abs(b.pt?b.pt.x-b.x+b.pt.y-b.y:0))/bspd();if(!b.en||dir!==b.dir||(b.q.length&&b.q[b.q.length-1].w>L-0.5/bspd())||b.q.length>=UF_N*2)return false;b.q.push({ty,w:L});ui.busyT=st.t;return true}
+  if(b.k==='end'&&GRP_OF[ty]!==b.g&&fo('bad')){b.n++;b.lt=st.t;b.lty=ty;ui.busyT=st.t;pile.buf.push(ty);if(st.t-(b.rt||-9)>2){b.rt=st.t;pop((b.x+1.5)*T,b.y*T+8,'zurück auf den Haufen','#cfe8ff')}return true} // Eingangskontrolle (G-03)
   if(b.k==='end'){b.n++;b.lt=st.t;b.lty=ty;ui.busyT=st.t;const cx=(b.x+1.5)*T,cy=b.y*T+8; // Endlager (E-035 b): die eigene Stoffgruppe wird bezahlt, alles andere ist ein Fehlwurf
     if(GRP_OF[ty]===b.g){st.sold[ty]++;const v=TY[ty].val;if(v>=200){pay(v,cx,cy,'#ffd23e',v>=600);sfx(v>=600?'pal':'sale',cx,cy)}else{st.money+=v;st.earned+=v}}
     else{b.bad++;st.hof.bad++;st.money-=HOF_BAD;pop(cx,cy,'Fehlwurf −'+euro(HOF_BAD),'#ff8a7a');sfx('err');if(st.t-(st.hof.bt||-99)>25){st.hof.bt=st.t;toast('Fehlwurf: '+TY[ty].n+' gehört nicht ins Endlager '+GRP[b.g].n)}}return true}
-  if(b.k==='auto'&&hofOn()){st.hof.rest++;st.money-=HOF_REST;ui.busyT=st.t;if(st.t-(b.pt||-9)>0.6){b.pt=st.t;pop(b.x*T+40,b.y*T+20,'−'+euro(HOF_REST),'#ff9a7a')}return true} // im Hof ist die Annahme der Restmuell: nimmt alles, kostet je Stueck
+  if(b.k==='auto'&&hofOn()){st.hof.rest++;if(fo('rest')){ui.busyT=st.t;return true}st.money-=HOF_REST;ui.busyT=st.t;if(st.t-(b.pt||-9)>0.6){b.pt=st.t;pop(b.x*T+40,b.y*T+20,'−'+euro(HOF_REST),'#ff9a7a')}return true} // im Hof ist die Annahme der Restmuell: nimmt alles, kostet je Stueck
   if(b.k==='auto'){if(ty>=RAW&&!JUNK(ty)){sfx(ty===7||ty>=12?'pal':'sale',b.x*T+32,b.y*T+48);st.viaBelt++;st.sold[ty]++;pay(TY[ty].val,b.x*T+50,b.y*T+20,'#ffd23e',true);return true}if(b.q.length<AUTO_CAP){st.viaBelt++;b.q.push(ty);return true}return false}
-  if(b.k==='cross'){const a=dir%2;if(b.it[a]>=0)return false;b.it[a]=ty;b.dr[a]=dir;b.wt[a]=0.45/bspd();return true}
-  if(b.k==='split'||b.k==='sort'){if(b.item>=0)return false;b.item=ty;b.wait=0.45/bspd();b.from=dir;return true}
-  if(b.k==='lager'){if(b.buf.length>=BT.lager.cap)return false;b.buf.push(ty);b.inD|=1<<dir;return true} // inD merkt sich, aus welcher Richtung Ware hereinkommt: Diese Seite ist Zulauf, nie letzter Ausweg (E-033 a)
+  if(b.k==='cross'){const a=dir%2;if(b.it[a]>=0)return false;b.it[a]=ty;b.dr[a]=dir;b.wt[a]=swT();return true}
+  if(b.k==='split'||b.k==='sort'){if(b.item>=0)return false;b.item=ty;b.wait=swT();b.from=dir;return true}
+  if(b.k==='lager'){if(b.buf.length>=lagCap())return false;b.buf.push(ty);b.inD|=1<<dir;return true} // inD merkt sich, aus welcher Richtung Ware hereinkommt: Diese Seite ist Zulauf, nie letzter Ausweg (E-033 a)
   const R=BT[b.k].inp;if(R&&R[ty]!=null&&b.buf[ty]<R[ty]*2){b.buf[ty]++;b.inD|=1<<dir;return true}return false}
 // Ausgang = angrenzendes Band, das vom Gebaeude wegfuehrt. Ein Sortierer reicht an einen Nachbarn nur geradeaus weiter,
 // in eine Kreuzung ebenso, sonst landet ein Stueck in einem Nachbarn ohne Ausweg. Haengt es laenger als zwei Sekunden fest, ist jeder Nachbar recht.
 // Abnehmer direkt am Sortierer oder Verteiler: Annahme oder Maschine. Durchlaufende Ware geht geradeaus hinein, wie von einem Band (seit Version 49).
 // Vorher kam Ware aus einem Sortierer direkt vor der Annahme nie heraus: Tills Reihe aus drei Sortierern stand mit Stau.
-const sink=o=>o.k==='auto'||o.k==='end'||o.k==='lager'||!!(BT[o.k]&&BT[o.k].inp);
+const away=(o,d)=>o.dir===d&&(o.k==='belt'||(o.k==='uf'&&o.en)); // Band oder Eingang einer Unterfuehrung, der in Richtung d wegfuehrt
+const sink=o=>o.k==='auto'||o.k==='end'||o.k==='site'||o.k==='lager'||!!(BT[o.k]&&BT[o.k].inp);
 // Sortierer, Verteiler oder Kreuzung direkt an einer Station (Version 57): Die Station gibt hinein wie auf ein Band. Nur Stationen, in sie fuehrt nichts hinein.
 // Maschinen nicht: Dort waere ein anliegender Sortierer oft ihr Zulauf, die fertige Ware liefe in ihn zurueck.
 const small=o=>o.k==='split'||o.k==='sort'||o.k==='cross';
 // Verteiler seitlich in eine Kreuzung (Version 75): erlaubt, wenn hinter der Kreuzung in dieser Richtung ein Band wegfuehrt. Vorher ging es nur geradeaus,
 // Tills linker Palettierer bekam deshalb nie PET-Ballen: Der Abzweig des Verteilers begann mit einer Bruecke. Der Sortierer bleibt bei geradeaus, sein Rest soll nicht abbiegen.
-function crossAway(o,d,hard,ty,b){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'?q.dir!==(d+2)%4:!hard?sink(q)||q.k==='split'||q.k==='sort':q.k==='auto'||q.k==='end'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null))}return false} // seit Version 80 zaehlt auch eine Maschine, ein Kleinteil oder ein Band, das dort abknickt
+function crossAway(o,d,hard,ty,b){let x=o.x,y=o.y;for(let n=0;n<6;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const q=grid[y*MW+x];if(!q)return false;if(q.k==='cross')continue;return q.k==='belt'?q.dir!==(d+2)%4:q.k==='uf'?away(q,d):!hard?sink(q)||q.k==='split'||q.k==='sort':q.k==='auto'||q.k==='end'||q.k==='site'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null))}return false} // seit Version 80 zaehlt auch eine Maschine, ein Kleinteil oder ein Band, das dort abknickt
 // Seit Version 101 (Till am 22.12.2026) geht auch geradeaus nichts mehr in eine Kreuzung, hinter der nichts weiterfuehrt: Am Ende von Tills Reihe aus Verteilern und Kreuzungen
 // blieb ein Stueck Granulat fuer immer in der letzten Kreuzung liegen, deshalb warnte die ganze Reihe.
 function pushOut(b,ty,ex){const c=[],pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){if(d===ex)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4))&&crossAway(o,d))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,ty,b))))c.push(x,y,d)}}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&(away(o,d)||(pass&&(o.k==='split'||o.k==='sort')&&(b.wait<-2||(b.k==='sort'?d===b.from:d!==(b.from+2)%4)))||(pass&&o.k==='cross'&&(d===b.from||(b.k==='split'&&d!==(b.from+2)%4))&&crossAway(o,d))||(pass&&sink(o)&&d===b.from)||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,ty,b))))c.push(x,y,d)}}
   if(pass&&!c.length)c.push(...sideOuts(b,ex));
   if(!pass&&!isSt(b)&&!c.length)c.push(...lastOuts(b,ty)); // E-033 a: ohne Band und Bruecke nimmt eine Maschine auch einen anliegenden Verteiler oder Sortierer
   const n=c.length/3;for(let i=0;i<n;i++){const j=((b.rr+i)%n)*3;if(tryPush(c[j],c[j+1],ty,c[j+2])){b.rr=(b.rr+i+1)%n;return true}}return false}
 // Kurve direkt am Verteiler oder Sortierer: Ohne geraden Ausgang nimmt auch ein Band daneben, das quer wegfuehrt
 function sideOuts(b,ex){const c=[];for(let d=0;d<4;d++){if(d===ex)continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&o.k==='belt'&&o.dir%2!==d%2)c.push(x,y,d)}return c}
 // Hat ein Verteiler oder Sortierer einen geraden Ausgang fuer durchlaufende Ware? Sonst gilt die Kurve
-function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d===ex)continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))return true}return false}
+function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d===ex)continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&(away(o,d)||o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))return true}return false}
 // Zahl der moeglichen Ausgaenge eines Gebaeudes, gleiche Nachbarschaft wie pushOut
 // Letzter Ausweg fuer Maschinen und Lager (E-033 a, Version 85, Till am 10.12.2026): Fuehrt kein Band und keine Bruecke weg, zaehlt ein anliegender Verteiler oder Sortierer als Ausgang,
 // auch hinter einer Bruecke. Mit einem Band am Ausgang bleibt alles wie vorher, sonst liefe fertige Ware in bestehenden Anlagen in die Zufuhr.
@@ -58,29 +61,29 @@ function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d
 // Zeigt dort ein Band auf die Kleinteile zu, ist es der Zulauf: Dann gibt die Maschine nichts hinein. Die einfache Fassung schob am Ende jeder Kette die Ware zurueck, Lager blieben leer (tests/kombi.js).
 function outVia(o,d,ty,b){let x=o.x,y=o.y,q=o,s=null;for(let n=0;n<8&&q&&small(q);n++){if(q.k!=='cross')s=q;x+=DX[d];y+=DY[d];q=x<0||y<0||x>=MW||y>=MH?null:grid[y*MW+x]}
   if(!s||(q&&small(q)))return false;if(q&&q.k==='belt')return q.dir!==(d+2)%4;
-  if(q&&q!==b&&sink(q))return q.k==='auto'||q.k==='end'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null));
+  if(q&&q!==b&&sink(q))return q.k==='auto'||q.k==='end'||q.k==='site'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null));
   for(const e of [(d+1)%4,(d+3)%4]){const tx=s.x+DX[e],ty2=s.y+DY[e];if(tx<0||ty2<0||tx>=MW||ty2>=MH)continue;const t=grid[ty2*MW+tx];if(t&&t.k==='belt'&&t.dir===e)return true}return false}
 function lastOuts(b,ty){const c=[];for(let d=0;d<4;d++){if(b.inD>>((d+2)%4)&1)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
     if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&small(o)&&outVia(o,d,ty,b))c.push(x,y,d)}}return c}
 function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
   for(let d=0;d<4;d++){const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
-    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&((o.k==='belt'&&o.dir===d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,null,b))))c++}}return c+(pass?sideOuts(b,-1).length/3:!isSt(b)&&!c?lastOuts(b).length/3:0)}
+    if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&(away(o,d)||(pass&&(o.k==='split'||o.k==='sort'||o.k==='cross'||sink(o)))||(isSt(b)&&small(o))||(!pass&&!isSt(b)&&o.k==='cross'&&crossAway(o,d,true,null,b))))c++}}return c+(pass?sideOuts(b,-1).length/3:!isSt(b)&&!c?lastOuts(b).length/3:0)}
 // Wartet ein Stueck nur, weil die Maschine am Ende der Strecke von dieser Sorte genug hat (oder ein Zwischenlager voll ist)? Dann ist das Rueckstau, kein Fehler.
 // Seit Version 71 warnt eine Kreuzung in dem Fall nicht mehr: Tills Kistenpacker waren mit Leerkaesten satt, die Kreuzung davor zeigte dauernd ein Warnzeichen.
 // Seit Version 100 (Till am 22.12.2026) gilt das auch durch eine Reihe von Verteilern und Sortierern hindurch: Wartet das naechste Kleinteil selbst nur vor satten Abnehmern, ist auch das Rueckstau.
 // Tills Reihen von Verteilern vor sieben Folienanlagen warnten alle, obwohl die Ware dort mit Absicht wartete. dep begrenzt die Tiefe (Ringe aus Kleinteilen).
 function sated(x,y,d,ty,dep=0){for(let n=0;n<80;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const o=grid[y*MW+x];if(!o)return false;
-    if(o.k==='belt'){if(o.dir===(d+2)%4)return false;d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return o.buf.length>=BT.lager.cap;if(o.k==='split'||o.k==='sort')return dep<12&&o.item>=0&&satedOut(o,dep+1);
+    if(o.k==='belt'){if(o.dir===(d+2)%4)return false;d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='uf'){if(!away(o,d))return false;x=o.pt.x;y=o.pt.y;continue}if(o.k==='lager')return o.buf.length>=lagCap();if(o.k==='split'||o.k==='sort')return dep<12&&o.item>=0&&satedOut(o,dep+1);
     const R=BT[o.k]&&BT[o.k].inp;return!!(R&&R[ty]!=null&&o.buf[ty]>=R[ty]*2)}return false}
 // Dasselbe fuer Sortierer und Verteiler (Version 72): Alle Wege, auf denen das wartende Stueck weiterkoennte, enden vor einem satten Abnehmer.
 // Die eigene Sorte am Sortierer geht in Pfeilrichtung, fremde Ware ueberall sonst hin. Kann die eigene Sorte ueberlaufen (drains), staut es dahinter wirklich.
 function satedOut(b,dep=0){const ty=b.item,own=b.k==='sort'&&!b.off&&fm(b.filter,ty);if(own){if(!sated(b.x,b.y,b.dir,ty,dep))return false;if(!drains(b))return true}let n=0; // eigene Sorte mit Ueberlauf: Rueckstau nur, wenn auch der Weiterweg vor satten Abnehmern endet
   for(let d=0;d<4;d++){if(d===(b.from+2)%4||(b.k==='sort'&&d===b.dir))continue;const x=b.x+DX[d],y=b.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
-    if(!o||(o.k==='belt'&&o.dir!==d)||isSt(o)||(o.k==='cross'&&!crossAway(o,d)))continue;if(!sated(b.x,b.y,d,ty,dep))return false;n++}return n>0||own}
+    if(!o||((o.k==='belt'||o.k==='uf')&&!away(o,d))||isSt(o)||(o.k==='cross'&&!crossAway(o,d)))continue;if(!sated(b.x,b.y,d,ty,dep))return false;n++}return n>0||own}
 // Genauer Grund fuer das Auswahlfenster (Version 101): welche Sorte wartet und was am Ende ihres Wegs steht. Zwei Zeilen oder null.
 // Till am 22.12.2026: Fuenfzehn Kreuzungen meldeten 'Stau hinter der Kreuzung', aus dem Text war nicht zu lesen, was dort warum wartet.
 function trace(x,y,d,ty){for(let n=0;n<200;n++){x+=DX[d];y+=DY[d];if(x<0||y<0||x>=MW||y>=MH)return'Das Band endet ohne Abnehmer.';const o=grid[y*MW+x];if(!o)return'Das Band endet ohne Abnehmer.';
-    if(o.k==='belt'){if(o.dir===(d+2)%4)return'Ein Band läuft entgegen.';d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='lager')return'Das Zwischenlager dahinter ist voll.';
+    if(o.k==='belt'){if(o.dir===(d+2)%4)return'Ein Band läuft entgegen.';d=o.dir;continue}if(o.k==='cross')continue;if(o.k==='uf'){if(!away(o,d))return'Die Unterführung nimmt hier nichts an.';x=o.pt.x;y=o.pt.y;continue}if(o.k==='site')return'Stau vor dem Festivalplatz.';if(o.k==='lager')return'Das Zwischenlager dahinter ist voll.';
     if(o.k==='end')return'Stau vor dem Endlager '+GRP[o.g].n+'.';if(o.k==='auto')return hofOn()?'Stau vor dem Restmüll.':'Stau vor der Annahme.';if(o.k==='split')return'Der Verteiler dahinter ist belegt.';if(o.k==='sort')return'Der Sortierer dahinter ist belegt.';
     const D=BT[o.k],R=D&&D.inp;if(!R)return(D?D.name:'Das Bauteil dahinter')+' nimmt nichts an.';return R[ty]==null?D.name+' nimmt das nicht.':o.buf[ty]>=R[ty]*2?D.name+' hat genug davon.':D.name+' ist gerade voll.'}return'Der Weg führt im Kreis.'}
 function jamWhy(b){if(b.k==='cross'){for(let a=0;a<2;a++)if(b.it[a]>=0&&b.wt[a]<-1&&!sated(b.x,b.y,b.dr[a],b.it[a]))return['Es wartet: '+TY[b.it[a]].n,trace(b.x,b.y,b.dr[a],b.it[a])];return null}
@@ -91,10 +94,11 @@ function jam(b){const stuck=()=>outCount(b)?'Stau am Ausgang':'Kein Ausgang: Ban
   if(b.k==='auto')return hofOn()?'':b.q.length>=AUTO_CAP?(st.ph>=2?'Voll. Pressen entlasten':'Warteschlange voll'):'';
   if(b.k==='station')return b.buf.length>=ST_CAP?stuck():b.empty&&!b.buf.length&&st.left[0]+st.left[1]+st.left[2]+st.left[3]>0?'Umkreis leer: versetzen':''; // ist die Wiese leer, gibt es nichts mehr zu warnen
   if(b.k==='ab')return b.buf.length>=ST_CAP?stuck():'';
-  if(b.k==='pile')return b.buf.length+hofN()>HOF_PILE?'Haufen voll, Lkw warten':'';if(b.k==='end')return'';
+  if(b.k==='pile')return b.buf.length+hofN()>pileMax()?'Haufen voll, Lkw warten':'';if(b.k==='end'||b.k==='site'||b.k==='kw')return'';
+  if(b.k==='uf')return!b.pt?'Gegenstück fehlt':b.en&&b.q.length&&b.q[0].w<-1.5&&!sated(b.pt.x,b.pt.y,b.dir,b.q[0].ty)?'Stau am Ausgang':'';
   if(b.k==='gr')return!grNear(b)?'Zu weit vom Haufen':!outCount(b)?'Kein Ausgang: Band wegführen':b.buf.length>=GR_CAP&&b.cool<-1?'Stau am Ausgang':'';
   if(b.k==='ent')return b.oq.length&&b.ow>1.5?stuck():'';
-  if(b.k==='lager')return!outCount(b)?'Kein Ausgang: Band wegführen':b.buf.length>=BT.lager.cap?'Lager voll':'';
+  if(b.k==='lager')return!outCount(b)?'Kein Ausgang: Band wegführen':b.buf.length>=lagCap()?'Lager voll':'';
   // Sortierer am Ende einer Strecke: Eine fremde Sorte (Ueberlauf von weiter vorn) kommt nie wieder heraus. Das ist kein Stau, es fehlt der Weiterweg
   if(b.k==='sort'&&b.item>=0&&(b.off||!fm(b.filter,b.item))&&b.wait<-1&&!straightOut(b)&&!sideOuts(b,b.dir).length)return'Falsche Sorte, kein Weiterweg';
   if(b.k==='split'||b.k==='sort')return b.item>=0&&b.wait<-1&&!satedOut(b)?stuck():'';
@@ -108,23 +112,31 @@ const drainC=new Map();
 // Seit Version 98 (Till am 16.12.2026) zaehlt auch ein Ring: Fuehrt der Weiterweg zurueck zu diesem Sortierer, kommt das Stueck nach einer Runde wieder vorbei.
 // Vorher hielt ein voller Abzweig den ganzen Ring um den Haufen an. Von den Endlagern zaehlt nur das der eigenen Stoffgruppe, sonst lief der Ueberlauf in einen Fehlwurf.
 function drains(b){const c=drainC.get(b);if(c&&c.f===b.filter&&c.d===b.dir&&c.from===b.from)return c.v;const ty=b.filter,seen=new Set([b.y*MW+b.x]),st=[];let v=false;
-  const outs=(o,inD,skip)=>{for(let d=0;d<4;d++){if(d===(inD+2)%4||d===skip)continue;const x=o.x+DX[d],y=o.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&!(n.k==='belt'&&n.dir===(d+2)%4))st.push(x,y,d)}};
+  const outs=(o,inD,skip)=>{for(let d=0;d<4;d++){if(d===(inD+2)%4||d===skip)continue;const x=o.x+DX[d],y=o.y+DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&!(n.k==='belt'&&n.dir===(d+2)%4)&&!(n.k==='uf'&&!away(n,d)))st.push(x,y,d)}};
   outs(b,b.from,b.dir);
   while(st.length&&!v){const d=st.pop(),y=st.pop(),x=st.pop();if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(!o)continue;
-    if(o===b||o.k==='auto'){v=true;break}if(o.k==='end'){if(ty<100?GRP_OF[ty]===o.g:ty-100===o.g)v=true;continue}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&(ty>=100?Object.keys(R).some(k=>fm(ty,+k)):R[ty]!=null)))v=true;continue}
+    if(o===b||o.k==='auto'){v=true;break}if(o.k==='uf'){if(away(o,d)){const z=-(y*MW+x)*2-1e6;if(!seen.has(z)){seen.add(z);st.push(o.pt.x+DX[d],o.pt.y+DY[d],d)}}continue}if(o.k==='site'){if(ty<100?GRP_OF[ty]===5:ty===105)v=true;continue}if(o.k==='end'){if(ty<100?GRP_OF[ty]===o.g:ty-100===o.g)v=true;continue}if(o.k!=='belt'&&o.k!=='split'&&o.k!=='sort'&&o.k!=='cross'){const R=BT[o.k].inp;if(o.k==='lager'||(R&&(ty>=100?Object.keys(R).some(k=>fm(ty,+k)):R[ty]!=null)))v=true;continue}
     const q=(y*MW+x)*2+(o.k==='cross'?d%2:0);if(seen.has(-q-1))continue;seen.add(-q-1);
     if(o.k==='belt')st.push(x+DX[o.dir],y+DY[o.dir],o.dir);else if(o.k==='cross')st.push(x+DX[d],y+DY[d],d);else outs(o,d,o.k==='sort'&&(o.off||(o.filter!==ty&&!(ty<100&&fm(o.filter,ty))))?o.dir:-1)}
   drainC.set(b,{f:b.filter,d:b.dir,from:b.from,v});return v}
 // Baender werden vom Ende jeder Kette her abgearbeitet. So rueckt eine volle Strecke im selben Takt dicht auf,
 // unabhaengig davon, in welcher Reihenfolge sie gebaut wurde.
+// Unterfuehrung (G-03): Eingang und Ausgang sind dasselbe Bauteil. Von hinten nach vorn sucht jedes freie Stueck das naechste mit gleicher Richtung, hoechstens UF_N Felder entfernt.
+function ufPair(){const L=blds.filter(b=>b.k==='uf');if(!L.length)return;for(const b of L){b.pt=null;b.en=false}L.sort((a,b)=>(a.x*DX[a.dir]+a.y*DY[a.dir])-(b.x*DX[b.dir]+b.y*DY[b.dir]));
+  for(const b of L){if(b.pt)continue;for(let n=1;n<=UF_N;n++){const x=b.x+DX[b.dir]*n,y=b.y+DY[b.dir]*n;if(x<0||y<0||x>=MW||y>=MH)break;const o=grid[y*MW+x];if(o&&o.k==='uf'&&o.dir===b.dir&&!o.pt){b.pt=o;o.pt=b;b.en=true;break}}}}
 let order=[];
-function beltOrder(){ui.orderDirty=false;drainC.clear();order=[];const seen=new Set(),stack=[];
+function beltOrder(){ui.orderDirty=false;ufPair();drainC.clear();order=[];const seen=new Set(),stack=[];
   for(const t0 of belts){let t=t0;while(t&&!seen.has(t)){seen.add(t);stack.push(t);const x=t.x+DX[t.dir],y=t.y+DY[t.dir],o=x<0||y<0||x>=MW||y>=MH?null:grid[y*MW+x];t=o&&o.k==='belt'?o:null}
     while(stack.length)order.push(stack.pop())}}
 function updBelts(dt){if(ui.orderDirty||order.length!==belts.length)beltOrder();const v=bspd();for(const t of order){if(!t.b)mvLane(t,t,v,dt);else if(t.alt=!t.alt){mvLane(t,t,v,dt);mvLane(t,t.b,v,dt)}else{mvLane(t,t.b,v,dt);mvLane(t,t,v,dt)}}}
 function mvLane(t,l,v,dt){if(l.item<0)return;l.prog+=v*dt;if(l.prog<0.999999)return;
     // Der Ueberschuss geht mit aufs naechste Feld, sonst haengt der Durchsatz an der Bildrate
     const c=Math.max(0,Math.min(t.prog-1,v*dt)),x=t.x+DX[t.dir],y=t.y+DY[t.dir];if(tryPush(x,y,l.item,t.dir,l!==t)){l.item=-1;ui.busyT=st.t;const o=grid[y*MW+x];if(o.k==='belt')lane.prog=c}else l.prog=1}
+// Tempo einer Maschine (G-03): Forschung und Heizkraftwerk. b.pw setzt power() einmal je Sekunde.
+const mSpd=b=>1+0.1*fo('mach')+(b.pw?KW_F:0);let powT=0;
+function power(){const P=blds.filter(q=>q.k==='kw'&&q.t>=0);for(const b of blds)if(BT[b.k].inp&&b.k!=='kw')b.pw=P.length>0&&P.some(p=>Math.max(Math.abs(p.x-b.x),Math.abs(p.y-b.y))<=KW_R)}
+// Statistik (G-04): was je Zehn-Sekunden-Abschnitt fertig wurde, die letzten zehn Minuten. Wird nicht gespeichert.
+const stat={k:-1,b:[]};function made(ty){const k=Math.floor(st.t/10);if(k<stat.k)stat.b.length=0;if(k!==stat.k||!stat.b.length){stat.k=k;stat.b.push({k,n:{}});while(stat.b.length>61)stat.b.shift()}const n=stat.b[stat.b.length-1].n;n[ty]=(n[ty]||0)+1}
 function updBld(b,dt){
   // Kreuzung: je Achse ein Platz, das Stueck faehrt in seiner Richtung geradeaus weiter
   if(b.k==='cross'){for(let a=0;a<2;a++){if(b.it[a]<0)continue;b.wt[a]-=dt;if(b.wt[a]<=0&&tryPush(b.x+DX[b.dr[a]],b.y+DY[b.dr[a]],b.it[a],b.dr[a]))b.it[a]=-1}return}
@@ -132,19 +144,21 @@ function updBld(b,dt){
     if(b.k==='sort'&&!b.off&&fm(b.filter,b.item)){if(tryPush(b.x+DX[b.dir],b.y+DY[b.dir],b.item,b.dir))b.item=-1;else if(b.wait<-0.5&&drains(b)&&pushOut(b,b.item,b.dir))b.item=-1}
     else if(pushOut(b,b.item,b.k==='sort'?b.dir:-1))b.item=-1;return}
   if(isSt(b)){updStation(b,dt);return}
-  if(b.k==='pile'||b.k==='end')return;
+  if(b.k==='pile'||b.k==='end'||b.k==='site')return;
+  if(b.k==='uf'){if(!b.q.length)return;for(const q of b.q)q.w-=dt;const q=b.q[0];if(b.en&&q.w<=0&&tryPush(b.pt.x+DX[b.dir],b.pt.y+DY[b.dir],q.ty,b.dir)){b.q.shift();ui.busyT=st.t}return}
+  if(b.k==='kw'){const R=BT.kw;if(b.t<0){if(b.buf[15]>=R.inp[15]){b.buf[15]-=R.inp[15];b.t=0}}else{b.t+=dt;b.anim+=dt;ui.busyT=st.t;if(b.t>=R.time){b.made++;b.t=-1;if(b.buf[15]>=R.inp[15]){b.buf[15]-=R.inp[15];b.t=0}}}return}
   // Greifer (E-035 b): holt GR_RATE Stueck je Sekunde vom Haufen, irgendeines. Er ist der Engpass der Zufuhr, wie frueher die Annahme.
   if(b.k==='gr'){b.cool=Math.max(-2,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[0],-1)){b.buf.shift();b.cool=1/bspd()}
-    if(b.buf.length<GR_CAP&&pile.buf.length&&grNear(b)){b.gt-=dt;if(b.gt<=0){const P=pile.buf,i=Math.random()*P.length|0,m=P[i];P[i]=P[P.length-1];P.pop();b.buf.push(m);b.gt=1/GR_RATE;b.sw=st.t;b.sm=m;ui.busyT=st.t}}return}
+    if(b.buf.length<GR_CAP&&pile.buf.length&&grNear(b)){b.gt-=dt;if(b.gt<=0){const P=pile.buf,i=Math.random()*P.length|0,m=P[i];P[i]=P[P.length-1];P.pop();b.buf.push(m);b.gt=1/grRate();b.sw=st.t;b.sm=m;ui.busyT=st.t}}return}
   // Entpacker: ein Stueck gemischte Ware hinein, der Inhalt kommt einzeln heraus. Erst wenn alles draussen ist, kommt das naechste dran.
   if(b.k==='ent'){if(b.oq.length){b.cool=Math.max(-dt,b.cool-dt);if(b.cool<=0){if(pushOut(b,b.oq[0],-1)){b.oq.shift();b.cool+=1/bspd();b.ow=0}else b.ow+=dt}return}
-    if(b.t<0){for(const k in b.buf)if(b.buf[k]>0){b.buf[k]--;b.ut=+k;b.t=0;break}}else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=BT.ent.time){b.t=-1;b.made++;b.oq=UNP[b.ut].slice();b.ow=0;sfx('press',(b.x+1)*T,(b.y+1)*T)}}return}
+    if(b.t<0){for(const k in b.buf)if(b.buf[k]>0){b.buf[k]--;b.ut=+k;b.t=0;break}}else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=BT.ent.time/(fo('ent')?2:1)){b.t=-1;b.made++;b.oq=UNP[b.ut].slice();b.ow=0;sfx('press',(b.x+1)*T,(b.y+1)*T)}}return}
   if(b.k==='lager'){b.cool=Math.max(-dt,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[0],-1)){b.buf.shift();b.cool+=1/bspd()}return}
   if(b.k==='auto'){b.acc+=AUTO_RATE*dt;if(b.bon>0)b.bon-=dt;
     if(b.q.length){b.spin+=dt*9;while(b.acc>=1&&b.q.length){const m=b.q.shift();b.acc-=1;b.bon=0.5;st.sold[m]++;sfx('coin',b.x*T+32,b.y*T+48);pay(TY[m].val,b.x*T+40+Math.random()*24,b.y*T+34,'#e9eef0')}}else b.acc=Math.min(b.acc,1);return}
   const R=BT[b.k];
   if(b.t<0){if(b.out<2){if(R.any){for(const k in R.inp)if(b.buf[k]>=R.inp[k]){b.buf[k]-=R.inp[k];b.ut=+k;b.t=0;break}}else{let ok=true;for(const k in R.inp)if(b.buf[k]<R.inp[k])ok=false;if(ok){for(const k in R.inp)b.buf[k]-=R.inp[k];b.t=0}}}} // any (E-037 a): eine der Zutaten reicht, ut merkt sich, welche gerade verarbeitet wird
-  else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=R.time){b.t=-1;b.made++;if(R.sell){st.sold[R.out]++;pay(TY[R.out].val,(b.x+b.w/2)*T,b.y*T+10,'#ffd23e',true);sfx('pal',(b.x+1.5)*T,(b.y+1.5)*T)}else{b.out++;sfx('press',(b.x+1)*T,(b.y+1)*T)}}}
+  else{ui.busyT=st.t;const v=mSpd(b);b.t+=dt*v;b.anim+=dt*v;if(b.t>=R.time){b.t=-1;b.made++;made(R.out);if(R.sell){st.sold[R.out]++;pay(TY[R.out].val,(b.x+b.w/2)*T,b.y*T+10,'#ffd23e',true);sfx('pal',(b.x+1.5)*T,(b.y+1.5)*T)}else{b.out++;sfx('press',(b.x+1)*T,(b.y+1)*T)}}}
   if(b.out>0&&pushOut(b,R.out,-1))b.out--}
 // Naechster Wegpunkt fuer eine Figur m auf dem Weg nach tx,ty. null heisst: geradeaus, kein Zelt im Weg.
 // Sonst fuehrt ein Weg aussen um die Zelte (E-004). Der Weg haengt an der Figur und wird neu gesucht, wenn das Ziel das Feld wechselt.
@@ -197,26 +211,38 @@ function finish(){if(hofOn())return;let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0
 // st.hof: lv Stufe (ab 0), lt Beginn der Stufe, ls Stand des Stufenziels bei Beginn, tt Sekunden bis zum naechsten Lkw, w wartende Lkw, lost abgewiesene, done und miss Eilauftraege, bad Fehlwuerfe, rest Stueck im Restmuell,
 // tr Zeit des letzten Abkippens, o der Eilauftrag (ty, n, s0, dl, r) oder null, on Zeitpunkt des naechsten, oc Zaehler, over Zeitpunkt der Schliessung. Nach HOF_OUT abgewiesenen Lkw ist Schluss.
 // Takt: Jede Stufe hat ihre Pause zwischen zwei Lkw (30 bis 10 s). Wer in einer Stufe trödelt, bekommt je Minute eine Viertelsekunde weniger (hoechstens 4 s). Im Endausbau sinkt die Pause bis auf 5 s, danach waechst die Ladung.
-const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-h.lt)/60;return h.lv<HOF_LV.length-1?L.tt-Math.min(4,m*0.25):Math.max(7,L.tt-m*0.3)};
-const hofN=()=>{const h=st.hof;return h&&h.lv===HOF_LV.length-1?Math.min(60,HOF_LOAD+Math.floor(Math.max(0,(st.t-h.lt)/60-12.5))):HOF_LOAD};
+// Seit Version 102 (G-01) beginnt der wachsende Druck erst nach dem ersten Festival (h.et). In Kapitel 2 sinkt der Takt nie unter 8 Sekunden: Dort soll der Bau tragen, nicht das Ueberleben.
+const hofGap=()=>{const h=st.hof,L=HOF_LV[h.lv],m=(st.t-(h.et||h.lt))/60;return fo('disp')+(h.lv<7?L.tt-Math.min(4,m*0.25):h.et?Math.max(7,L.tt-m*0.3):Math.max(8,L.tt-m*0.25))};
+const hofN=()=>{const h=st.hof;return h&&h.et?Math.min(60,HOF_LOAD+Math.floor(Math.max(0,(st.t-h.et)/60-10))):HOF_LOAD};
 function grNear(b){const dx=Math.max(pile.x-(b.x+b.w),b.x-(pile.x+pile.w),0),dy=Math.max(pile.y-(b.y+b.h),b.y-(pile.y+pile.h),0);return Math.max(dx,dy)<=GR_R}
-function newHof(){return{lv:0,lt:0,ls:0,tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,on:0,oc:0,over:0}}
+function newHof(){return{id:0,fo:{},fn:0,fd:0,et:0,lm:{},lv:0,lt:0,ls:0,tt:5,w:0,lost:0,done:0,miss:0,bad:0,rest:0,tr:-99,o:null,on:0,oc:0,over:0}}
 // Eilauftrag: eine Sorte, die eine freie Maschine herstellt, aber nicht das laufende Stufenziel. Menge und Lohn wachsen langsam mit der Zahl der Auftraege.
 // Zwischenprodukte (Version 91, Till am 11.12.2026): Was eine freie Maschine weiterverarbeitet, kommt hoechstens in jedem zweiten Auftrag, ist gekennzeichnet (z) und besser bezahlt.
 // Dafuer schaltet man den Sortierer vor der naechsten Maschine aus. Vorher bestrafte so ein Auftrag, wer seine Linie schon vertieft hatte.
-function nextOrder(h){const P=[],Z=new Set();for(const k in HOF_OPEN)if(HOF_OPEN[k]<=h.lv&&BT[k]&&BT[k].inp&&k!=='ent'){for(const q in BT[k].inp)Z.add(+q);if(BT[k].out!==HOF_LV[h.lv].ty)P.push(BT[k].out)}if(!P.length){h.o=null;h.on=st.t+30;return}
-  const F=P.filter(t=>!Z.has(t)),M=P.filter(t=>Z.has(t)),A=h.oc%2&&M.length?M:F.length?F:P,ty=A[((h.oc>>1)*3+1)%A.length],z=Z.has(ty)?1:0,n=Math.max(3,Math.round((TY[ty].val>=1000?3:TY[ty].val>=400?5:8)*(1+h.oc*0.06))),v=TY[ty].val*n;h.oc++;h.o={ty,n,z,r:Math.round((v*(z?1.3:0.8)+4000)/500)*500,dl:st.t+Math.round(210+n*22),s0:st.sold[ty]}}
+function nextOrder(h){const P=[],Z=new Set();for(const k in HOF_OPEN)if(HOF_OPEN[k]<=h.lv&&BT[k]&&BT[k].inp&&k!=='ent'&&k!=='kw'){for(const q in BT[k].inp)Z.add(+q);if(BT[k].out!==HOF_LV[h.lv].ty)P.push(BT[k].out)}if(!P.length){h.o=null;h.on=st.t+30;return}
+  const F=P.filter(t=>!Z.has(t)),M=P.filter(t=>Z.has(t)),A=h.oc%2&&M.length?M:F.length?F:P,ty=A[((h.oc>>1)*3+1)%A.length],z=Z.has(ty)?1:0,n=Math.max(3,Math.round((TY[ty].val>=1000?3:TY[ty].val>=400?5:8)*(1+h.oc*0.06))),v=TY[ty].val*n;h.oc++;h.o={ty,n,z,r:Math.round((v*(z?1.3:0.8)+4000)*(fo('eil')?1.5:1)/500)*500,dl:st.t+Math.round((210+n*22)*(fo('eil')?1.4:1)),s0:st.sold[ty]}}
 // Was ein Lkw bringt: die Ware aller erreichten Stufen, nach Gewicht gemischt
 function hofLoad(h){const M=[];for(let i=0;i<=h.lv;i++)M.push(...HOF_LV[i].add);let sum=0;for(const q of M)sum+=q[1];const a=[],n=hofN();
   for(let i=0;i<n;i++){let x=Math.random()*sum;for(const q of M){x-=q[1];if(x<0){a.push(q[0]);break}}}return a}
-function updHof(dt){const h=st.hof,L=HOF_LV[h.lv],free=()=>pile.buf.length+hofN()<=HOF_PILE,drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;{const in1=hofN()/hofGap(),cap=blds.filter(q=>q.k==='gr'&&grNear(q)).length*GR_RATE;if(cap>0&&in1>cap&&st.t-(ui.grW||-999)>120){ui.grW=st.t;const f=v=>v.toFixed(1).replace('.',',');toast('Die Lkw bringen mehr, als die Greifer holen: '+f(in1)+' gegen '+f(cap)+' Stück je Sekunde')}}sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
+function updHof(dt){const h=st.hof,L=HOF_LV[h.lv],free=()=>pile.buf.length+hofN()<=pileMax(),drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;{const in1=hofN()/hofGap(),cap=blds.filter(q=>q.k==='gr'&&grNear(q)).length*grRate();if(cap>0&&in1>cap&&st.t-(ui.grW||-999)>120){ui.grW=st.t;const f=v=>v.toFixed(1).replace('.',',');toast('Die Lkw bringen mehr, als die Greifer holen: '+f(in1)+' gegen '+f(cap)+' Stück je Sekunde')}}sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
   if(h.w>0&&st.t-h.tr>2&&free()){drop();h.w--}
-  h.tt-=dt;if(h.tt<=0){h.tt+=hofGap();if(!h.w&&free())drop();else if(h.w<HOF_WAIT)h.w++;else{h.lost++;st.money-=HOF_FINE;sfx('err');toast(h.lost>=HOF_OUT?'Zu viele Lkw abgewiesen: Der Hof wird geschlossen':'Haufen voll: Lkw abgewiesen, '+euro(HOF_FINE)+' Strafe ('+h.lost+' von '+HOF_OUT+')');if(h.lost>=HOF_OUT){h.over=st.t;ui.sel=null;sfx('win')}}}
-  if(L.ty!=null&&st.sold[L.ty]-h.ls>=L.need){pay(L.r,(pile.x+3)*T,pile.y*T-10,'#9be28a',true);h.lv++;h.lt=st.t;const N=HOF_LV[h.lv];h.ls=N.ty!=null?st.sold[N.ty]:0;h.tt=Math.max(h.tt,8);ui.newT=performance.now();ui.lvT=performance.now();sfx('goal');
+  if(st.t<h.fd)h.tt=Math.max(h.tt,4);else h.tt-=dt;if(h.tt<=0){h.tt+=hofGap();if(!h.w&&free())drop();else if(h.w<HOF_WAIT)h.w++;else{h.lost++;st.money-=HOF_FINE;sfx('err');toast(h.lost>=HOF_OUT?'Zu viele Lkw abgewiesen: Der Hof wird geschlossen':'Haufen voll: Lkw abgewiesen, '+euro(HOF_FINE)+' Strafe ('+h.lost+' von '+HOF_OUT+')');if(h.lost>=HOF_OUT){h.over=st.t;ui.sel=null;sfx('win')}}}
+  if(st.t-powT>1||st.t<powT){powT=st.t;power();if(!site)placeSite()}
+  if(L.multi){if(hofNeed().every(q=>q.v>=q.n))openFest(h,L)}
+  else if(st.sold[L.ty]-h.ls>=L.need){pay(L.r,(pile.x+3)*T,pile.y*T-10,'#9be28a',true);h.lv++;h.id++;h.lt=st.t;const N=HOF_LV[h.lv];h.ls=N.ty!=null?st.sold[N.ty]:0;if(N.multi)h.lm=festSnap();h.tt=Math.max(h.tt,8);ui.newT=performance.now();ui.lvT=performance.now();sfx('goal');
     const neu=N.open.map(k=>BT[k]?BT[k].name:'Doppelband'),ware=N.add.map(q=>TY[q[0]].n);toast('Stufe '+(h.lv+1)+' · '+euro(L.r)+' Prämie'+(neu.length?' · Neu: '+neu.join(', '):'')+(ware.length?' · Im Lkw: '+ware.join(', '):''));if(h.lv===1)h.on=st.t+40}
-  const o=h.o;if(o){if(st.sold[o.ty]-o.s0>=o.n){h.done++;pay(o.r,(pile.x+3)*T,pile.y*T-10,'#ffe27a',true);sfx('goal');toast('Eilauftrag erledigt: '+euro(o.r)+' Lohn');h.o=null;h.on=st.t+45}
+  const o=h.o;if(o){if(st.sold[o.ty]-o.s0>=o.n){h.done++;h.id++;pay(o.r,(pile.x+3)*T,pile.y*T-10,'#ffe27a',true);sfx('goal');toast('Eilauftrag erledigt: '+euro(o.r)+' Lohn und eine Idee');h.o=null;h.on=st.t+45}
     else if(st.t>o.dl){h.miss++;toast('Eilauftrag verpasst: '+o.n+' '+TY[o.ty].n+' waren gefragt');h.o=null;h.on=st.t+45}}
   else if(h.lv>=1&&st.t>=h.on)nextOrder(h)}
+// Festivalbau (G-01, G-02). hofNeed(): offene Lieferziele der Stufe als Liste {ty,n,v}. Jedes weitere Festival verlangt 40 % mehr als das erste.
+const festSnap=()=>{const o={};for(const k in HOF_LV[HOF_LV.length-1].multi)o[k]=st.sold[k];return o};
+function hofNeed(){const h=st.hof,L=HOF_LV[h.lv];if(!L.multi)return[{ty:L.ty,n:L.need,v:Math.max(0,Math.min(L.need,st.sold[L.ty]-h.ls))}];return Object.keys(L.multi).map(k=>{const n=Math.ceil(L.multi[k]*(1+0.4*(h.fn||0)));return{ty:+k,n,v:Math.max(0,Math.min(n,st.sold[k]-(h.lm[k]||0)))}})}
+function siteIn(b,ty){b.lt=st.t;ui.busyT=st.t;const cx=(b.x+b.w/2)*T,cy=b.y*T+10;if(GRP_OF[ty]===5){st.sold[ty]++;pay(TY[ty].val,cx,cy,'#ffd23e',true);sfx('pal',cx,cy);return true}
+  if(fo('bad')){pile.buf.push(ty);return true}st.hof.bad++;st.money-=HOF_BAD;pop(cx,cy,'Fehlwurf −'+euro(HOF_BAD),'#ff8a7a');sfx('err');if(st.t-(st.hof.bt||-99)>25){st.hof.bt=st.t;toast('Fehlwurf: '+TY[ty].n+' gehört nicht auf den Festivalplatz')}return true}
+// Die Tore gehen auf: Lohn, fuenf Ideen, ein Festivaltag ohne Lkw. ui.festT startet die Schlussszene (schau.js).
+function openFest(h,L){h.fn=(h.fn||0)+1;h.id+=5;h.fd=st.t+FEST_T;h.lm=festSnap();if(!h.et){h.et=st.t+FEST_T;h.ft=st.t}pay(L.r*(1+0.5*(h.fn-1)),(site?site.x+6:pile.x)*T,(site?site.y:pile.y)*T,'#9be28a',true);ui.festT=performance.now();ui.festN=h.fn;ui.sel=null;sfx('fest');toast('Festival Nr. '+h.fn+' ist eröffnet · Heute fahren keine Lkw')}
+// Forschen: kostet Ideen, jede weitere Stufe eine mehr
+const ideaCost=f=>f.c+fo(f.k);function research(k){const f=FOR.find(q=>q.k===k),h=st.hof;if(!f||!h||fo(k)>=f.max||h.id<ideaCost(f))return false;h.id-=ideaCost(f);h.fo[k]=fo(k)+1;sfx('goal');ui.newT=performance.now();ui.orderDirty=true;toast(f.n+(f.max>1?' '+h.fo[k]:'')+(byIdea(k)?' ist freigeschaltet und steht im Baumenü':' wirkt ab sofort'));return true}
 function goals(){if(hofOn())return;st.tl=tentsLeft();st.tt=foot.length;
   if(locked()&&Math.abs(st.t-ui.o2T)>1){ui.o2T=st.t;st.fp=frontDone();if(st.fp>=OPEN2){openBack();ui.topoDirty=ui.orderDirty=true;ui.openT=performance.now();toast('Der Bauzaun ist offen · Die Bühnenwiese muss auch noch sauber werden');sfx('goal')}} // lange Partie (E-025 b): einmal je Sekunde zaehlen, wie sauber der vordere Abschnitt ist
   while(st.ph<GOALS.length-1&&GOALS[st.ph].val(st)>=GOALS[st.ph].need){st.ph++;const neu=Object.keys(OPEN).filter(k=>OPEN[k]===st.ph).map(k=>BT[k]?BT[k].name:'Doppelband');
@@ -231,4 +257,4 @@ function update(dt){if(st.done||(st.hof&&st.hof.over))return;st.t+=dt;if(hofOn()
   if(ui.busyT>st.t)ui.busyT=st.t;
   if(!ui.tut&&st.left[0]+st.left[1]+st.left[2]+st.left[3]===0&&!st.tl&&!st.player.bag.length&&!AUTO.q.length&&st.t-ui.busyT>3&&blds.every(b=>!isSt(b)||(!b.buf.length&&b.helpers.every(h=>!h.load.length))))finish()}
 
-export {hofGap,grNear,hofN,newHof,jam,jamWhy,msg,pop,straightOut,tryPush,update};
+export {accept,ideaCost,research,hofNeed,stat,ufPair,away,mSpd,hofGap,grNear,hofN,newHof,jam,jamWhy,msg,pop,straightOut,tryPush,update};

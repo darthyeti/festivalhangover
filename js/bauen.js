@@ -1,9 +1,9 @@
 // Montagmorgen: Bauen
 // Bauen, Abriss, Verbesserungen, Speichern und Laden.
-import {BT,DX,DY,GOALS,MH,MORE,MW,SAVE_KEY,T,TENT_COST,UPS,WIDE_COST,WORLD_SEED,euro} from './konstanten.js';
+import {TY,UF_N,BT,DX,DY,GOALS,MH,MORE,MW,SAVE_KEY,T,TENT_COST,UPS,WIDE_COST,WORLD_SEED,euro} from './konstanten.js';
 import {hofOn,saveKey,cam,isOpen,isSt,st,toast,ui,upPrice} from './zustand.js';
-import {pile,ends,openBack,AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
-import {msg,pop,straightOut} from './logik.js';
+import {site,placeSite,dropSite,pile,ends,openBack,AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
+import {away,ufPair,msg,pop,straightOut} from './logik.js';
 import {sfx} from './ton.js';
 
 function price(k){if(k==='station')return Math.round(1500*Math.pow(1.12,blds.filter(b=>b.k==='station').length)/10)*10;
@@ -16,6 +16,7 @@ function placeB(b){for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)grid[(b.y+j)*MW+b
 function mkB(k,x,y,paid){const D=BT[k],b={k,x,y,w:D.w,h:D.h,paid,rr:0,inD:0};
   if(k==='cross'){b.it=[-1,-1];b.dr=[0,1];b.wt=[0,0]}
   else if(k==='split'||k==='sort'){b.item=-1;b.wait=0;b.dir=ui.rot;b.filter=hofOn()?100:0;b.from=0}
+  else if(k==='uf'){b.dir=ui.rot;b.q=[];b.en=false;b.pt=null}
   else if(k==='station'||k==='ab'){b.buf=[];b.cool=0;b.helpers=[];b.empty=false}
   else if(k==='gr'){b.buf=[];b.cool=0;b.gt=0;b.sw=-9;b.sm=0}
   else if(k==='lager'){b.buf=[];b.cool=0} // Zwischenlager (E-028 a): Warteschlange, vorn kommt zuerst heraus
@@ -35,13 +36,15 @@ function removeTent(f,x,y){if(st.money<TENT_COST){msg('Abbauen kostet '+euro(TEN
 // Was ein Bauteil gerade traegt, wandert beim Abriss in die Tuete der Spielfigur (auch ueber ihr Fassungsvermoegen). Nichts geht verloren.
 function unloadTo(o,bag){const n0=bag.length;
   if(o.k==='belt'||o.k==='split'||o.k==='sort'){if(o.item>=0){bag.push(o.item);o.item=-1}if(o.b&&o.b.item>=0){bag.push(o.b.item);o.b.item=-1}}
+  else if(o.k==='uf'){for(const q of o.q)bag.push(q.ty);o.q.length=0}
   else if(o.k==='cross'){for(let a=0;a<2;a++)if(o.it[a]>=0){bag.push(o.it[a]);o.it[a]=-1}}
   else if(isSt(o)){for(const m of o.buf)bag.push(m);o.buf.length=0;for(const h of o.helpers){for(const m of h.load)bag.push(m);h.load.length=0}}
   else if(o.k==='lager'||o.k==='gr'){for(const m of o.buf)bag.push(m);o.buf.length=0}
   else if(o.k==='ent'){if(o.t>=0){bag.push(o.ut);o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(const m of o.oq)bag.push(m);o.oq.length=0}
   else if(BT[o.k].inp){const R=BT[o.k];if(o.t>=0){if(R.any){const u=o.ut!=null&&R.inp[o.ut]!=null?o.ut:Object.keys(R.inp)[0];o.buf[u]+=R.inp[u]}else for(const k in R.inp)o.buf[k]+=R.inp[k];o.t=-1}for(const k in o.buf){for(let i=0;i<o.buf[k];i++)bag.push(+k);o.buf[k]=0}for(let i=0;i<o.out;i++)bag.push(R.out);o.out=0}
   return bag.length-n0}
-function demolish(x,y,noTent){if(x<0||y<0||x>=MW||y>=MH)return;const o=grid[y*MW+x];if(!o){const f=noTent?null:tentAt(x,y);if(f)removeTent(f,x,y);return}if(o.k==='auto'||o.k==='pile'||o.k==='end')return;
+const fixB=o=>o.k==='auto'||o.k==='pile'||o.k==='end'||o.k==='site'; // steht fest: nicht abreissen, nicht versetzen, nicht speichern
+function demolish(x,y,noTent){if(x<0||y<0||x>=MW||y>=MH)return;const o=grid[y*MW+x];if(!o){const f=noTent?null:tentAt(x,y);if(f)removeTent(f,x,y);return}if(fixB(o))return;
   sfx('demo',x*T+16,y*T+16);const got=unloadTo(o,hofOn()?pile.buf:st.player.bag);if(got)pop(x*T+16,y*T-6,'+'+got+(hofOn()?' zurück auf den Haufen':' in die Tüte'),'#cfe8ff'); // im Hof gibt es keine Tuete: Ware geht zurueck auf den Haufen
   if(o.k==='belt'){grid[y*MW+x]=null;belts.splice(belts.indexOf(o),1);st.money+=50+(o.b?WIDE_COST:0)}
   else{for(let j=0;j<o.h;j++)for(let i=0;i<o.w;i++)grid[(o.y+j)*MW+o.x+i]=null;blds.splice(blds.indexOf(o),1);st.money+=o.paid;
@@ -66,7 +69,7 @@ function undo(){stepEnd();const s=ui.undo.pop();if(!s)return false;ui.undoing=tr
 // Versetzen: Gebaeude behaelt Inhalt und Einstellungen, kostet nichts. Baender und die Annahme lassen sich nicht versetzen.
 // Sortierer und Verteiler duerfen beim Versetzen auch auf ein Bandfeld, wie beim Bauen (beltSwap): Das Band wird erstattet.
 const onBelt=(b,x,y)=>(b.k==='sort'||b.k==='split')&&x>=0&&y>=0&&x<MW&&y<MH&&!!grid[y*MW+x]&&grid[y*MW+x].k==='belt';
-function canMove(b,x,y){return b.k!=='belt'&&b.k!=='auto'&&b.k!=='pile'&&b.k!=='end'&&(blockReason(x,y,b.w,b.h,b)===''||onBelt(b,x,y))}
+function canMove(b,x,y){return b.k!=='belt'&&!fixB(b)&&(blockReason(x,y,b.w,b.h,b)===''||onBelt(b,x,y))}
 function moveB(b,x,y){if(!canMove(b,x,y))return false;for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)grid[(b.y+j)*MW+b.x+i]=null;b.x=x;b.y=y;b.inD=0;
   for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)grid[(y+j)*MW+x+i]=b;ui.topoDirty=ui.orderDirty=true;return true}
 function moveTo(b,x,y){const ox=b.x,oy=b.y;if(ox===x&&oy===y)return false;const swap=onBelt(b,x,y),own=swap&&!ui.step;let it=-1,d=0;
@@ -77,7 +80,7 @@ function crossOver(x,y){const o=grid[y*MW+x];if(!o||o.k!=='belt')return null;if(
   const own=!ui.step,it=o.item,d=o.dir;o.item=-1;if(own)stepBegin();demolish(x,y);const b=build('cross',x,y);if(b){b.dr[d%2]=d;if(it>=0){b.it[d%2]=it;b.wt[d%2]=0.15}}if(own)stepEnd();return b}
 // Setzt einen Verteiler oder Sortierer direkt auf ein Bandfeld: Das Band wird erstattet, ein Stueck darauf wandert ins neue Bauteil.
 function beltSwap(k,x,y){const o=grid[y*MW+x];if(!o||o.k!=='belt')return null;if(st.money<BT[k].cost-50){msg('Zu wenig Geld',x*T+16,y*T-4);return null}
-  const own=!ui.step,it=o.item,d=o.dir;o.item=-1;if(own)stepBegin();demolish(x,y);const b=build(k,x,y);if(b&&it>=0){b.item=it;b.from=d;b.wait=0.15}if(own)stepEnd();return b}
+  const own=!ui.step,it=o.item,d=o.dir;o.item=-1;if(own)stepBegin();demolish(x,y);const b=build(k,x,y);if(b&&k==='uf'){b.dir=d;ui.orderDirty=true;if(it>=0)pile.buf.push(it)}else if(b&&it>=0){b.item=it;b.from=d;b.wait=0.15}if(own)stepEnd();return b}
 // Ein Band laesst sich queren, wenn der neue Weg rechtwinklig kommt und das Band dort gerade laeuft (kein Knick, kein seitlicher Zulauf).
 function straightBelt(o,d){return!!o&&o.k==='belt'&&o.dir%2!==d%2&&o.feed.every(f=>f===o.dir)}
 function toggleCross(){ui.planCross=!ui.planCross;const p=ui.plan;if(p)ui.plan=planBelt(p.ax,p.ay,p.bx,p.by)}
@@ -87,8 +90,8 @@ function planEnds(x,y,start){if(x<0||y<0||x>=MW||y>=MH)return[];const o=grid[y*M
   if(!o){if(freeTile(x,y))r.push({x,y,d:-1});return r}
   if(o.k==='belt'){if(start){const nx=x+DX[o.dir],ny=y+DY[o.dir];if(freeTile(nx,ny))r.push({x:nx,y:ny,d:-1})}
     else for(let d=0;d<4;d++){if(d===(o.dir+2)%4)continue;const nx=x-DX[d],ny=y-DY[d];if(freeTile(nx,ny))r.push({x:nx,y:ny,d})}return r}
-  if(start&&(o.k==='auto'||o.k==='end'||o.k==='pile'))return r;
-  for(let d=0;d<4;d++){const n=d%2?o.w:o.h;for(let k=0;k<n;k++){const nx=d===0?o.x+o.w:d===2?o.x-1:o.x+k,ny=d===1?o.y+o.h:d===3?o.y-1:o.y+k;
+  if(start&&fixB(o))return r;
+  for(let d=0;d<4;d++){if(o.k==='uf'&&d!==(start?o.dir:(o.dir+2)%4))continue;const n=d%2?o.w:o.h;for(let k=0;k<n;k++){const nx=d===0?o.x+o.w:d===2?o.x-1:o.x+k,ny=d===1?o.y+o.h:d===3?o.y-1:o.y+k;
     if(freeTile(nx,ny))r.push({x:nx,y:ny,d:start?d:(d+2)%4})}}return r}
 // Kuerzester freier Weg, bei gleicher Laenge der mit den wenigsten Knicken. Zustand = Feld*9+h:
 // h 0..3 Fahrtrichtung, 4..7 erzwungener naechster Schritt (Ausgang eines Gebaeudes oder Feld auf einer Kreuzung), 8 freier Start.
@@ -115,18 +118,22 @@ function confirmPlan(){const p=ui.plan;if(!p)return;const r=buildPlan(p);if(r===
   else if(r==='stale'){ui.plan=planBelt(p.ax,p.ay,p.bx,p.by);msg(ui.plan?'Weg neu berechnet':'Kein freier Weg mehr',p.bx*T+16,p.by*T-4)}}
 // Kreuzung, die seitlich in ein Band muendet (Version 74): Fuehrt auf ihrer Achse etwas in Richtung d hinein, bekommt das Band dahinter einen Zulauf gezeichnet, sonst sah die Kurve unter der Bruecke abgeschnitten aus.
 function crossIn(o,d){const x=o.x-DX[d],y=o.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)return false;const n=grid[y*MW+x];return!!(n&&((n.k==='belt'&&n.dir===d)||n.k==='cross'||n.k==='split'||n.k==='sort'||isSt(n)))}
-function topo(){ui.topoDirty=false;for(const t of belts){t.feed=[];for(let d=0;d<4;d++){if(d===(t.dir+2)%4)continue;const x=t.x-DX[d],y=t.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
-      if(o&&((o.k==='belt'&&o.dir===d)||(o.k!=='belt'&&t.dir===d)||((o.k==='split'||o.k==='sort')&&t.dir%2!==d%2&&!(o.k==='sort'&&o.dir===d)&&!straightOut(o))||(o.k==='cross'&&t.dir!==d&&crossIn(o,d))))t.feed.push(d)}if(!t.feed.length)t.feed.push(t.dir)}}
+// Unterfuehrung in einem Zug: vom Eingang zum Ausgang ziehen. Beide duerfen auf ein Bandfeld, dazwischen darf alles stehen.
+function buildUf(ax,ay,bx,by){const dx=bx-ax,dy=by-ay,n=Math.abs(dx)+Math.abs(dy),d=dx>0?0:dx<0?2:dy>0?1:3,mx=bx*T+16,my=by*T-4;if((dx&&dy)||n<1||n>UF_N){msg('Gerade ziehen, höchstens '+UF_N+' Felder',mx,my);return false}
+  const ok=(x,y)=>{const o=x>=0&&y>=0&&x<MW&&y<MH?grid[y*MW+x]:null;return o?o.k==='belt':freeTile(x,y)};if(!ok(ax,ay)||!ok(bx,by)){msg('Eingang oder Ausgang ist belegt',mx,my);return false}if(st.money<2*BT.uf.cost){msg('Zu wenig Geld',mx,my);return false}
+  const own=!ui.step,r=ui.rot;ui.rot=d;if(own)stepBegin();for(const [x,y] of [[ax,ay],[bx,by]]){const o=grid[y*MW+x],b=o?beltSwap('uf',x,y):build('uf',x,y);if(b)b.dir=d}ui.rot=r;ui.topoDirty=ui.orderDirty=true;if(own)stepEnd();ufPair();return true}
+function topo(){ui.topoDirty=false;ufPair();for(const t of belts){t.feed=[];for(let d=0;d<4;d++){if(d===(t.dir+2)%4)continue;const x=t.x-DX[d],y=t.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];
+      if(o&&((o.k==='belt'&&o.dir===d)||(o.k==='uf'&&o.pt&&!o.en&&o.dir===d)||(o.k!=='belt'&&o.k!=='uf'&&t.dir===d)||((o.k==='split'||o.k==='sort')&&t.dir%2!==d%2&&!(o.k==='sort'&&o.dir===d)&&!straightOut(o))||(o.k==='cross'&&t.dir!==d&&crossIn(o,d))))t.feed.push(d)}if(!t.feed.length)t.feed.push(t.dir)}}
 function buyUp(i){const u=UPS[i],p=upPrice(u);if(st.up[u.k]>=u.max||st.money<p)return false;st.money-=p;st.up[u.k]++;sfx('buy');return true}
 // Spielstand Version 2: merkt sich auch, was auf Baendern, in Sortierern, Verteilern, Kreuzungen, Maschinen und in der
 // Warteschlange der Annahme liegt. Was Sammler gerade tragen, wird ins Lager ihrer Station gelegt. Version 1 laedt weiterhin.
 function save(){if(ui.tut)return;try{const bits=new Uint8Array(Math.ceil(items.length/8));items.forEach((it,i)=>{if(!it.alive)bits[i>>3]|=1<<(i&7)});let s='';for(let i=0;i<bits.length;i++)s+=String.fromCharCode(bits[i]);
-  localStorage.setItem(saveKey(),JSON.stringify({v:2,hof:hofOn()?Object.assign({},st.hof,{pb:pile.buf,eb:ends.map(q=>[q.n,q.bad])}):undefined,ws:ui.seed,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
+  localStorage.setItem(saveKey(),JSON.stringify({v:2,hof:hofOn()?Object.assign({},st.hof,{sp:site?[site.x,site.y,site.w,site.h]:0,pb:pile.buf,eb:ends.map(q=>[q.n,q.bad])}):undefined,ws:ui.seed,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
     auto:{q:AUTO.q,acc:AUTO.acc},belts:belts.map(t=>t.b?[t.x,t.y,t.dir,t.item,t.prog,t.from,[t.b.item,t.b.prog,t.b.from]]:[t.x,t.y,t.dir,t.item,t.prog,t.from]),
-    blds:blds.filter(b=>b.k!=='auto'&&b.k!=='pile'&&b.k!=='end').map(b=>({off:b.off||undefined,oq:b.oq,ut:b.ut,k:b.k,x:b.x,y:b.y,dir:b.dir,filter:b.filter,paid:b.paid,buf:isSt(b)?b.buf.concat(...b.helpers.map(h=>h.load)):b.buf,out:b.out,made:b.made,t:b.t,item:b.item,from:b.from,it:b.it,dr:b.dr,ind:b.inD||undefined}))}))}catch(e){}}
+    blds:blds.filter(b=>!fixB(b)).map(b=>({uq:b.k==='uf'?b.q:undefined,off:b.off||undefined,oq:b.oq,ut:b.ut,k:b.k,x:b.x,y:b.y,dir:b.dir,filter:b.filter,paid:b.paid,buf:isSt(b)?b.buf.concat(...b.helpers.map(h=>h.load)):b.buf,out:b.out,made:b.made,t:b.t,item:b.item,from:b.from,it:b.it,dr:b.dr,ind:b.inD||undefined}))}))}catch(e){}}
 function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;const d=JSON.parse(raw);if(d.v!==1&&d.v!==2)return;if(d.seed!=null&&d.seed!==WORLD_SEED)return;if((d.ws||0)!==ui.seed)return;
   if((d.n==null?8260:d.n)!==items.length){toast('Die Wiese ist neu angelegt. Der alte Spielstand passt nicht mehr.');return}
-  st.money=d.money;st.earned=d.earned;st.t=d.t;Object.assign(st.up,d.up);st.sold=d.sold;while(st.sold.length<28)st.sold.push(0);if(d.hof&&hofOn()){st.hof=d.hof;pile.buf=d.hof.pb||[];ends.forEach((q,i)=>{const e=d.hof.eb&&d.hof.eb[i];if(e){q.n=e[0];q.bad=e[1]}});delete st.hof.pb;delete st.hof.eb}st.ph=d.ph==null?GOALS.length-1:d.ph;st.viaBelt=d.viaBelt||0;st.rest=d.rest||null;
+  st.money=d.money;st.earned=d.earned;st.t=d.t;Object.assign(st.up,d.up);st.sold=d.sold;while(st.sold.length<TY.length)st.sold.push(0);if(d.hof&&hofOn()){st.hof=d.hof;pile.buf=d.hof.pb||[];ends.forEach((q,i)=>{const e=d.hof.eb&&d.hof.eb[i];if(e){q.n=e[0];q.bad=e[1]}});{const h=st.hof,D={id:h.lv+h.done,fo:{},fn:0,fd:0,et:0,lm:{}};for(const k in D)if(h[k]==null)h[k]=D[k];dropSite();const q=h.sp;delete h.sp;if(q)placeSite(q)}delete st.hof.pb;delete st.hof.eb}st.ph=d.ph==null?GOALS.length-1:d.ph;st.viaBelt=d.viaBelt||0;st.rest=d.rest||null;
   // Die Verbesserung der Annahme gibt es nicht mehr (die Annahme soll der Engpass bleiben). Bezahlte Stufen werden erstattet.
   {let r=0;for(const u of UPS)while(st.up[u.k]>u.max){st.up[u.k]--;r+=upPrice(u)}if(r){st.money+=r;toast('Gestrichene Stufen erstattet: '+euro(r))}}// E-015: Stufen ueber dem Hoechstwert zurueckzahlen
   if(st.up.auto){let r=0;for(let l=0;l<st.up.auto;l++)r+=Math.round(500*Math.pow(1.6,l)/10)*10;st.money+=r;toast('Ausbau der Annahme erstattet: '+euro(r))}delete st.up.auto;
@@ -135,9 +142,10 @@ function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;con
   if(d.auto){AUTO.q=d.auto.q||[];AUTO.acc=d.auto.acc||0}
   for(const t of d.belts){const o={k:'belt',x:t[0],y:t[1],dir:t[2],item:t[3]==null?-1:t[3],prog:t[4]||0,from:t[5]==null?t[2]:t[5],feed:[t[2]]};if(t[6])o.b={item:t[6][0],prog:t[6][1],from:t[6][2]};grid[o.y*MW+o.x]=o;belts.push(o)}
   for(const q of d.blds){const b=mkB(q.k,q.x,q.y,q.paid);if(q.ind)b.inD=q.ind;if(q.dir!=null)b.dir=q.dir;if(q.filter!=null)b.filter=q.filter;if(q.off)b.off=true;
-    if(q.k==='station'||q.k==='ab'||q.k==='lager'||q.k==='gr')b.buf=q.buf||[];else if(q.k==='cross'){if(q.it)b.it=q.it;if(q.dr)b.dr=q.dr}
+    if(q.k==='station'||q.k==='ab'||q.k==='lager'||q.k==='gr')b.buf=q.buf||[];else if(q.k==='uf')b.q=q.uq||[];else if(q.k==='cross'){if(q.it)b.it=q.it;if(q.dr)b.dr=q.dr}
     else if(q.k==='split'||q.k==='sort'){if(q.item!=null&&q.item>=0){b.item=q.item;b.from=q.from||0;b.wait=0.15}}
     else if(BT[q.k].inp){Object.assign(b.buf,q.buf);b.out=q.out||0;b.made=q.made||0;if(q.t!=null)b.t=q.t;if(q.ut!=null)b.ut=q.ut;if(q.k==='ent')b.oq=q.oq||[]}placeB(b)}
+  if(hofOn()&&!site)placeSite();ufPair();
   cam.x=p.x;cam.y=p.y}catch(e){}}
 
-export {beltSwap,build,buildPlan,buyUp,canBuild,canMove,confirmPlan,crossOver,toggleCross,planBelt,planEnds,demolish,freeTile,load,moveTo,placeB,price,rec,save,setBelt,stepBegin,stepEnd,topo,undo,widen};
+export {buildUf,fixB,beltSwap,build,buildPlan,buyUp,canBuild,canMove,confirmPlan,crossOver,toggleCross,planBelt,planEnds,demolish,freeTile,load,moveTo,placeB,price,rec,save,setBelt,stepBegin,stepEnd,topo,undo,widen};
