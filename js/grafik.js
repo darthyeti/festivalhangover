@@ -1,11 +1,12 @@
 // Montagmorgen: Grafik
 // Vorgerenderte Ebenen, Sprites, Zeichenfunktionen, Oberflaeche.
-import {KW_R,HOF_LV,HOF_OPEN,HOF_CHAINS,GRP,GRP_OF,DGRP,DGN,HOF_OUT,HOF_REST,HOF_BAD,GR_R,GR_CAP,setH,FRONT_W,MAXC,OPEN2,PROFIT,HOTKEY,LAST_TENTS,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,BT,DX,DY,FONT,H,LS,MH,MW,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,TY,UPS,VERSION,VIEW,W,WH,WIDE_COST,WW,euro,rng} from './konstanten.js';
-import {fo,byIdea,pileMax,grRate,lagCap,hofLv,openAt,sorts,hofOn,locked,medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
+import {anz,ORTE,EQ,KW_R,HOF_LV,HOF_OPEN,HOF_CHAINS,GRP,GRP_OF,DGRP,DGN,HOF_OUT,HOF_REST,HOF_BAD,GR_R,GR_CAP,setH,FRONT_W,MAXC,OPEN2,PROFIT,HOTKEY,LAST_TENTS,TENT_TIME,AUTO_CAP,AUTO_RATE,MEDALS,BT,DX,DY,FONT,H,LS,MH,MW,GOALS,OPEN,PS,RAW,SAVE_KEY,ST_CAP,T,TENT_COST,TOOLS,TY,UPS,VERSION,VIEW,W,WH,WIDE_COST,WW,euro,rng} from './konstanten.js';
+import {ort,eqOn,goalN,fo,byIdea,pileMax,grRate,lagCap,hofLv,openAt,sorts,hofOn,locked,medals,profit,saveKey,bspd,cam,isOpen,isSt,nextSort,st,stR,toast,ui,upPrice} from './zustand.js';
 import {site,pile,ends,nPX,addItems,belts,blds,blocked,camps,cells,foot,grid,items,near,obsList,pathDist,pathX,pathY,solid} from './welt.js';
 import {clipCost,clipOk,buyUp,canBuild,canMove,confirmPlan,demolish,freeTile,price,save,toggleCross,topo,undo} from './bauen.js';
 import {hofNeed,ideaCost,jam,jamWhy,grNear,hofN,hofGap} from './logik.js';
-import {drawStat,drawSite,drawUf,drawIdeas,drawFest,nightFest,ideaBtn} from './schau.js';
+import {bestT,bestM,erfTick,stars} from './firma.js';
+import {drawStart,drawErf,drawNight,drawRain,drawSea,starRow,drawStat,drawSite,drawUf,drawIdeas,drawFest,nightFest,ideaBtn} from './schau.js';
 import {setVol,sfx,volName} from './ton.js';
 import {start,turn} from './eingabe.js';
 
@@ -92,7 +93,7 @@ function buildItemLayer(){itemL=mk(WW*LS,WH*LS);itemG=itemL.getContext('2d');for
 // Saubere Wiese (E-020): Wo ein Feld und seine Nachbarn leer sind, erholt sich das Gras. fresh haelt je Feld 0 bis 1 und waechst langsam,
 // freshL ist ein Bild mit einem Pixel je Feld. Weich hochskaliert ergibt es einen hellgruenen Schimmer ohne harte Kanten.
 const fresh=new Float32Array(MAXC);let freshL=null,freshD=null;
-function updFresh(now){if(hofOn())return;if(!freshL){freshL=mk(MW,MH);freshD=freshL.getContext('2d').createImageData(MW,MH)}const d=freshD.data,dirty=i=>cells[i].length>0||blocked[i];
+function updFresh(now){if(hofOn()||ort().sea){if(ort().sea)freshL=null;return}if(!freshL){freshL=mk(MW,MH);freshD=freshL.getContext('2d').createImageData(MW,MH)}const d=freshD.data,dirty=i=>cells[i].length>0||blocked[i];
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const i=y*MW+x;let t=1;if(dirty(i)||(x>0&&dirty(i-1))||(x<MW-1&&dirty(i+1))||(y>0&&dirty(i-MW))||(y<MH-1&&dirty(i+MW)))t=0;
     else if(pathDist(x*T+16,y*T+16)<22||(x<10&&y>20&&y<32))t=0; // Wege und Betriebshof bleiben, wie sie sind
     fresh[i]=now?t:fresh[i]+(t-fresh[i])*(t>fresh[i]?0.12:0.5);const p=i*4;d[p]=170;d[p+1]=235;d[p+2]=95;d[p+3]=Math.round(fresh[i]*58)}
@@ -184,11 +185,17 @@ function hofGround(g,r){g.fillStyle=lg(g,0,0,WW,WH,['#a3a5a4','#959898','#888c8d
   for(const e of ends){const x=e.x*T-22,y=e.y*T-22,w=e.w*T+86,h=e.h*T+44,c=GRP[e.g].col;g.fillStyle=c;g.globalAlpha=0.3;g.fillRect(x,y,w,h);g.globalAlpha=0.9;g.strokeStyle=c;g.lineWidth=3;g.strokeRect(x+1.5,y+1.5,w-3,h-3);g.globalAlpha=1}
   g.fillStyle='rgba(233,236,236,.55)';g.fillRect(6.4*T,0,3,WH);
   const li=g.createLinearGradient(0,0,WW*0.7,WH);li.addColorStop(0,'rgba(255,226,150,.14)');li.addColorStop(0.6,'rgba(255,226,150,0)');li.addColorStop(1,'rgba(20,40,70,.14)');g.fillStyle=li;g.fillRect(0,0,WW,WH)}
+// Farben des Bodens je Ort (G-05): b Verlauf, p zwei Flecken, g Halme, f Blueten (am Strand Muscheln, im Schlamm nichts als Dreck)
+const GTH={normal:{b:['#7aa64a','#679a41','#5a8c3b'],p:['rgba(154,178,84,','rgba(60,112,46,'],g:['#8fbf55','#4f8433','#a4c964','#3f7230','#6fa544'],f:['#f6f3e3','#f2d34a']},
+ strand:{b:['#ecd9a6','#e0c78f','#d3b67c'],p:['rgba(250,236,196,','rgba(188,152,92,'],g:['#d9c08a','#c9ab70','#e8d6a4','#b99a5e','#a7b06a'],f:['#fff8ec','#f0b8a0']},
+ regen:{b:['#76834c','#67713f','#585f36'],p:['rgba(104,78,46,','rgba(74,58,36,'],g:['#7f9a4c','#55703a','#8a9a58','#4a5a30','#6b7a44'],f:['#5a4630','#6a5438']},
+ nacht:{b:['#6f9c4c','#5c8c42','#4d7c3a'],p:['rgba(130,168,84,','rgba(48,96,52,'],g:['#7fb055','#46783a','#92b964','#386834','#609a48'],f:['#e8e4ff','#b8a0ff']},
+ dorf:{b:['#8db455','#79a549','#6a9640'],p:['rgba(186,196,96,','rgba(84,130,50,'],g:['#a4cc60','#5f943a','#b9d470','#4d8034','#80b04c'],f:['#fff6f0','#f07a8a']}};
 function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const F=WW/2560; // Mengen wachsen mit der Breite, bei 80 Feldern bleibt die Zufallsfolge wie sie war
   const g=groundL.getContext('2d');g.setTransform(LS,0,0,LS,0,0);g.globalAlpha=1;g.save();if(R){g.beginPath();g.rect(R.x,R.y,R.w,R.h);g.clip()}const r=rng(99),Q=R,inR=(x,y,m)=>!Q||(x>Q.x-m&&x<Q.x+Q.w+m&&y>Q.y-m&&y<Q.y+Q.h+m); // ausserhalb des Rechtecks wird nur gewuerfelt, nicht gezeichnet (Abbautrupps raeumen laufend Zelte)
   if(hofOn()){hofGround(g,r);g.restore();flP.fill(0);return}
-  g.fillStyle=lg(g,0,0,WW,WH,['#7aa64a','#679a41','#5a8c3b']);g.fillRect(0,0,WW,WH);
-  for(let k=0;k<700*F;k++){const x=r()*WW,y=r()*WH,R=30+r()*100,c=r()<0.5?'rgba(154,178,84,':'rgba(60,112,46,';const al=0.1+r()*0.16;if(!inR(x,y,R))continue;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,c+al+')');gr.addColorStop(1,c+'0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R)}
+  const TH=ui.tut?GTH.normal:GTH[ort().id]||GTH.normal;g.fillStyle=lg(g,0,0,WW,WH,TH.b);g.fillRect(0,0,WW,WH);
+  for(let k=0;k<700*F;k++){const x=r()*WW,y=r()*WH,R=30+r()*100,c=r()<0.5?TH.p[0]:TH.p[1];const al=0.1+r()*0.16;if(!inR(x,y,R))continue;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,c+al+')');gr.addColorStop(1,c+'0)');g.fillStyle=gr;g.fillRect(x-R,y-R,2*R,2*R)}
   for(const c of camps){const gr=g.createRadialGradient(c.x,c.y,10,c.x,c.y,95);gr.addColorStop(0,'rgba(176,160,96,.42)');gr.addColorStop(1,'rgba(176,160,96,0)');g.fillStyle=gr;g.save();g.translate(c.x,c.y);g.scale(1.25,0.8);g.translate(-c.x,-c.y);g.fillRect(c.x-100,c.y-100,200,200);g.restore()}
   const hp=k=>{g.beginPath();for(let x=-10;x<=WW+10;x+=10)g.lineTo(x,pathY(k,x))},vp=k=>{g.beginPath();for(let y=-10;y<=WH+10;y+=8)g.lineTo(pathX(k,y),y)};
   g.lineCap='round';g.lineJoin='round';
@@ -196,16 +203,16 @@ function buildGround(R){if(!groundL)groundL=mk(WW*LS,WH*LS);const F=WW/2560; // 
   g.lineWidth=2.2;g.strokeStyle='rgba(74,56,34,.45)';[-6,6].forEach(o=>{for(let k=0;k<2;k++){g.save();g.translate(0,o);hp(k);g.stroke();g.restore()}for(let k=0;k<nPX();k++){g.save();g.translate(o,0);vp(k);g.stroke();g.restore()}});
   for(let k=0;k<110*F;k++){let x,y;if(r()<0.5){x=r()*WW;y=pathY(r()*2|0,x)+(r()-0.5)*12}else{y=r()*WH;x=pathX(r()*nPX()|0,y)+(r()-0.5)*12}const a=8+r()*16,b=3+r()*4;
     g.fillStyle='rgba(58,44,28,.7)';g.beginPath();g.ellipse(x,y,a,b,r()*0.5-0.25,0,6.3);g.fill();g.fillStyle='rgba(170,190,205,.4)';g.beginPath();g.ellipse(x-a*0.2,y-b*0.2,a*0.55,b*0.45,0,0,6.3);g.fill()}
-  const GR=['#8fbf55','#4f8433','#a4c964','#3f7230','#6fa544'];
+  const GR=TH.g;
   const full=!Q||!grassNear;if(full)grassNear=new Uint8Array(70000*F); // merkt sich, welche Halme am Weg stehen: der Teilaufbau spart sich 70.000 Abstandsrechnungen
   for(let k=0;k<70000*F;k++){const x=r()*WW,y=r()*WH;if(full)grassNear[k]=pathDist(x,y)<13?1:0;if(grassNear[k]&&r()<0.85)continue;
     g.strokeStyle=GR[r()*5|0];g.globalAlpha=0.45+r()*0.4;g.lineWidth=0.8;const h=2.5+r()*3.5;if(!inR(x,y,8))continue;g.beginPath();g.moveTo(x,y);g.lineTo(x-1.4,y-h);g.moveTo(x,y);g.lineTo(x+0.4,y-h*1.2);g.moveTo(x,y);g.lineTo(x+1.8,y-h*0.8);g.stroke()}
-  g.globalAlpha=1;for(let k=0;k<2200;k++){const x=r()*WW,y=r()*WH;const fc=r()<0.6?'#f6f3e3':'#f2d34a',fr=0.9+r()*0.5;if(!inR(x,y,3))continue;g.fillStyle=fc;g.beginPath();g.arc(x,y,fr,0,6.3);g.fill()}
+  g.globalAlpha=1;for(let k=0;k<2200;k++){const x=r()*WW,y=r()*WH;const fc=r()<0.6?TH.f[0]:TH.f[1],fr=0.9+r()*0.5;if(!inR(x,y,3))continue;g.fillStyle=fc;g.beginPath();g.arc(x,y,fr,0,6.3);g.fill()}
   // Betriebshof an der Annahme
   const yx=9.5*T,y0=21.5*T,y1=31.5*T;const gy=g.createLinearGradient(yx-60,0,yx,0);gy.addColorStop(0,'rgba(150,146,134,.95)');gy.addColorStop(1,'rgba(150,146,134,0)');
   g.fillStyle='rgba(150,146,134,.95)';g.fillRect(0,y0,yx-60,y1-y0);g.fillStyle=gy;g.fillRect(yx-60,y0,60,y1-y0);
   for(let k=0;k<2600;k++){const x=r()*(yx-10),y=y0+r()*(y1-y0);const sh=(r()-0.5)*0.5;if(!inR(x,y,3))continue;g.fillStyle=shade('#9a968b',sh);g.globalAlpha=x>yx-70?0.4:1;g.fillRect(x,y,1.7,1.3)}g.globalAlpha=1;
-  drawObs(g);
+  drawSea(g,r);drawObs(g);
   const objs=[];camps.forEach(c=>{const leer=c.objs.every(o=>(o.t!=='tent'&&o.t!=='pav')||o.gone);c.objs.forEach(o=>{o.ce=leer;objs.push(o)})});objs.sort((a,b)=>a.y-b.y);
   for(const o of objs){if(o.gone)continue;if(o.ce){if(o.t==='fire')for(let k=0;k<9;k++)r();continue} // Lager ohne Zelt: Stuehle, Grill und Feuerstelle sind mit abgeraeumt
    if(!inR(o.x,o.y,80)){if(o.t!=='tent'&&o.t!=='pav'&&o.t!=='chair'&&o.t!=='grill')for(let k=0;k<9;k++)r();continue}if(o.t==='tent')drawTent(g,o);else if(o.t==='pav')drawPav(g,o);else if(o.t==='chair')drawChair(g,o);else if(o.t==='grill')drawGrill(g,o);else drawFire(g,o,r)}
@@ -475,7 +482,7 @@ function drawHelper(h){ctx.save();ctx.translate(h.wx,h.wy);ctx.fillStyle='rgba(1
   ctx.restore();ctx.strokeStyle='#3a2c1c';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(h.wx,h.wy-4);ctx.lineTo(h.x-Math.cos(h.dir)*3,h.y-9);ctx.stroke();
   drawFigure(h.x,h.y,h.dir,h.ph,h.walk,h.ab?'#2f7fd6':'#ff8a1f',h.ab?'#ffd23e':'#2f6b3a',h.state==='pick'&&(!h.ab||Math.sin(h.ph)>0));
   if(h.ab&&h.state==='pick'&&h.target){const f=h.target,k=Math.max(0,1-h.cool/TENT_TIME);rr(ctx,f.x-18,f.y-46,36,6,3);ctx.fillStyle='rgba(16,20,22,.8)';ctx.fill();if(k>0){rr(ctx,f.x-18,f.y-46,Math.max(6,36*k),6,3);ctx.fillStyle='#ffd23e';ctx.fill()}}}
-function drawPlayer(){const p=st.player,cap=25+10*st.up.bag,f=p.bag.length/cap;
+function drawPlayer(){const p=st.player,cap=25+10*st.up.bag+(eqOn('karre')?40:0),f=p.bag.length/cap;
   ctx.fillStyle='rgba(15,30,10,.3)';ctx.beginPath();ctx.ellipse(p.x-Math.cos(p.dir)*7+1,p.y+2,6,3,0,0,6.3);ctx.fill();
   ctx.fillStyle='#2a6fd6';ctx.beginPath();ctx.ellipse(p.x-Math.cos(p.dir)*7,p.y-7,4+f*3.5,5+f*4,0,0,6.3);ctx.fill();ctx.strokeStyle='#164a9a';ctx.lineWidth=0.8;ctx.stroke();
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(1.2,1.2);ctx.translate(-p.x,-p.y);drawFigure(p.x,p.y,p.dir,p.ph,p.walk,'#2fb9c9','#d9482b',p.cool>0.03);ctx.restore();
@@ -542,7 +549,7 @@ function drawOrder(){const h=st.hof,lv=h.lv,L=HOF_LV[lv],N=HOF_LV[lv+1],x=10,y=T
     if(!min)M.forEach((q,i)=>{const cw=(w-24)/5,cx=x+12+cw*(i+0.5),ok=q.v>=q.n;rr(ctx,cx-cw/2+2,y+47,cw-4,56,8);ctx.fillStyle=ok?'rgba(111,165,68,.28)':'rgba(255,255,255,.06)';ctx.fill();mini(q.ty,cx,y+63,1,0,0);txt(q.v+' / '+q.n,cx,y+87,11,ok?'#9be28a':'#f3efe2','center',true);rr(ctx,cx-cw/2+9,y+93,cw-18,4,2);ctx.fillStyle='#0d1011';ctx.fill();if(q.v){rr(ctx,cx-cw/2+9,y+93,Math.max(4,(cw-18)*Math.min(1,q.v/q.n)),4,2);ctx.fillStyle=ok?'#9be28a':'#d95f9b';ctx.fill()}})}
   else{const v=Math.min(L.need,st.sold[L.ty]-h.ls),k=v/L.need;mini(L.ty,x+22,y+35,0.9,0,0);txt('Liefere '+L.need+' '+TY[L.ty].n,x+38,y+39,14,'#f3efe2','left',true);txt(v+' von '+L.need,x+w-12,y+39,11.5,'#cfd8cf','right',true);
     rr(ctx,x+12,y+49,w-24,7,3.5);ctx.fillStyle='#0d1011';ctx.fill();if(k>0){rr(ctx,x+12,y+49,Math.max(7,(w-24)*k),7,3.5);ctx.fillStyle=lg(ctx,x,0,x+w,0,['#6fa544','#a4c964']);ctx.fill()}
-    const neu=N.open.map(q=>BT[q]?BT[q].name:'Doppelband').concat(N.add.length?['Lkw mit '+(N.add.length>2?N.add.length+' neuen Sorten':N.add.map(q=>TY[q[0]].n).join(' und '))]:[]);txt('Prämie '+euro(L.r),x+12,y+71,10.5,'#ffe27a','left',true);ctx.font='10.5px '+FONT;let nt=neu.length?'dann neu: '+neu.join(', '):'';while(nt&&ctx.measureText(nt).width>w-130)nt=nt.slice(0,-2);if(nt!==(neu.length?'dann neu: '+neu.join(', '):''))nt+='…';txt(nt,x+w-12,y+71,10.5,'#cfd8cf','right')}
+    const neu=N.open.map(q=>BT[q]?BT[q].name:'Doppelband').concat(N.add.length?['im Lkw '+(N.add.length>2?N.add.length+' neue Sorten':N.add.map(q=>TY[q[0]].n).join(' und '))]:[]);txt('Prämie '+euro(L.r),x+12,y+71,10.5,'#ffe27a','left',true);ctx.font='10.5px '+FONT;let nt=neu.length?'dann neu: '+neu.join(', '):'';while(nt&&ctx.measureText(nt).width>w-130)nt=nt.slice(0,-2);if(nt!==(neu.length?'dann neu: '+neu.join(', '):''))nt+='…';txt(nt,x+w-12,y+71,10.5,'#cfd8cf','right')}
   let yy=y+top;HW.forEach((l,i)=>txt(l,x+12,yy+11+i*14,11,'#b8c2c6','left'));yy+=HW.length*14+(HW.length?6:0);
   if(o){const v=Math.min(o.n,st.sold[o.ty]-o.s0),left=Math.max(0,o.dl-st.t),mm=Math.floor(left/60),ss=Math.floor(left%60);ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x+12,yy,w-24,1);rr(ctx,x+8,yy+5,w-16,29,8);ctx.fillStyle='rgba(224,178,58,.12)';ctx.fill();
     mini(o.ty,x+22,yy+20,0.8,0,0);txt('Eilauftrag: '+o.n+' '+TY[o.ty].n,x+38,yy+17,11.5,'#f3efe2','left',true);txt(v+' von '+o.n+' · Lohn '+euro(o.r)+(o.z?' · Zwischenprodukt: Sortierer dahinter aus':''),x+38,yy+30,10,'#ffe27a','left');txt(mm+':'+(ss<10?'0':'')+ss,x+w-18,yy+18,12.5,left<45?'#ff8a7a':'#e6ecef','right',true);yy+=38}
@@ -556,22 +563,22 @@ function drawLvUp(){if(!hofOn()||!st.hof||st.hof.over)return;const a=(performanc
 // Uebersicht der Linien (Version 89): Was wird woraus, mit denselben Bildzeichen wie im Dock. Gesperrte Maschinen sind blass und nennen ihre Stufe. Das Spiel steht, solange die Uebersicht offen ist.
 function drawBook(){if(!ui.book)return;if(!hofOn()){ui.book=false;return}btns=[];ctx.fillStyle='rgba(10,16,14,.7)';ctx.fillRect(0,0,W,H);const w=1120,hh=Math.min(H-24,540),x=W/2-w/2,y=H/2-hh/2,rh=Math.min(62,(hh-96)/6.6),has=new Set();card(x,y,w,hh,18,0.97);
   for(let i=0;i<=hofLv();i++)for(const q of HOF_LV[i].add)has.add(q[0]);
-  txt('Linien des Wertstoffhofs',x+24,y+34,18,'#f3efe2','left',true);txt('Vom Lkw bis ins Endlager · Blasses kommt mit einer späteren Stufe',x+24,y+54,11,'#aeb7bc','left');rr(ctx,x+w-44,y+14,30,30,8);ctx.fillStyle='#3c454b';ctx.fill();txt('×',x+w-29,y+36,20,'#e6ecef','center',true);button(x+w-44,y+14,30,30,()=>{ui.book=false});button(0,0,W,H,()=>{},false);btns.reverse();
+  txt('Linien des Wertstoffhofs',x+24,y+34,18,'#f3efe2','left',true);txt(ui.bookP?'Aus veredelter Ware auf den Festivalplatz · Blasses kommt mit einer späteren Stufe':'Vom Lkw bis ins Endlager · Blasses kommt mit einer späteren Stufe',x+24,y+54,11,'#aeb7bc','left');rr(ctx,x+w-44,y+14,30,30,8);ctx.fillStyle='#3c454b';ctx.fill();txt('×',x+w-29,y+36,20,'#e6ecef','center',true);button(x+w-44,y+14,30,30,()=>{ui.book=false});button(0,0,W,H,()=>{},false);btns.reverse();
   const tok=(t,cx,cy)=>{if(typeof t==='string'){const D=BT[t],op=isOpen(t);ctx.globalAlpha=op?1:0.38;rr(ctx,cx-17,cy-18,34,31,6);ctx.fillStyle=lg(ctx,cx-17,cy-18,cx+17,cy+13,[shade(D.col,0.25),shade(D.col,-0.35)]);ctx.fill();ctx.save();ctx.translate(cx,cy-2.5);hIcon(ctx,t,'#fff');ctx.restore();txt(op?D.name:'Stufe '+openAt(t),cx,cy+25,8.5,op?'#e6ecef':'#ffe27a','center',true);ctx.globalAlpha=1;return}
       const a=Array.isArray(t)?t:[t];a.forEach((m,i)=>{mini(m,cx+(i-(a.length-1)/2)*24,cy-3,a.length>1?0.95:1.15,0,0)});ctx.font='8.5px '+FONT;let nm=a.map(m=>TY[m].n).join(' + ');if(ctx.measureText(nm).width>92)nm=a.map(m=>TY[m].n.slice(0,7)+(TY[m].n.length>7?'.':'')).join(' + ');txt(nm,cx,cy+25,8.5,a.some(m=>has.has(m))?'#ffe27a':'#aeb7bc','center')};
   const P=ui.bookP||0;['Verwertung','Festivalbau'].forEach((n,i)=>{const bx=x+w-330+i*138;rr(ctx,bx,y+15,130,28,9);ctx.fillStyle=P===i?'#2a5561':'rgba(255,255,255,.07)';ctx.fill();txt(n,bx+65,y+33.5,12,P===i?'#fff':'#aeb7bc','center',true);btns.push({x:bx,y:y+15,w:130,h:28,cb:()=>{ui.bookP=i},on:true})});
   let col=0,ry=y+82;HOF_CHAINS.forEach((Cn,ci)=>{if((Cn.g===5)!==(P===1))return;if(ci===2){col=1;ry=y+82}const bx=x+24+col*552;grpBadge(bx+15,ry+rh/2-6,Cn.g,13);txt(Cn.g<0?'Gemischt':GRP[Cn.g].n,bx+15,ry+rh/2+20,9.5,'#cfd8cf','center',true);
     Cn.rows.forEach(R=>{let cx=bx+96;R.forEach((t,i)=>{if(i){ctx.strokeStyle='#6f7a80';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx-58,ry+rh/2-8);ctx.lineTo(cx-44,ry+rh/2-8);ctx.moveTo(cx-48.5,ry+rh/2-12);ctx.lineTo(cx-44,ry+rh/2-8);ctx.lineTo(cx-48.5,ry+rh/2-4);ctx.stroke()}tok(t,cx,ry+rh/2-6);cx+=102});ry+=rh});
     ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(bx,ry+1,520,1);ry+=9});
-  if(P)[...DGRP.gF.map(k=>BT[k].name+': '+Object.keys(BT[k].inp).map(q=>BT[k].inp[q]+' '+TY[q].n).join(' und ')+', '+BT[k].time+' s'),'','Alle fünf Güter gehören auf den Festivalplatz,','nicht ins Endlager. Der Sortierer kennt sie','als Gruppe Festival (Stern).','','Die Stufe Das nächste Festival verlangt sie','alle zugleich. Dann öffnen die Tore.'].forEach((l,i)=>txt(l,x+520,y+100+i*20,13,'#cfd8dc','left'));
-  txt('Gelb beschriftet: kommt schon mit dem Lkw. Gemischte Ware nimmt kein Endlager an, sie muss erst durch den Entpacker.',x+24,y+hh-18,10.5,'#8f9aa0','left')}
+  if(P)[...DGRP.gF.map(k=>BT[k].name+': '+Object.keys(BT[k].inp).map(q=>anz(BT[k].inp[q],q)).join(' und ')+', '+BT[k].time+' s'),'','Alle fünf Güter gehören auf den Festivalplatz,','nicht ins Endlager. Der Sortierer kennt sie','als Gruppe Festival (Stern).','','Die Stufe Das nächste Festival verlangt sie','alle zugleich. Dann öffnen die Tore.'].forEach((l,i)=>txt(l,x+520,y+100+i*20,13,'#cfd8dc','left'));
+  if(!P)txt('Gelb beschriftet: kommt schon mit dem Lkw. Gemischte Ware nimmt kein Endlager an, sie muss erst durch den Entpacker.',x+24,y+hh-18,10.5,'#8f9aa0','left')}
 function drawGoal(){if(hofOn()){drawOrder();return}if(st.ph>=GOALS.length-1)return; // letztes Ziel: nichts mehr freizuschalten, Fortschritt und Medaille stehen in der Kopfleiste
-  const G=GOALS[st.ph],x=10,y=TOPY+8,w=404,v=Math.min(G.need,G.val(st)),k=v/G.need,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
+  const G=GOALS[st.ph],x=10,y=TOPY+8,w=404,ne=goalN(st.ph),v=Math.min(ne,G.val(st)),k=v/ne,min=ui.goalMin;ctx.font='11px '+FONT;const L=min?[]:wrap(G.how,w-24),h=(min?44:52)+L.length*14;
   card(x,y,w,h,14);
-  const neu=Object.keys(OPEN).filter(q=>OPEN[q]===st.ph+1).map(q=>BT[q]?BT[q].name:'Doppelband');
+  const neu=Object.keys(OPEN).filter(q=>openAt(q)===st.ph+1).map(q=>BT[q]?BT[q].name:q==='copy'?'Kopieren':'Doppelband');
   txt('ZIEL '+(st.ph+1)+' VON '+GOALS.length,x+12,y+16,9.5,'#9be28a','left',true);if(neu.length)txt('schaltet frei: '+neu.join(', '),x+w-12,y+16,9.5,'#ffe27a','right');
   txt(G.t,x+12,y+33,14,'#f3efe2','left',true);
-  const pt=G.money?euro(v)+' von '+euro(G.need):G.pct?(k*100).toFixed(1).replace('.',',')+' %':v+' von '+G.need+' '+G.unit;txt(pt,x+w-12,y+33,11.5,'#cfd8cf','right',true);
+  const pt=G.money?euro(v)+' von '+euro(ne):G.pct?(k*100).toFixed(1).replace('.',',')+' %':v+' von '+ne+' '+G.unit;txt(pt,x+w-12,y+33,11.5,'#cfd8cf','right',true);
   L.forEach((q,i)=>txt(q,x+12,y+50+i*14,11,'#b8c2c6'));const by=y+h-11;
   if(G.pct){const md=medals().find(q=>st.t<q.m*60);txt(md?md.n+' bis '+md.m+':00':'Zeit für eine Medaille abgelaufen',x+w-12,y+16,9.5,md?md.col:'#8f9aa0','right',true)}rr(ctx,x+12,by,w-24,5,2.5);ctx.fillStyle='#0d1011';ctx.fill();if(k>0){rr(ctx,x+12,by,Math.max(5,(w-24)*k),5,2.5);ctx.fillStyle='#8fc15a';ctx.fill()}
   button(x,y,w,h,()=>{ui.goalMin=!ui.goalMin})}
@@ -609,14 +616,14 @@ const TOOL_INFO={copy:'Rahmen um einen Teil deiner Anlage ziehen, dann antippen,
   belt:'Befördert Ware. Ziehen legt eine Strecke, zwei Tipps planen von A nach B.'};
 function toolInfo(id){if(DGRP[id])return'Maschinen für '+GRP[DGN[id]].n+': '+DGRP[id].map(k=>BT[k].name).join(', ')+'. Antippen klappt die Gruppe auf.';if(id==='walk'&&hofOn())return'Ziehen verschiebt die Karte, Antippen wählt ein Gebäude aus.';if(id==='sort'&&hofOn())return'Wirft eine Stoffgruppe (Metall, Kunststoff, Glas, Papier) oder eine einzelne Sorte in Pfeilrichtung aus, der Rest läuft weiter.';if(id==='ent')return'Packt Paletten, Container, Getränkepaletten und volle Kästen aus. Der Inhalt kommt einzeln heraus, 3 Sekunden je Stück. Ein Sortierer auf der Gruppe Gemischt (Palette mit Kisten) holt alle vier Sorten aus dem Band.';if(id==='walk'&&!ui.walk)return'Ziehen verschiebt die Karte, die Figur bleibt stehen. Noch ein Tipp schaltet auf Laufen.';if(TOOL_INFO[id])return TOOL_INFO[id];const D=BT[id];
   if(id==='uf')return'Vom Eingang zum Ausgang ziehen, höchstens sechs Felder. Dazwischen darf alles stehen. Preis je Stück, ein Paar kostet das Doppelte.';if(D.pow)return D.info.join(' ');
-  if(D.inp)return'Aus '+Object.keys(D.inp).map(k=>D.inp[k]+' '+TY[k].n).join(D.any?' oder ':' und ')+': '+TY[D.out].n+'. '+D.time+' Sekunden.';return D.info.join(' ')}
+  if(D.inp)return'Aus '+Object.keys(D.inp).map(k=>anz(D.inp[k],k)).join(D.any?' oder ':' und ')+': '+anz(1,D.out)+'. '+D.time+' Sekunden.';return D.info.join(' ')}
 function lockIcon(x,y,c){ctx.strokeStyle=c;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y-2.5,3,Math.PI,0);ctx.stroke();rr(ctx,x-4.5,y-2.5,9,7,1.5);ctx.fillStyle=c;ctx.fill()}
 let dockTool='',dockT=-1e9;const inDock=()=>ptr.y>DOCK.y-8&&ptr.x>DOCK.x&&ptr.x<DOCK.x+DOCK.w;
 // Im Wertstoffhof (E-035 b) sind die Maschinen in vier Gruppen gefaltet (DGRP): Eine Gruppenkachel klappt eine zweite Reihe ueber dem Dock auf (ui.grp), ui.flyR ist ihre Flaeche fuer die Eingabe.
 function drawToolbar(){const now=performance.now(),K=DOCK,s=K.s;if(ui.tool!==dockTool){dockTool=ui.tool;dockT=now}if(ui.grp&&!hofOn())ui.grp=null;
   rr(ctx,K.x+1,K.y+5,K.w,K.h,18);ctx.fillStyle='rgba(6,12,8,.3)';ctx.fill();rr(ctx,K.x,K.y,K.w,K.h,18);ctx.fillStyle='rgba(22,28,29,.88)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.1)';for(const sx of K.seps)ctx.fillRect(sx-0.5,K.y+14,1,K.h-28);button(K.x,K.y,K.w,K.h,()=>{},false);
-  let hov=null,hx=0;const tile=(id,x,ty)=>{const grp=DGRP[id],on=grp?(ui.grp===id||grp.includes(ui.tool)):ui.tool===id,y=ty-(on?4:0),cx=x+s/2,D=BT[id],p=id==='wide'?WIDE_COST:D?price(id):0,can=!D||st.money>=p,open=grp?grp.some(isOpen):isOpen(id),idea=!grp&&byIdea(id),oa=idea?'':grp?Math.min(...grp.map(openAt)):openAt(id),was=idea?'Idee':hofOn()?'Stufe ':'Ziel ',fresh=open&&now-ui.newT<9000&&(idea||hofOn()?hofLv()>0&&(grp?grp.some(q=>HOF_OPEN[q]===hofLv()):HOF_OPEN[id]===hofLv()):OPEN[id]===st.ph);
+  let hov=null,hx=0;const tile=(id,x,ty)=>{const grp=DGRP[id],on=grp?(ui.grp===id||grp.includes(ui.tool)):ui.tool===id,y=ty-(on?4:0),cx=x+s/2,D=BT[id],p=id==='wide'?WIDE_COST:D?price(id):0,can=!D||st.money>=p,open=grp?grp.some(isOpen):isOpen(id),idea=!grp&&byIdea(id),oa=idea?'':grp?Math.min(...grp.map(openAt)):openAt(id),was=idea?'Idee':hofOn()?'Stufe ':'Ziel ',fresh=open&&now-ui.newT<9000&&(idea||hofOn()?hofLv()>0&&(grp?grp.some(q=>HOF_OPEN[q]===hofLv()):HOF_OPEN[id]===hofLv()):OPEN[id]!=null&&openAt(id)===st.ph);
     const h=ptr.mouse&&ptr.x>=x&&ptr.x<=x+s&&ptr.y>=ty-4&&ptr.y<=ty+s;if(h){hov=id;hx=cx}
     if(on){rr(ctx,x+1,ty+2,s-2,s,11);ctx.fillStyle='rgba(0,0,0,.4)';ctx.fill()}
     rr(ctx,x,y,s,s,11);ctx.fillStyle=on?lg(ctx,0,y,0,y+s,['#4a8fa1','#2a5561']):open?(h?'rgba(255,255,255,.14)':'rgba(255,255,255,.07)'):'rgba(0,0,0,.2)';ctx.fill();
@@ -634,7 +641,7 @@ function drawToolbar(){const now=performance.now(),K=DOCK,s=K.s;if(ui.tool!==doc
 // Infokarte ueber dem Dock: voller Name, Preis und was das Bauteil tut. Fuer das gewaehlte Bauteil sechs Sekunden lang, am PC auch unter dem Mauszeiger.
 function drawDockInfo(hov,hx,now){const K=DOCK;let id=hov,cx=hx;if(id==null){if(ui.tool==='walk'||now-dockT>6000||(ui.tool==='copy'&&ui.clip))return;id=ui.tool;let i=TOOLS.indexOf(id);if(i<0){const g=Object.keys(DGRP).find(k=>DGRP[k].includes(id));if(ui.grp===g&&ui.flyR)cx=ui.flyR.x+8+DGRP[g].indexOf(id)*(K.s+3)+K.s/2;else{i=TOOLS.indexOf(g);if(i<0)return;cx=K.xs[i]+K.s/2}}else cx=K.xs[i]+K.s/2}
   const D=BT[id],open=isOpen(id),a=hov!=null?1:Math.min(1,(6000-(now-dockT))/500);
-  const p=id==='wide'?WIDE_COST:D?price(id):0,pt=D||id==='wide'?(D?'':'+')+euro(p):'',body=open?toolInfo(id):byIdea(id)?'Kommt durch Forschung im Fenster Ideen. '+toolInfo(id):hofOn()?'Kommt mit Stufe '+openAt(id)+'. '+toolInfo(id):'Kommt nach Ziel '+OPEN[id]+'.',rec=hofOn()&&D&&D.inp&&id!=='ent'&&!D.pow;ctx.font='12px '+FONT;const lines=wrap(body,380);let w=0;for(const l of lines)w=Math.max(w,ctx.measureText(l).width);
+  const p=id==='wide'?WIDE_COST:D?price(id):0,pt=D||id==='wide'?(D?'':'+')+euro(p):'',body=open?toolInfo(id):byIdea(id)?'Kommt durch Forschung im Fenster Ideen. '+toolInfo(id):hofOn()?'Kommt mit Stufe '+openAt(id)+'. '+toolInfo(id):'Kommt nach Ziel '+openAt(id)+'.',rec=hofOn()&&D&&D.inp&&id!=='ent'&&!D.pow;ctx.font='12px '+FONT;const lines=wrap(body,380);let w=0;for(const l of lines)w=Math.max(w,ctx.measureText(l).width);
   ctx.font='600 14px '+FONT;w=Math.max(w,ctx.measureText(toolName(id)).width+(pt?ctx.measureText(pt).width+26:0))+28;if(rec)w=Math.max(w,250);const h=34+lines.length*16+(rec?34:0),x=Math.max(8,Math.min(W-8-w,cx-w/2)),plan=ui.tool==='belt'&&(ui.plan||isOpen('cross')),y=K.y-h-(plan?64:12)-(ui.grp?K.s+26:0);
   ctx.save();ctx.globalAlpha=a;rr(ctx,x+1,y+4,w,h,11);ctx.fillStyle='rgba(6,12,8,.3)';ctx.fill();rr(ctx,x,y,w,h,11);ctx.fillStyle='rgba(22,28,29,.94)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1;ctx.stroke();
   if(!plan&&!ui.grp){ctx.fillStyle='rgba(22,28,29,.94)';ctx.beginPath();ctx.moveTo(cx-7,y+h-0.5);ctx.lineTo(cx,y+h+7);ctx.lineTo(cx+7,y+h-0.5);ctx.closePath();ctx.fill()}
@@ -670,7 +677,7 @@ function drawMiniMap(){const x=MM.x,y=MM.y,w=MM.w,h=MM.h;card(x-6,y-6,w+12,h+12,
 const MM={x:1104,y:TOPY+14,w:160,h:104};
 function panelBtn(x,y,w,label,cb,col,on){rr(ctx,x,y,w,28,9);ctx.fillStyle=on===false?'#3c454b':col||'#3f7a8a';ctx.fill();txt(label,x+w/2,y+18.5,11.5,on===false?'#8a949a':'#fff','center',true);button(x,y,w,28,cb,on)}
 let panelRect=null;
-function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050,y=TOPY+136,w=220,D=BT[b.k];let lines=[],h;
+function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050;let y=TOPY+136;const w=220,D=BT[b.k];let lines=[],h;
   if(b.k==='auto'&&hofOn()){const u=UPS[4],l=st.up.belt,mx=l>=u.max,p=upPrice(u),can=!mx&&st.money>=p,by=y+72;h=72+52+6;card(x,y,w,h,14,0.94);
     txt('Restmüll',x+12,y+22,14,'#fff','left',true);txt('nimmt alles, kostet '+euro(HOF_REST)+' je Stück',x+12,y+40,10.5,'#aeb7bc');txt('bisher '+st.hof.rest+' Stück · Notlösung, wenn es staut',x+12,y+54,10.5,'#aeb7bc');
     rr(ctx,x+10,by,w-20,46,6);ctx.fillStyle=can?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=can?'#7fd0e2':'#3c454b';ctx.stroke();txt(u.name,x+20,by+19,12,can?'#fff':'#aeb7bc','left',true);txt(u.sub(l),x+20,by+35,10.5,'#8f9aa0');txt(mx?'max.':euro(p),x+w-20,by+28,12.5,mx?'#7d878d':can?'#ffe27a':'#8a949a','right',true);button(x+10,by,w-20,46,()=>buyUp(4),can)}
@@ -678,26 +685,26 @@ function drawPanel(){panelRect=null;const b=ui.sel;if(!b)return;const x=1050,y=T
     txt('Leergutannahme',x+12,y+22,14,'#fff','left',true);txt('zählt '+AUTO_RATE.toFixed(1).replace('.',',')+' Stück/s · Ballen,',x+12,y+40,10.5,'#aeb7bc');txt('Kästen und Paletten sofort',x+12,y+53,10.5,'#aeb7bc');
     UPS.forEach((u,i)=>{const by=y+64+i*52,l=st.up[u.k],mx=l>=u.max,p=upPrice(u),lock=u.ph>st.ph,can=!mx&&!lock&&st.money>=p;rr(ctx,x+10,by,w-20,46,6);ctx.fillStyle=can?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=can?'#7fd0e2':'#3c454b';ctx.stroke();
       txt(u.name,x+20,by+19,12,can?'#fff':'#aeb7bc','left',true);txt(lock?'nach Ziel '+u.ph:u.sub(l),x+20,by+35,10.5,'#8f9aa0');txt(mx?'max.':lock?'':euro(p),x+w-20,by+28,12.5,mx?'#7d878d':can?'#ffe27a':'#8a949a','right',true);button(x+10,by,w-20,46,()=>buyUp(i),can)})}
-  else{if(b.k==='ent')lines=['Nimmt Paletten, Container,','Getränkepaletten und volle Kästen.','Der Inhalt kommt einzeln heraus,','3 s je Stück.','entpackt: '+b.made+(b.oq.length?' · noch '+b.oq.length+' im Auswurf':'')];else if(D.pow)lines=D.info.concat('verbrannt: '+b.made*4+' Altpapier','Vorrat '+b.buf[15]+' · '+(b.t>=0?'läuft':'wartet auf Altpapier'));else if(D.inp){const rate=k=>(D.inp[k]/D.time).toFixed(2).replace('.',',');const ks=Object.keys(D.inp);if(ks.length>2)for(const k of ks)lines.push(D.inp[k]+' '+TY[k].n);else lines.push(ks.map(k=>D.inp[k]+' '+TY[k].n).join(D.any?' oder ':' + '));lines.push('→ 1 '+TY[D.out].n+' in '+D.time+' s'+(D.sell?', sofort bezahlt':''));
-      if(ks.length<3)if(D.any)ks.forEach((k,i)=>lines.push((i?'oder ':'Bedarf: ')+rate(k)+' '+TY[k].n+'/s'));else lines.push('Bedarf: '+ks.map(k=>rate(k)+' '+TY[k].n+'/s').join(', '));lines.push('Wert: '+euro(TY[D.out].val)+' · gefertigt: '+b.made)}
+  else{if(b.k==='ent')lines=['Nimmt Paletten, Container,','Getränkepaletten und volle Kästen.','Der Inhalt kommt einzeln heraus,','3 s je Stück.','entpackt: '+b.made+(b.oq.length?' · noch '+b.oq.length+' im Auswurf':'')];else if(D.pow)lines=D.info.concat('verbrannt: '+b.made*4+' Altpapier','Vorrat '+b.buf[15]+' · '+(b.t>=0?'läuft':'wartet auf Altpapier'));else if(D.inp){const rate=k=>(D.inp[k]/D.time).toFixed(2).replace('.',',');const ks=Object.keys(D.inp);if(ks.length>2)for(const k of ks)lines.push(anz(D.inp[k],k));else lines.push(ks.map(k=>anz(D.inp[k],k)).join(D.any?' oder ':' + '));lines.push('→ '+anz(1,D.out)+' in '+D.time+' s'+(D.sell?', sofort bezahlt':''));
+      if(ks.length<3)ks.forEach((k,i)=>lines.push((i?D.any?'oder ':'und ':'Bedarf: ')+rate(k)+' '+TY[k].n+'/s'));lines.push('Wert: '+euro(TY[D.out].val)+' · gefertigt: '+b.made)}
     else lines=hofOn()&&b.k==='sort'?['Wirft in Pfeilrichtung aus,','der Rest läuft weiter.']:D.info.slice();
     if(b.k==='sort')lines.push(b.off?'Aus: alles läuft geradeaus durch':b.filter===104?'Gruppe: Gemischt (für den Entpacker)':b.filter>=100?'Gruppe: '+GRP[b.filter-100].n+(b.filter===105?' (für den Platz)':''):'Sorte: '+TY[b.filter].n);
     if(b.k==='site'){lines.push('Festivals eröffnet: '+(st.hof.fn||0));for(const m of [28,30,29,31,32])lines.push(TY[m].n+': '+st.sold[m])}if(b.k==='uf')lines.push(!b.pt?'Kein Gegenstück in Reichweite':b.en?'Eingang · '+b.q.length+' Stück unterwegs':'Ausgang');
-    if(b.k==='pile')lines.push('Bestand '+b.buf.length+' / '+pileMax(),'Ladung je Lkw: '+hofN()+' Stück');if(b.k==='end')lines.push('angenommen: '+b.n,'Fehlwürfe: '+b.bad+' (je '+euro(HOF_BAD)+')');if(b.k==='gr')lines.push(grRate()+' Stück/s · Vorrat '+b.buf.length+'/'+GR_CAP);
+    if(b.k==='pile')lines.push('Bestand '+b.buf.length+' / '+pileMax(),'Ladung je Lkw: '+hofN()+' Stück');if(b.k==='end')lines.push('angenommen: '+b.n,'Fehlwürfe: '+b.bad+' (je '+euro(HOF_BAD)+')');if(b.k==='gr')lines.push(String(grRate()).replace('.',',')+' Stück/s · Vorrat '+b.buf.length+'/'+GR_CAP);
     if(b.k==='station'){let n=0;near((b.x+1)*T,(b.y+1)*T,stR(),()=>{n++});lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · im Umkreis: '+n+' Stück')}
     if(b.k==='ab')lines.push('Lager '+b.buf.length+'/'+ST_CAP+' · Zelte übrig: '+st.tl);
     if(b.k==='lager')lines.push('Vorrat '+b.buf.length+'/'+lagCap());
     const why=jam(b);lines.push(why?'Achtung: '+why:'');{const jw=why&&jamWhy(b);if(jw)lines.push(...jw)}// Zeile bleibt immer frei, sonst springt die Fensterhoehe
-    const fix=b.k==='pile'||b.k==='end'||b.k==='site',hs=hofOn()&&b.k==='sort',nb=b.k==='pile'?1.4:fix?0:hs?4:b.k==='sort'?5:b.k==='uf'?3:2,SL=hs?sorts().filter(f=>f<100):[],sr=Math.max(3,Math.ceil(SL.length/7)),GL=hofLv()>=8?[0,1,2,3,4,5]:[0,1,2,3,4],gw=202/GL.length;h=36+lines.length*15+nb*34+6+(hs?38+sr*32:0);card(x,y,w,h,14,0.94);
+    const fix=b.k==='pile'||b.k==='end'||b.k==='site',hs=hofOn()&&b.k==='sort',nb=b.k==='pile'?1.4:fix?0:hs?2:b.k==='sort'?5:b.k==='uf'?3:2,SL=hs?sorts().filter(f=>f<100):[],sr=Math.max(3,Math.ceil(SL.length/8)),GL=hofLv()>=8?[0,1,2,3,4,5]:[0,1,2,3,4],gw=202/GL.length;h=36+lines.length*15+nb*34+6+(hs?38+sr*32:0);if(y+h>DOCK.y-8)y=Math.max(TOPY+6,DOCK.y-8-h);card(x,y,w,h,14,0.94);
     txt(b.k==='end'?'Endlager '+GRP[b.g].n:D.name,x+12,y+22,14,'#fff','left',true);lines.forEach((s,i)=>txt(s,x+12,y+42+i*15,10.5,s.startsWith('Achtung')?'#ffc94a':'#cfd8dc'));let by=y+36+lines.length*15;
     if(hs){GL.forEach(i=>{const bx=x+10+i*gw,on=b.filter===100+i;rr(ctx,bx,by,gw-2,28,8);ctx.fillStyle=on?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=on?'#8fdcec':'#3c454b';ctx.lineWidth=on?1.6:1;ctx.stroke();grpBadge(bx+gw/2-1,by+14,i===4?-1:i,9);button(bx,by,gw-2,28,()=>{b.filter=100+i})});by+=34; // fuenfte Gruppe: gemischte Ware fuer den Entpacker
-      SL.forEach((f,i)=>{const bx=x+10+(i%7)*28.8,yy=by+((i/7)|0)*32,on=b.filter===f;rr(ctx,bx,yy,27,29,6);ctx.fillStyle=on?'#2a5561':'#22282b';ctx.fill();if(on){ctx.strokeStyle='#8fdcec';ctx.lineWidth=1.6;ctx.stroke()}mini(f,bx+13.5,yy+14.5,0.8,0,0);button(bx,yy,27,29,()=>{b.filter=f})});by+=sr*32+4;
-      panelBtn(x+10,by,w-20,'Auswurf drehen',()=>{b.dir=(b.dir+1)%4});by+=34}
+      SL.forEach((f,i)=>{const bx=x+10+(i%8)*25.2,yy=by+((i/8)|0)*32,on=b.filter===f;rr(ctx,bx,yy,23.6,29,6);ctx.fillStyle=on?'#2a5561':'#22282b';ctx.fill();if(on){ctx.strokeStyle='#8fdcec';ctx.lineWidth=1.6;ctx.stroke()}mini(f,bx+11.8,yy+14.5,0.74,0,0);button(bx,yy,23.6,29,()=>{b.filter=f})});by+=sr*32+4;
+      const hw=(w-26)/2;panelBtn(x+10,by,hw,'Auswurf drehen',()=>{b.dir=(b.dir+1)%4;ui.topoDirty=ui.orderDirty=true});panelBtn(x+16+hw,by,hw,b.off?'Einschalten':'Ausschalten',()=>{b.off=!b.off;ui.orderDirty=true},b.off?'#3f8f4f':'#6a5a2a');by+=34;panelBtn(x+10,by,hw,ui.move===b?'Abbrechen':'Versetzen',()=>{ui.move=ui.move===b?null:b;ui.tool='walk'},ui.move===b?'#8a6a2a':undefined);panelBtn(x+16+hw,by,hw,'Abreißen',()=>demolish(b.x,b.y),'#6a4a44')}
     else if(b.k==='sort'){panelBtn(x+10,by,w-20,'Sorte wechseln',()=>{b.filter=nextSort(b.filter)});by+=34;panelBtn(x+10,by,w-20,'Auswurf drehen',()=>{b.dir=(b.dir+1)%4});by+=34}
-    if(b.k==='sort'){panelBtn(x+10,by,w-20,b.off?'Einschalten':'Ausschalten',()=>{b.off=!b.off;ui.orderDirty=true},b.off?'#3f8f4f':'#6a5a2a');by+=34} // Schalter (Version 91): aus laeuft alles geradeaus durch
+    if(b.k==='sort'&&!hs){panelBtn(x+10,by,w-20,b.off?'Einschalten':'Ausschalten',()=>{b.off=!b.off;ui.orderDirty=true},b.off?'#3f8f4f':'#6a5a2a');by+=34} // Schalter (Version 91): aus laeuft alles geradeaus durch
     if(b.k==='pile'){const u=UPS[4],l=st.up.belt,mx=l>=u.max,p=upPrice(u),can=!mx&&st.money>=p;rr(ctx,x+10,by,w-20,42,6);ctx.fillStyle=can?'#2a5561':'#2c3338';ctx.fill();ctx.strokeStyle=can?'#7fd0e2':'#3c454b';ctx.lineWidth=1;ctx.stroke();txt(u.name,x+20,by+17,12,can?'#fff':'#aeb7bc','left',true);txt(u.sub(l),x+20,by+33,10.5,'#8f9aa0');txt(mx?'max.':euro(p),x+w-20,by+26,12.5,mx?'#7d878d':can?'#ffe27a':'#8a949a','right',true);button(x+10,by,w-20,42,()=>buyUp(4),can)} // Verbesserung der Baender auch am Haufen, am Restmuell sucht sie niemand
     if(b.k==='uf'){panelBtn(x+10,by,w-20,b.pt?'Richtung umkehren':'Drehen',()=>{const p=b.pt;b.dir=(b.dir+(p?2:1))%4;if(p)p.dir=b.dir;ui.topoDirty=ui.orderDirty=true});by+=34}
-    if(!fix){panelBtn(x+10,by,w-20,ui.move===b?'Versetzen abbrechen':'Versetzen',()=>{ui.move=ui.move===b?null:b;ui.tool='walk'},ui.move===b?'#8a6a2a':undefined);by+=34;
+    if(!fix&&!hs){panelBtn(x+10,by,w-20,ui.move===b?'Versetzen abbrechen':'Versetzen',()=>{ui.move=ui.move===b?null:b;ui.tool='walk'},ui.move===b?'#8a6a2a':undefined);by+=34;
     panelBtn(x+10,by,w-20,'Abreißen (+'+euro(b.paid)+')',()=>demolish(b.x,b.y),'#6a4a44')}}
   rr(ctx,x+w-32,y+7,24,24,6);ctx.fillStyle='#3c454b';ctx.fill();txt('×',x+w-20,y+25,17,'#e6ecef','center',true);button(x+w-32,y+7,24,24,()=>{ui.sel=null;ui.move=null}); // Fenster schliessen
   panelRect={x,y,w,h}}
@@ -733,7 +740,7 @@ function coinIcon(x,y,pf){const c=pf?pf.col:'#6f7a80';ctx.save();ctx.translate(x
 function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000-END_T;if(a<0)return;const md=medals().find(q=>st.t<=q.m*60),pf=profit().find(q=>st.money>=q.e),w=640,h=420,x=W/2-w/2,y=H/2-h/2,L=W/2-150,R=W/2+150;ctx.globalAlpha=Math.min(1,a/0.5);ctx.fillStyle='rgba(10,16,14,.26)';ctx.fillRect(0,0,W,H);
   if((md||pf)&&a<9){const C=['#ffd23e','#ff7a6b','#7fd0e2','#9be28a','#f0a0c0','#ffffff'];for(let k=0;k<90;k++){const sd=(k*2654435761)>>>0,px=(sd%1280),sp=90+(sd>>>8)%140,py=((a*sp+(sd>>>16)%800)%900)-50,r=a*3+k;ctx.save();ctx.translate(px+Math.sin(a*2+k)*18,py);ctx.rotate(r);ctx.globalAlpha=a>7?(9-a)/2:1;ctx.fillStyle=C[k%6];ctx.fillRect(-4,-2.2,8,4.4);ctx.restore()}ctx.globalAlpha=Math.min(1,a/0.5)}
   card(x,y,w,h,22,0.96);rr(ctx,x,y,w,h,22);ctx.strokeStyle=md?md.col:pf?pf.col:'#a4c964';ctx.lineWidth=2;ctx.stroke();
-  txt('Die Wiese ist besenrein.',W/2,y+50,28,'#f3efe2','center',true);if(ui.hard)txt(ui.big?'STUFE SCHWER'+(ui.seed?' · WIESE NR. '+ui.seed:''):'STUFE WALD UND SEE',W/2,y+70,10.5,'#ff9a6b','center',true);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(W/2-0.5,y+78,1,170);
+  txt('Die Wiese ist besenrein.',W/2,y+50,28,'#f3efe2','center',true);txt(ort().n.toUpperCase()+(ui.seed?' · WIESE NR. '+ui.seed:'')+(st.eq?' · MIT '+EQ.find(q=>q.k===st.eq).n.toUpperCase():''),W/2,y+70,10.5,'#ffb27a','center',true);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(W/2-0.5,y+78,1,170);
   medalIcon(L,y+128,md);txt('ZEIT',L,y+186,10.5,'#8f9aa0','center',true);txt(tm(st.t),L,y+222,36,'#f3efe2','center',true);txt(md?md.n:'ohne Medaille',L,y+244,15,md?md.col:'#8f9aa0','center',true);txt(ui.newBest?'Neue Bestzeit':'Bestzeit '+tm(ui.best||st.t),L,y+262,11.5,ui.newBest?'#ffd23e':'#8f9aa0','center',true);
   coinIcon(R,y+118,pf);txt('GEWINN',R,y+186,10.5,'#8f9aa0','center',true);txt(euro(st.money),R,y+222,32,'#f3efe2','center',true);txt(pf?pf.n:'unter '+euro(profit()[profit().length-1].e),R,y+244,15,pf?pf.col:'#8f9aa0','center',true);txt(ui.newBestM?'Neuer Bestwert':'Bestwert '+euro(ui.bestM||st.money),R,y+262,11.5,ui.newBestM?'#ffd23e':'#8f9aa0','center',true);
   if(md&&pf&&md.n==='Gold'&&pf.n==='Gold')txt('Gold in beiden Wertungen. Besser geht es nicht.',W/2,y+290,13,'#ffd23e','center',true);else txt('Tempo kostet Gewinn, Gewinn kostet Tempo. Gold in beiden ist die Königsdisziplin.',W/2,y+290,11.5,'#8f9aa0','center');
@@ -741,7 +748,8 @@ function drawEnd(){if(!st.done)return;const a=(performance.now()-ui.endT)/1000-E
     if(two){txt('eingenommen '+euro(st.earned)+'  ·  Lkw-Ladungen '+S[14]+' · Paletten '+S[7]+' · Getränkepaletten '+S[12]+' · Container '+S[13],W/2,y+305,11.5,'#9be28a','center');txt(b,W/2,y+320,11.5,'#9be28a','center')}
     else txt('eingenommen '+euro(st.earned)+'  ·  Paletten '+S[7]+' · '+b,W/2,y+314,11.5,'#9be28a','center')}
   if(st.rest&&st.rest.n)txt('Reste in der Anlage: '+st.rest.n+' Stück, '+euro(st.rest.v)+' gutgeschrieben',W/2,y+(st.sold[12]||st.sold[13]||st.sold[14]?336:332),11,'#aeb7bc','center');
-  bigBtn(W/2-100,y+352,200,48,'Nochmal','go',()=>{try{localStorage.removeItem(saveKey())}catch(e){}start(true)},17);ctx.globalAlpha=1}
+  starRow(W/2,y-2,stars(ui.ort),15);if(ui.news&&(ui.news.plus>0||ui.news.a.length)){const s=(ui.news.plus>0?'+'+ui.news.plus+(ui.news.plus>1?' Sterne':' Stern'):'')+(ui.news.a.length?(ui.news.plus>0?' · ':'')+'Neu frei: '+ui.news.a.join(', '):'');ctx.font='600 13px '+FONT;const q=ctx.measureText(s).width+32;card(W/2-q/2,y+h+10,q,30,15,0.96);txt(s,W/2,y+h+30,13,'#ffe27a','center',true)}
+  bigBtn(W/2-212,y+352,204,48,'Nochmal','go',()=>{try{localStorage.removeItem(saveKey())}catch(e){}start(true)},17);bigBtn(W/2+8,y+352,204,48,'Zur Saison','main',()=>{try{localStorage.removeItem(saveKey())}catch(e){}start(true);ui.start=true},17);ctx.globalAlpha=1}
 // Kulisse des Startbildschirms: der Morgen danach. Zelte von der Seite (schief, eins eingefallen), Schnuere zum Boden, Matsch, viel Muell.
 // Die Zelte zeichnet drawTent mit nl (ohne die Schnuere der Draufsicht), sonst stehen sie in den Himmel ab.
 let stJunk=null;
@@ -830,9 +838,8 @@ function drawTut(){const U=ui.tut;if(!U||ui.menu)return;while(U.step<TUT.length-
   txt(D.t,x+16,y+47,18,'#f3efe2','left',true);q.b.forEach((s,i)=>txt(s,x+16,y+68+i*17,12.5,'#cfd8dc'));
   if(q.end)bigBtn(x+16,y+h-48,200,36,'Zurück zum Start','go',()=>endTut(),13.5);else{rr(ctx,x+w-128,y+h-32,112,22,11);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fill();txt('Tutorial beenden',x+w-72,y+h-17,10.5,'#aeb7bc','center');button(x+w-128,y+h-34,112,26,()=>endTut())}}
 // Stufe wechseln (E-023): Jede Stufe hat ihren eigenen Spielstand, der Wechsel laedt ihn oder beginnt neu. Der Startbildschirm bleibt offen.
-const lvN=()=>ui.hof?3:ui.big?2:ui.hard?1:0;
-function setHard(v){v=+v;if(lvN()===v)return;save();ui.hof=v===3;ui.hard=v>0&&v<3;ui.big=v===2;try{localStorage.setItem('festivalhangover-stufe',['normal','wald','lang','hof'][v])}catch(e){}start(false);ui.start=true;ui.resetArm=0} // 0 Normal, 2 Schwer (die lange Wiese, E-025 b). 1 ist die fruehere mittlere Stufe, seit Version 73 nicht mehr waehlbar, nur noch fuer Tests
-// Startbildschirm (E-020): Titel, Sonnenaufgang, Zelte. Haelt das Spiel an, bis ein Knopf getippt wird (ui.start).
+const lvN=()=>ui.ort;
+function setHard(v){v=+v;if(lvN()===v)return;save();ui.ort=v;ui.hof=v===3;ui.hard=v===1||v===2||v===8;ui.big=v===2||v===8;try{localStorage.setItem('festivalhangover-stufe',ORTE[v].id)}catch(e){}start(false);ui.start=true;ui.resetArm=0} // 0 Normal, 2 Schwer (die lange Wiese, E-025 b). 1 ist die fruehere mittlere Stufe, seit Version 73 nicht mehr waehlbar, nur noch fuer Tests
 // Wertstoffhof: Nach HOF_OUT abgewiesenen Lkw schliesst der Hof. Gewertet werden die erledigten Auftraege, der Bestwert steht in localStorage.
 function drawHofOver(){if(!hofOn()||!st.hof||!st.hof.over||ui.start||ui.menu)return;const h=st.hof,pts=h.lv*1000+h.done;if(ui.hofT!==h.over){ui.hofT=h.over;let b=-1;try{const r=localStorage.getItem('festivalhangover-best-hof3');if(r!=null)b=+r;if(pts>b)localStorage.setItem('festivalhangover-best-hof3',String(pts))}catch(e){}ui.hofNew=pts>b;ui.hofBest=Math.max(b,pts)}
   btns=[];ctx.fillStyle='rgba(10,16,14,.62)';ctx.fillRect(0,0,W,H);const w=520,hh=350,x=W/2-w/2,y=H/2-hh/2,B=ui.hofBest;card(x,y,w,hh,18,0.96);
@@ -840,32 +847,13 @@ function drawHofOver(){if(!hofOn()||!st.hof||!st.hof.over||ui.start||ui.menu)ret
   txt(ui.hofNew?'Neuer Bestwert':'Bestwert: Stufe '+(Math.floor(B/1000)+1)+', '+(B%1000)+' Eilaufträge',W/2,y+128,12.5,ui.hofNew?'#ffe27a':'#aeb7bc','center',true);
   [['Festivals eröffnet',h.fn||0],['Durchgehalten',tm(h.over)],['Umsatz',euro(st.earned)],['Verpasste Eilaufträge',h.miss],['Fehlwürfe',h.bad],['Im Restmüll',h.rest+' Stück']].forEach((q,i)=>{txt(q[0],x+110,y+162+i*22,12.5,'#aeb7bc','left');txt(String(q[1]),x+w-110,y+162+i*22,12.5,'#f3efe2','right',true)});
   bigBtn(W/2-210,y+hh-66,200,46,'Neuer Hof','go',()=>{try{localStorage.removeItem(saveKey())}catch(e){}start(true)},16);bigBtn(W/2+10,y+hh-66,200,46,'Zum Start','main',()=>{ui.start=true},16)}
-function drawStart(){if(!ui.start)return;btns=[];const w=720,h=470,x=W/2-w/2,y=H/2-h/2,has=st.t>1,now=performance.now();ctx.fillStyle='rgba(8,14,12,.66)';ctx.fillRect(0,0,W,H);rr(ctx,x+1,y+6,w,h,22);ctx.fillStyle='rgba(6,12,8,.35)';ctx.fill();
-  ctx.save();rr(ctx,x,y,w,h,22);ctx.clip();ctx.fillStyle=lg(ctx,0,y,0,y+h,['#1d2b4a','#3f4f7a','#e89a5a','#f4c56a']);ctx.fillRect(x,y,w,h);
-  const sy=y+250;{const g=ctx.createRadialGradient(W/2,sy,10,W/2,sy,230);g.addColorStop(0,'rgba(255,236,170,.95)');g.addColorStop(0.18,'rgba(255,214,120,.75)');g.addColorStop(1,'rgba(255,190,90,0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,h);ctx.fillStyle='#fff3c4';ctx.beginPath();ctx.arc(W/2,sy,46+Math.sin(now/900)*1.5,0,6.3);ctx.fill()}
-  ctx.fillStyle=lg(ctx,0,sy,0,y+h,['#5d8f3e','#3f6f30']);ctx.fillRect(x,sy,w,y+h-sy);ctx.fillStyle='rgba(20,40,12,.25)';ctx.fillRect(x,sy,w,3);
-  startScene(x,sy,w,y+h);ctx.restore();
-  rr(ctx,x,y,w,h,22);ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.2;ctx.stroke();
-  txt('MONTAGMORGEN, 6 UHR',W/2,y+58,13,'#ffe9b0','center',true);ctx.save();ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=14;ctx.shadowOffsetY=3;txt('FESTIVALHANGOVER',W/2,y+122,58,'#fff6e0','center',true);ctx.restore();
-  txt('Das Festival ist vorbei. Die Wiese räumt sich nicht von selbst.',W/2,y+156,15,'#fff0d0','center');
-  [['Normal','12.000 Stück',0],['Schwer','25.000 Stück, zwei Abschnitte',2],['Wertstoffhof','Baue aus dem Müll das nächste Festival',3]].forEach((q,i)=>{const bw=198,bx=W/2-bw*1.5-8+i*(bw+8),by=y+172,on=lvN()===q[2];rr(ctx,bx,by,bw,40,12);ctx.fillStyle=on?'rgba(22,28,29,.86)':'rgba(22,28,29,.42)';ctx.fill();ctx.strokeStyle=on?'#ffe27a':'rgba(255,255,255,.22)';ctx.lineWidth=on?1.6:1;ctx.stroke();
-    txt(q[0],bx+bw/2,by+17,13,on?'#ffe27a':'#e9f2e0','center',true);txt(q[1],bx+bw/2,by+32,10,on?'#f3efe2':'#cfd8cf','center');button(bx,by,bw,40,()=>setHard(q[2]))});
-  if(ui.big){const nx=ui.seedNext,t='Wiese Nr. '+ui.seed+(ui.seed?'':' (feste Wiese)')+(nx?' · nächste Partie: Nr. '+nx:'')+' · Nummer wählen';ctx.font='600 11px '+FONT;const bw=ctx.measureText(t).width+26,bx=W/2-bw/2,by=y+217; // E-032: Wald und Seen je Partie neu, die Nummer holt eine Wiese zurueck
-    rr(ctx,bx,by,bw,24,12);ctx.fillStyle='rgba(22,28,29,.6)';ctx.fill();txt(t,W/2,by+16,11,'#fff0d0','center',true);button(bx,by,bw,24,()=>{const v=window.prompt('Nummer der Wiese, 1 bis 9999. Dieselbe Nummer gibt dieselbe Wiese.',String(nx||ui.seed||''));const n=Math.floor(+v);if(!v||!(n>=1&&n<=9999))return;
-      if(has){ui.seedNext=n;toast('Wiese Nr. '+n+' kommt mit der nächsten neuen Partie')}else{ui.seedNext=n;start(true);ui.start=true}})}
-  {const bw=150,bx=x+w-bw-18,by=y+18;rr(ctx,bx,by,bw,34,12);ctx.fillStyle='rgba(22,28,29,.6)';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1;ctx.stroke();txt('Tutorial · 5 Minuten',bx+bw/2,by+22,12,'#fff6e0','center',true);button(bx,by,bw,34,()=>startTut())}
-  const bb=(bx,bw,label,art,cb)=>bigBtn(bx,y+h-112,bw,52,label,art,cb,17);
-  if(has){bb(W/2-250,300,'Weiterspielen · '+tm(st.t),'go',()=>{ui.start=false;ui.resetArm=0});bb(W/2+70,180,ui.resetArm>0?'Wirklich neu?':'Neue Partie',ui.resetArm>0?'warn':'dark',()=>{if(ui.resetArm>0){try{localStorage.removeItem(saveKey())}catch(e){}start(true);ui.start=false}else ui.resetArm=3})}
-  else bb(W/2-130,260,"Los geht's",'go',()=>{ui.start=false});
-  if(ui.resetArm>0)ui.resetArm-=1/60;
-  txt('Tippen oder ziehen sammelt  ·  Tasten 1 bis 0 wählen Bauteile  ·  Enter startet',W/2,y+h-36,11.5,'#e9f2e0','center');txt('Version '+VERSION,W/2,y+h-18,10,'#cfe0c0','center')}
-function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S*DPR,0,0,S*DPR,offX*DPR,offY*DPR);btns=[];if(ui.port){drawPort();return}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(S*DPR,0,0,S*DPR,offX*DPR,offY*DPR);btns=[];if(ui.port){drawPort();return}if(ui.festT&&performance.now()-ui.festT>1300){drawFest();return}
   if(ui.tool!=='belt'&&(ui.planA||ui.plan)){ui.planA=null;ui.plan=null}
   if(ui.groundDirty){const R=ui.groundDirty;ui.groundDirty=false;buildGround(R===true?null:R)}
   if(ui.topoDirty)topo();if(st.t-ui.mmT>0.6||st.t<ui.mmT||ui.pau&&(pauN=(pauN+1)%30)===0){ui.mmT=st.t;buildMini();updFresh(false)}
   if(endE()>=0){cam.follow=false;ui.sel=null;cam.z+=(0.5-cam.z)*0.04;cam.x+=(WW/2-cam.x)*0.04;cam.y+=(WH/2-cam.y)*0.04;endBloom()}else{if(endN)endBloom();if(cam.follow&&ui.tool==='walk'&&!ui.tut){cam.x+=(st.player.x-cam.x)*0.08;cam.y+=(st.player.y-cam.y)*0.08}}clampCam();
   const w=toW(ptr.x,ptr.y);ptr.wx=w.x;ptr.wy=w.y;
-  drawWorld();drawLight();
+  drawWorld();if(ort().night&&!ui.tut)drawNight();else drawLight();drawRain();
   if(st.done){drawTop();drawToast();drawEnd();drawStart();drawMenu();return} // Abschluss: freier Blick auf die Wiese, nur die Kopfleiste bleibt
   drawGoal();
   if((ui.move||ui.tool!=='walk')&&!ui.grp){const tip=ui.move?'Neuen Platz antippen · Laufen oder Esc bricht ab':ui.tool==='belt'?(ui.plan?'Vorschlag prüfen · anderes Ziel ändert ihn':ui.planA?'Ziel antippen · Start nochmal: Einzelfeld':'Start antippen, dann Ziel · Ziehen legt direkt'):ui.tool==='demo'?'Tippen oder ziehen reißt ab · Zelt antippen baut es für '+euro(TENT_COST)+' ab':ui.tool==='sort'&&hofOn()?'Tippen setzt, auch direkt auf ein Band · Gruppe oder Sorte im Fenster rechts · noch ein Tipp auf den ausgewählten Sortierer schaltet ihn aus und wieder ein':ui.tool==='sort'?'Tippen setzt, auch direkt auf ein Band · der neue Sortierer ist gleich ausgewählt: Sorte und Auswurf im Fenster rechts, noch ein Tipp auf ihn wechselt die Sorte':ui.tool==='ab'?'Tippen setzt · der Trupp baut Zelte auf der ganzen Wiese ab, nahe zuerst · ein Band führt Planen und Gestänge zu den Pressen':ui.tool==='gr'?'Tippen setzt · nur im gestrichelten Rahmen um den Haufen · ein Band muss vom Greifer wegführen':ui.tool==='copy'?(ui.clip?'Antippen setzt die Kopie für '+euro(clipCost(ui.clip))+' · R oder Drehen dreht sie · Kopieren antippen wählt neu aus':'Rahmen um einen Teil der Anlage ziehen'):ui.tool==='uf'?'Vom Eingang zum Ausgang ziehen, höchstens sechs Felder · ein einzelner Tipp setzt ein Stück in Drehrichtung':ui.tool==='split'?'Tippen setzt, auch direkt auf ein Band':ui.tool==='wide'?'Über vorhandene Bänder tippen oder ziehen: zweite Spur, doppelte Menge':'Tippen setzt · ein vorhandenes Gebäude antippen wählt es aus · Karte mit zwei Fingern, rechter Maustaste oder WASD verschieben';
@@ -873,6 +861,6 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#161b1a';ctx.fillRe
   drawMiniMap();drawPanel();drawTop();drawToolbar();drawPlanBar();drawPause();drawToast();drawTut();
   drawLvUp();drawEnd();drawBook();drawIdeas();drawStat();drawFest();drawHofOver();
   drawStart();
-  drawMenu()}
+  drawErf();drawMenu()}
 
-export {clipPos,ctx,rr,shade,card,button,txt,mini,bigBtn,hIcon,gIcon,grpBadge,arrow,lamp,drawTent,mk,tm,wrap,clearBtns,setHard,dropLayers,startTut,endTut,DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};
+export {startScene,coinIcon,medalIcon,clipPos,ctx,rr,shade,card,button,txt,mini,bigBtn,hIcon,gIcon,grpBadge,arrow,lamp,drawTent,mk,tm,wrap,clearBtns,setHard,dropLayers,startTut,endTut,DOCK,MM,S,setWalk,itemShape,lg,movePos,btns,buildGround,buildItemLayer,buildMini,buildSprites,cv,draw,dropItemLayer,eraseItem,ghostPos,groundL,offX,offY,panelRect,ptr,resize,spr,toW};

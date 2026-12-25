@@ -1,7 +1,7 @@
 // Montagmorgen: Logik
 // Spielregeln: Baender, Maschinen, Sammelstationen, Spielfigur. Zeichnet nichts.
 import {FOR,KW_R,KW_F,UF_N,FEST_T,HOF_LV,HOF_OPEN,GRP,GRP_OF,fm,UNP,HOF_OUT,HOF_BAD,HOF_REST,GR_R,GR_CAP,HOF_FINE,HOF_LOAD,HOF_WAIT,OPEN2,JUNK,TENT_LOAD,TENT_TIME,AUTO_CAP,AUTO_RATE,BT,DX,DY,GOALS,MH,MW,OPEN,RAW,ST_CAP,T,TY,euro} from './konstanten.js';
-import {fo,byIdea,pileMax,grRate,lagCap,swT,hofOn,abR,bspd,isSt,locked,st,stR,toast,ui} from './zustand.js';
+import {ort,eqOn,goalN,openAt,fo,byIdea,pileMax,grRate,lagCap,swT,hofOn,abR,bspd,isSt,locked,st,stR,toast,ui} from './zustand.js';
 import {sfx} from './ton.js';
 import {site,placeSite,pile,ends,frontDone,openBack,AUTO,belts,blds,findPath,foot,grid,los,near,nearTent,nearestIn,removeItem,setTentGone,tentsLeft} from './welt.js';
 
@@ -16,9 +16,10 @@ function tryPush(x,y,ty,dir,pref){if(x<0||y<0||x>=MW||y>=MH)return false;const o
   if(o.k==='belt'){if(o.dir===(dir+2)%4)return false;const l=o.b&&pref&&o.b.item<0?o.b:o.item<0?o:o.b&&o.b.item<0?o.b:null;if(!l||((o.lf==null?o.from:o.lf)===dir&&rival(o,dir)))return false;l.item=ty;l.prog=0;l.from=dir;o.lf=dir;lane=l;return true}
   return accept(o,ty,dir)}
 // Reissverschluss: Kam das letzte Stueck aus derselben Richtung und wartet ein anderes Band fertig am Feld, ist das zuerst dran
-function rival(o,dir){for(let d=0;d<4;d++){if(d===dir)continue;const x=o.x-DX[d],y=o.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&n.k==='belt'&&n.dir===d&&((n.item>=0&&n.prog>=1)||(n.b&&n.b.item>=0&&n.b.prog>=1)))return true}return false}
+function rival(o,dir){for(let d=0;d<4;d++){if(d===dir)continue;const x=o.x-DX[d],y=o.y-DY[d];if(x<0||y<0||x>=MW||y>=MH)continue;const n=grid[y*MW+x];if(n&&n.k==='uf'&&n.pt&&!n.en&&n.dir===d&&n.pt.q.length&&n.pt.q[0].w<=0)return true; // auch der Ausgang einer Unterfuehrung wartet mit
+    if(n&&n.k==='belt'&&n.dir===d&&((n.item>=0&&n.prog>=1)||(n.b&&n.b.item>=0&&n.b.prog>=1)))return true}return false}
 function accept(b,ty,dir){
-  if(b.k==='site')return siteIn(b,ty);if(b.k==='uf'){const L=(Math.abs(b.pt?b.pt.x-b.x+b.pt.y-b.y:0))/bspd();if(!b.en||dir!==b.dir||(b.q.length&&b.q[b.q.length-1].w>L-0.5/bspd())||b.q.length>=UF_N*2)return false;b.q.push({ty,w:L});ui.busyT=st.t;return true}
+  if(b.k==='site')return siteIn(b,ty);if(b.k==='uf'){const L=(Math.abs(b.pt?b.pt.x-b.x+b.pt.y-b.y:0))/bspd();if(!b.en||dir!==b.dir||(b.q.length&&b.q[b.q.length-1].w>L-0.42/bspd())||b.q.length>=UF_N*2)return false;b.q.push({ty,w:L});ui.busyT=st.t;return true}
   if(b.k==='end'&&GRP_OF[ty]!==b.g&&fo('bad')){b.n++;b.lt=st.t;b.lty=ty;ui.busyT=st.t;pile.buf.push(ty);if(st.t-(b.rt||-9)>2){b.rt=st.t;pop((b.x+1.5)*T,b.y*T+8,'zurück auf den Haufen','#cfe8ff')}return true} // Eingangskontrolle (G-03)
   if(b.k==='end'){b.n++;b.lt=st.t;b.lty=ty;ui.busyT=st.t;const cx=(b.x+1.5)*T,cy=b.y*T+8; // Endlager (E-035 b): die eigene Stoffgruppe wird bezahlt, alles andere ist ein Fehlwurf
     if(GRP_OF[ty]===b.g){st.sold[ty]++;const v=TY[ty].val;if(v>=200){pay(v,cx,cy,'#ffd23e',v>=600);sfx(v>=600?'pal':'sale',cx,cy)}else{st.money+=v;st.earned+=v}}
@@ -60,9 +61,9 @@ function straightOut(b){const ex=b.k==='sort'?b.dir:-1;for(let d=0;d<4;d++){if(d
 // Dazu merkt sich jedes Gebaeude in inD, von welcher Seite schon Ware hereinkam (auch ueber einen Abzweig von der Seite): Dorthin gibt es nie ab. inD steht im Spielstand.
 // Zeigt dort ein Band auf die Kleinteile zu, ist es der Zulauf: Dann gibt die Maschine nichts hinein. Die einfache Fassung schob am Ende jeder Kette die Ware zurueck, Lager blieben leer (tests/kombi.js).
 function outVia(o,d,ty,b){let x=o.x,y=o.y,q=o,s=null;for(let n=0;n<8&&q&&small(q);n++){if(q.k!=='cross')s=q;x+=DX[d];y+=DY[d];q=x<0||y<0||x>=MW||y>=MH?null:grid[y*MW+x]}
-  if(!s||(q&&small(q)))return false;if(q&&q.k==='belt')return q.dir!==(d+2)%4;
+  if(!s||(q&&small(q)))return false;if(q&&q.k==='uf')return away(q,d);if(q&&q.k==='belt')return q.dir!==(d+2)%4;
   if(q&&q!==b&&sink(q))return q.k==='auto'||q.k==='end'||q.k==='site'||(q.k==='lager'&&b.k!=='lager')||!!(BT[q.k]&&BT[q.k].inp&&(ty==null||BT[q.k].inp[ty]!=null));
-  for(const e of [(d+1)%4,(d+3)%4]){const tx=s.x+DX[e],ty2=s.y+DY[e];if(tx<0||ty2<0||tx>=MW||ty2>=MH)continue;const t=grid[ty2*MW+tx];if(t&&t.k==='belt'&&t.dir===e)return true}return false}
+  for(const e of [(d+1)%4,(d+3)%4]){const tx=s.x+DX[e],ty2=s.y+DY[e];if(tx<0||ty2<0||tx>=MW||ty2>=MH)continue;const t=grid[ty2*MW+tx];if(t&&away(t,e))return true}return false}
 function lastOuts(b,ty){const c=[];for(let d=0;d<4;d++){if(b.inD>>((d+2)%4)&1)continue;const n=d%2?b.w:b.h;for(let k=0;k<n;k++){const x=d===0?b.x+b.w:d===2?b.x-1:b.x+k,y=d===1?b.y+b.h:d===3?b.y-1:b.y+k;
     if(x<0||y<0||x>=MW||y>=MH)continue;const o=grid[y*MW+x];if(o&&small(o)&&outVia(o,d,ty,b))c.push(x,y,d)}}return c}
 function outCount(b){let c=0;const pass=b.k==='split'||b.k==='sort';
@@ -123,7 +124,8 @@ function drains(b){const c=drainC.get(b);if(c&&c.f===b.filter&&c.d===b.dir&&c.fr
 // unabhaengig davon, in welcher Reihenfolge sie gebaut wurde.
 // Unterfuehrung (G-03): Eingang und Ausgang sind dasselbe Bauteil. Von hinten nach vorn sucht jedes freie Stueck das naechste mit gleicher Richtung, hoechstens UF_N Felder entfernt.
 function ufPair(){const L=blds.filter(b=>b.k==='uf');if(!L.length)return;for(const b of L){b.pt=null;b.en=false}L.sort((a,b)=>(a.x*DX[a.dir]+a.y*DY[a.dir])-(b.x*DX[b.dir]+b.y*DY[b.dir]));
-  for(const b of L){if(b.pt)continue;for(let n=1;n<=UF_N;n++){const x=b.x+DX[b.dir]*n,y=b.y+DY[b.dir]*n;if(x<0||y<0||x>=MW||y>=MH)break;const o=grid[y*MW+x];if(o&&o.k==='uf'&&o.dir===b.dir&&!o.pt){b.pt=o;o.pt=b;b.en=true;break}}}}
+  for(const b of L){if(b.pt)continue;for(let n=1;n<=UF_N;n++){const x=b.x+DX[b.dir]*n,y=b.y+DY[b.dir]*n;if(x<0||y<0||x>=MW||y>=MH)break;const o=grid[y*MW+x];if(o&&o.k==='uf'&&o.dir===b.dir&&!o.pt){b.pt=o;o.pt=b;b.en=true;break}}}
+  for(const b of L)if(!b.en&&b.q.length&&b.pt){for(const q of b.q)q.w=0;b.pt.q.unshift(...b.q);b.q=[]}} // Richtung umgekehrt oder neu verbunden: Ware wechselt zum neuen Eingang, sonst laege sie unsichtbar fest
 let order=[];
 function beltOrder(){ui.orderDirty=false;ufPair();drainC.clear();order=[];const seen=new Set(),stack=[];
   for(const t0 of belts){let t=t0;while(t&&!seen.has(t)){seen.add(t);stack.push(t);const x=t.x+DX[t.dir],y=t.y+DY[t.dir],o=x<0||y<0||x>=MW||y>=MH?null:grid[y*MW+x];t=o&&o.k==='belt'?o:null}
@@ -133,7 +135,9 @@ function mvLane(t,l,v,dt){if(l.item<0)return;l.prog+=v*dt;if(l.prog<0.999999)ret
     // Der Ueberschuss geht mit aufs naechste Feld, sonst haengt der Durchsatz an der Bildrate
     const c=Math.max(0,Math.min(t.prog-1,v*dt)),x=t.x+DX[t.dir],y=t.y+DY[t.dir];if(tryPush(x,y,l.item,t.dir,l!==t)){l.item=-1;ui.busyT=st.t;const o=grid[y*MW+x];if(o.k==='belt')lane.prog=c}else l.prog=1}
 // Tempo einer Maschine (G-03): Forschung und Heizkraftwerk. b.pw setzt power() einmal je Sekunde.
-const mSpd=b=>1+0.1*fo('mach')+(b.pw?KW_F:0);let powT=0;
+const mSpd=b=>1+0.1*fo('mach')+(b.pw?KW_F:0)+(eqOn('turbo')?0.15:0);
+// Schlamm (G-05): Im Matsch laufen Figuren langsamer, bei Regen noch mehr. Alle vier Minuten regnet es 75 Sekunden. Baender stoert das nicht.
+const raining=()=>!!ort().mud&&!ui.tut&&!hofOn()&&st.t%240>165,legs=()=>!ort().mud||ui.tut||hofOn()?1:raining()?0.55:0.8;let rainT=false;let powT=0;
 function power(){const P=blds.filter(q=>q.k==='kw'&&q.t>=0);for(const b of blds)if(BT[b.k].inp&&b.k!=='kw')b.pw=P.length>0&&P.some(p=>Math.max(Math.abs(p.x-b.x),Math.abs(p.y-b.y))<=KW_R)}
 // Statistik (G-04): was je Zehn-Sekunden-Abschnitt fertig wurde, die letzten zehn Minuten. Wird nicht gespeichert.
 const stat={k:-1,b:[]};function made(ty){const k=Math.floor(st.t/10);if(k<stat.k)stat.b.length=0;if(k!==stat.k||!stat.b.length){stat.k=k;stat.b.push({k,n:{}});while(stat.b.length>61)stat.b.shift()}const n=stat.b[stat.b.length-1].n;n[ty]=(n[ty]||0)+1}
@@ -152,7 +156,7 @@ function updBld(b,dt){
     if(b.buf.length<GR_CAP&&pile.buf.length&&grNear(b)){b.gt-=dt;if(b.gt<=0){const P=pile.buf,i=Math.random()*P.length|0,m=P[i];P[i]=P[P.length-1];P.pop();b.buf.push(m);b.gt=1/grRate();b.sw=st.t;b.sm=m;made(m);ui.busyT=st.t}}return}
   // Entpacker: ein Stueck gemischte Ware hinein, der Inhalt kommt einzeln heraus. Erst wenn alles draussen ist, kommt das naechste dran.
   if(b.k==='ent'){if(b.oq.length){b.cool=Math.max(-dt,b.cool-dt);if(b.cool<=0){if(pushOut(b,b.oq[0],-1)){b.oq.shift();b.cool+=1/bspd();b.ow=0}else b.ow+=dt}return}
-    if(b.t<0){for(const k in b.buf)if(b.buf[k]>0){b.buf[k]--;b.ut=+k;b.t=0;break}}else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=BT.ent.time/(fo('ent')?2:1)){b.t=-1;b.made++;b.oq=UNP[b.ut].slice();for(const m of b.oq)made(m);b.ow=0;sfx('press',(b.x+1)*T,(b.y+1)*T)}}return}
+    if(b.t<0){for(const k in b.buf)if(b.buf[k]>0){b.buf[k]--;b.ut=+k;b.t=0;break}}else{ui.busyT=st.t;const v=mSpd(b)*(fo('ent')?2:1);b.t+=dt*v;b.anim+=dt*v;if(b.t>=BT.ent.time){b.t=-1;b.made++;b.oq=UNP[b.ut].slice();for(const m of b.oq)made(m);b.ow=0;sfx('press',(b.x+1)*T,(b.y+1)*T)}}return}
   if(b.k==='lager'){b.cool=Math.max(-dt,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[0],-1)){b.buf.shift();b.cool+=1/bspd()}return}
   if(b.k==='auto'){b.acc+=AUTO_RATE*dt;if(b.bon>0)b.bon-=dt;
     if(b.q.length){b.spin+=dt*9;while(b.acc>=1&&b.q.length){const m=b.q.shift();b.acc-=1;b.bon=0.5;st.sold[m]++;sfx('coin',b.x*T+32,b.y*T+48);pay(TY[m].val,b.x*T+40+Math.random()*24,b.y*T+34,'#e9eef0')}}else b.acc=Math.min(b.acc,1);return}
@@ -167,11 +171,11 @@ function wayTo(m,tx,ty){if(los(m.x,m.y,tx,ty)){m.path=null;return null}const q=(
   while(a.length>1&&los(m.x,m.y,a[1].x,a[1].y))a.shift();if(a.length&&Math.hypot(a[0].x-m.x,a[0].y-m.y)<3)a.shift();
   if(!a.length){if(p.ex==null){p.ex=m.x;p.ey=m.y}else if(Math.hypot(m.x-p.ex,m.y-p.ey)>40){m.path=null;return wayTo(m,tx,ty)}return null}return a[0]}
 function mkHelper(b){const cx=(b.x+1)*T,cy=(b.y+1)*T;return{ab:b.k==='ab',x:cx+20,y:cy+26,wx:cx,wy:cy+30,state:'seek',load:[],target:null,cool:0,ph:Math.random()*6,dir:0,walk:false}}
-function updStation(b,dt){const cx=(b.x+1)*T,cy=(b.y+1)*T,want=b.k==='ab'?2:3+st.up.crew;while(b.helpers.length<want)b.helpers.push(mkHelper(b));
+function updStation(b,dt){const cx=(b.x+1)*T,cy=(b.y+1)*T,want=b.k==='ab'?2:3+st.up.crew+(eqOn('trupp')?1:0);while(b.helpers.length<want)b.helpers.push(mkHelper(b));
   b.cool=Math.max(-dt,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[b.buf.length-1],-1)){b.buf.pop();b.cool+=1/bspd()}
   let idle=0;for(const h of b.helpers){updHelper(h,b,cx,cy,dt);if(h.state==='idle')idle++}
   b.empty=idle===b.helpers.length}
-function updHelper(h,b,cx,cy,dt){const cap=10,sp=85;h.walk=false;
+function updHelper(h,b,cx,cy,dt){const cap=10,sp=85*legs();h.walk=false;
   const go=(tx,ty,stop)=>{const w=wayTo(h,tx,ty);if(w){const dx=w.x-h.x,dy=w.y-h.y,d=Math.hypot(dx,dy),s=Math.min(d,sp*dt);h.x+=dx/d*s;h.y+=dy/d*s;h.dir=Math.atan2(dy,dx);h.walk=true;h.ph+=dt*11;return false}
     const dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy);if(d<=stop)return true;const s=Math.min(d-stop,sp*dt);h.x+=dx/d*s;h.y+=dy/d*s;h.dir=Math.atan2(dy,dx);h.walk=true;h.ph+=dt*11;return d-s<=stop+0.01};
   // Abbautrupp (E-019): Ziel ist ein Zelt statt eines Stuecks. Der Abbau dauert TENT_TIME, das Material kommt als Ladung zurueck
@@ -188,7 +192,7 @@ function updHelper(h,b,cx,cy,dt){const cap=10,sp=85;h.walk=false;
   else if(h.state==='unload'){h.cool-=dt;if(h.cool<=0){if(!h.load.length)h.state='seek';else if(b.buf.length<ST_CAP){const m=h.load.pop();b.buf.push(m);made(m);fly(m,h.wx,h.wy-4,cx,cy-6,0.25);h.cool=0.08}else h.cool=0.3}}
   else{h.idleT=(h.idleT||0)+dt;if(h.idleT>2){h.idleT=0;h.state='seek'}else go(cx-26+(h.ph%4)*16,cy+44,4)}
   const dx=h.x-h.wx,dy=h.y-h.wy,d=Math.hypot(dx,dy);if(d>21){const k=(d-21)/d;h.wx+=dx*k;h.wy+=dy*k}}
-function updPlayer(dt){const p=st.player,sp=110+18*st.up.shoe,cap=25+10*st.up.bag,dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);p.walk=false;
+function updPlayer(dt){const p=st.player,sp=(110+18*st.up.shoe)*legs(),cap=25+10*st.up.bag+(eqOn('karre')?40:0),dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);p.walk=false;
   if(d>3){const w=wayTo(p,p.tx,p.ty),ex=w?w.x-p.x:dx,ey=w?w.y-p.y:dy,e=Math.hypot(ex,ey)||1,s=Math.min(e,sp*dt);p.x+=ex/e*s;p.y+=ey/e*s;p.dir=Math.atan2(ey,ex);p.walk=true;p.ph+=dt*12}
   p.cool-=dt;if(p.cool<=0&&p.bag.length<cap){let best=null,bd=1e9;near(p.x,p.y,28,it=>{const q=Math.hypot(it.x-p.x,it.y-p.y);if(q<bd){bd=q;best=it}});
     if(best){sfx('pick',p.x,p.y);removeItem(best);p.bag.push(best.m);fly(best.m,best.x,best.y,p.x,p.y-12,0.18);p.cool=0.085}}
@@ -203,6 +207,7 @@ function finish(){if(hofOn())return;let n=0,v=0;const add=(ty,k)=>{if(ty>=0&&k>0
   for(const b of blds){if(b.k==='cross'){add(b.it[0],1);add(b.it[1],1);b.it=[-1,-1]}else if(b.k==='split'||b.k==='sort'){add(b.item,1);b.item=-1}
     else if(b.k==='lager'){for(const m of b.buf)add(m,1);b.buf.length=0}
     else if(BT[b.k].inp){for(const k in b.buf){add(+k,b.buf[k]);b.buf[k]=0}add(BT[b.k].out,b.out);b.out=0}}
+  if(eqOn('kredit')&&!st.kb){st.money-=6000;st.kb=1} // der Vorschuss geht zurueck (G-06)
   st.money+=v;st.earned+=v;st.rest={n,v};st.done=true;sfx('win')}
 // Ziele: Ist das aktuelle erreicht, beginnt das naechste und schaltet seine Bauteile frei.
 // Wertstoffhof (E-034 a, E-035 b, Stufen seit Version 89). Lkw kippen auf einen zentralen Haufen, Greifer holen die Ware herunter. Kein Einsammeln.
@@ -225,7 +230,7 @@ function nextOrder(h){const P=[],Z=new Set();for(const k in HOF_OPEN)if(HOF_OPEN
 function hofLoad(h){const M=[];for(let i=0;i<=h.lv;i++)M.push(...HOF_LV[i].add);let sum=0;for(const q of M)sum+=q[1];const a=[],n=hofN();
   for(let i=0;i<n;i++){let x=Math.random()*sum;for(const q of M){x-=q[1];if(x<0){a.push(q[0]);break}}}return a}
 function updHof(dt){const h=st.hof,L=HOF_LV[h.lv],free=()=>pile.buf.length+hofN()<=pileMax(),drop=()=>{pile.buf.push(...hofLoad(h));h.tr=st.t;{const in1=hofN()/hofGap(),cap=blds.filter(q=>q.k==='gr'&&grNear(q)).length*grRate();if(cap>0&&in1>cap&&st.t-(ui.grW||-999)>120){ui.grW=st.t;const f=v=>v.toFixed(1).replace('.',',');toast('Die Lkw bringen mehr, als die Greifer holen: '+f(in1)+' gegen '+f(cap)+' Stück je Sekunde')}}sfx('build',(pile.x+3)*T,(pile.y+3)*T)};
-  if(h.w>0&&st.t-h.tr>2&&free()){drop();h.w--}
+  if(h.w>0&&st.t>=h.fd&&st.t-h.tr>2&&free()){drop();h.w--}
   if(st.t<h.fd)h.tt=Math.max(h.tt,4);else h.tt-=dt;if(h.tt<=0){h.tt+=hofGap();if(!h.w&&free())drop();else if(h.w<HOF_WAIT)h.w++;else{h.lost++;st.money-=HOF_FINE;sfx('err');toast(h.lost>=HOF_OUT?'Zu viele Lkw abgewiesen: Der Hof wird geschlossen':'Haufen voll: Lkw abgewiesen, '+euro(HOF_FINE)+' Strafe ('+h.lost+' von '+HOF_OUT+')');if(h.lost>=HOF_OUT){h.over=st.t;ui.sel=null;sfx('win')}}}
   if(st.t-powT>1||st.t<powT){powT=st.t;power();if(!site)placeSite()}
   if(L.multi){if(hofNeed().every(q=>q.v>=q.n))openFest(h,L)}
@@ -245,10 +250,10 @@ function openFest(h,L){h.fn=(h.fn||0)+1;h.id+=5;h.fd=st.t+FEST_T;h.lm=festSnap()
 const ideaCost=f=>f.c+fo(f.k);function research(k){const f=FOR.find(q=>q.k===k),h=st.hof;if(!f||!h||fo(k)>=f.max||h.id<ideaCost(f))return false;h.id-=ideaCost(f);h.fo[k]=fo(k)+1;sfx('goal');ui.newT=performance.now();ui.orderDirty=true;toast(f.n+(f.max>1?' '+h.fo[k]:'')+(byIdea(k)?' ist freigeschaltet und steht im Baumenü':' wirkt ab sofort'));return true}
 function goals(){if(hofOn())return;st.tl=tentsLeft();st.tt=foot.length;
   if(locked()&&Math.abs(st.t-ui.o2T)>1){ui.o2T=st.t;st.fp=frontDone();if(st.fp>=OPEN2){openBack();ui.topoDirty=ui.orderDirty=true;ui.openT=performance.now();toast('Der Bauzaun ist offen · Die Bühnenwiese muss auch noch sauber werden');sfx('goal')}} // lange Partie (E-025 b): einmal je Sekunde zaehlen, wie sauber der vordere Abschnitt ist
-  while(st.ph<GOALS.length-1&&GOALS[st.ph].val(st)>=GOALS[st.ph].need){st.ph++;const neu=Object.keys(OPEN).filter(k=>OPEN[k]===st.ph).map(k=>BT[k]?BT[k].name:'Doppelband');
+  while(st.ph<GOALS.length-1&&GOALS[st.ph].val(st)>=goalN(st.ph)){st.ph++;const neu=Object.keys(OPEN).filter(k=>openAt(k)===st.ph).map(k=>BT[k]?BT[k].name:k==='copy'?'Kopieren':'Doppelband');
     toast(st.ph===GOALS.length-1?'Alles freigeschaltet · Jetzt muss alles Pfand und jedes Zelt von der Wiese':'Ziel erreicht'+(neu.length?' · Neu: '+neu.join(', '):''));sfx('goal');ui.newT=performance.now()}}
 let jamT=0,jamN=0; // Warnton: einmal je Sekunde zaehlen, wie viele Bauteile stocken
-function update(dt){if(st.done||(st.hof&&st.hof.over))return;st.t+=dt;if(hofOn())updHof(dt);updBelts(dt);for(const b of blds)updBld(b,dt);updPlayer(dt);
+function update(dt){if(st.done||(st.hof&&st.hof.over))return;st.t+=dt;if(hofOn())updHof(dt);{const r=raining();if(r!==rainT){rainT=r;if(ort().mud&&st.t>1)toast(r?'Es regnet · Im Matsch geht alles langsamer, Bänder laufen weiter':'Der Regen lässt nach')}}updBelts(dt);for(const b of blds)updBld(b,dt);updPlayer(dt);
   for(let k=st.fly.length-1;k>=0;k--){st.fly[k].t+=dt;if(st.fly[k].t>=st.fly[k].d)st.fly.splice(k,1)}
   for(let k=st.pops.length-1;k>=0;k--){st.pops[k].t+=dt;if(st.pops[k].t>1.3)st.pops.splice(k,1)}
   if(ui.resetArm>0)ui.resetArm-=dt;
@@ -257,4 +262,4 @@ function update(dt){if(st.done||(st.hof&&st.hof.over))return;st.t+=dt;if(hofOn()
   if(ui.busyT>st.t)ui.busyT=st.t;
   if(!ui.tut&&st.left[0]+st.left[1]+st.left[2]+st.left[3]===0&&!st.tl&&!st.player.bag.length&&!AUTO.q.length&&st.t-ui.busyT>3&&blds.every(b=>!isSt(b)||(!b.buf.length&&b.helpers.every(h=>!h.load.length))))finish()}
 
-export {accept,ideaCost,research,hofNeed,stat,ufPair,away,mSpd,hofGap,grNear,hofN,newHof,jam,jamWhy,msg,pop,straightOut,tryPush,update};
+export {raining,accept,ideaCost,research,hofNeed,stat,ufPair,away,mSpd,hofGap,grNear,hofN,newHof,jam,jamWhy,msg,pop,straightOut,tryPush,update};

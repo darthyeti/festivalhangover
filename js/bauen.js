@@ -1,7 +1,7 @@
 // Montagmorgen: Bauen
 // Bauen, Abriss, Verbesserungen, Speichern und Laden.
 import {TY,UF_N,BT,DX,DY,GOALS,MH,MORE,MW,SAVE_KEY,T,TENT_COST,UPS,WIDE_COST,WORLD_SEED,euro} from './konstanten.js';
-import {hofOn,saveKey,cam,isOpen,isSt,st,toast,ui,upPrice} from './zustand.js';
+import {eqOn,hofOn,saveKey,cam,isOpen,isSt,st,toast,ui,upPrice} from './zustand.js';
 import {site,placeSite,dropSite,pile,ends,openBack,AUTO,belts,blds,blocked,cells,goneTents,grid,items,loadTents,setTentGone,tentAt,tentTiles} from './welt.js';
 import {away,ufPair,msg,pop,straightOut} from './logik.js';
 import {sfx} from './ton.js';
@@ -10,7 +10,7 @@ import {sfx} from './ton.js';
 function price(k,add=0){const n=blds.filter(b=>b.k===k).length+add;if(k==='station')return Math.round(1500*Math.pow(1.12,n)/10)*10;
   if(k==='ab')return Math.round(BT.ab.cost*Math.pow(1.2,n)/10)*10;
   if(k==='gr')return Math.round(BT.gr.cost*Math.pow(1.6,n)/10)*10; // jeder weitere Greifer kostet deutlich mehr: Die Zufuhr ist die Stellschraube des Hofs
-  if(BT[k].inp)return Math.round(BT[k].cost*Math.pow(MORE,n)/10)*10;return BT[k].cost}
+  if(BT[k].inp)return Math.round(BT[k].cost*Math.pow(MORE,n)*(eqOn('lehre')?0.85:1)/10)*10;return BT[k].cost}
 function freeTile(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;const i=y*MW+x;return!grid[i]&&!blocked[i]&&!cells[i].length}
 function canBuild(x,y,w,h){for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!freeTile(x+i,y+j))return false;return true}
 function placeB(b){for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)grid[(b.y+j)*MW+b.x+i]=b;blds.push(b);ui.topoDirty=ui.orderDirty=true}
@@ -128,18 +128,18 @@ function topo(){ui.topoDirty=false;ufPair();for(const t of belts){t.feed=[];for(
 function buyUp(i){const u=UPS[i],p=upPrice(u);if(st.up[u.k]>=u.max||st.money<p)return false;st.money-=p;st.up[u.k]++;sfx('buy');return true}
 // Spielstand Version 2: merkt sich auch, was auf Baendern, in Sortierern, Verteilern, Kreuzungen, Maschinen und in der
 // Warteschlange der Annahme liegt. Was Sammler gerade tragen, wird ins Lager ihrer Station gelegt. Version 1 laedt weiterhin.
-function save(){if(ui.tut)return;try{const bits=new Uint8Array(Math.ceil(items.length/8));items.forEach((it,i)=>{if(!it.alive)bits[i>>3]|=1<<(i&7)});let s='';for(let i=0;i<bits.length;i++)s+=String.fromCharCode(bits[i]);
-  localStorage.setItem(saveKey(),JSON.stringify({v:2,hof:hofOn()?Object.assign({},st.hof,{sp:site?[site.x,site.y,site.w,site.h]:0,pb:pile.buf,eb:ends.map(q=>[q.n,q.bad])}):undefined,ws:ui.seed,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
+function save(){if(ui.tut||ui.noSave)return;try{const bits=new Uint8Array(Math.ceil(items.length/8));items.forEach((it,i)=>{if(!it.alive)bits[i>>3]|=1<<(i&7)});let s='';for(let i=0;i<bits.length;i++)s+=String.fromCharCode(bits[i]);
+  localStorage.setItem(saveKey(),JSON.stringify({v:2,hof:hofOn()?Object.assign({},st.hof,{sp:site?[site.x,site.y,site.w,site.h]:0,pb:pile.buf,eb:ends.map(q=>[q.n,q.bad])}):undefined,eq:st.eq||undefined,kb:st.kb||undefined,ws:ui.seed,seed:WORLD_SEED,n:items.length,money:st.money,earned:st.earned,t:st.t,up:st.up,sold:st.sold,ph:st.ph,viaBelt:st.viaBelt,rest:st.rest,px:st.player.x,py:st.player.y,bag:st.player.bag,dead:btoa(s),tents:goneTents(),o2:st.o2?1:0,
     auto:{q:AUTO.q,acc:AUTO.acc},belts:belts.map(t=>t.b?[t.x,t.y,t.dir,t.item,t.prog,t.from,[t.b.item,t.b.prog,t.b.from]]:[t.x,t.y,t.dir,t.item,t.prog,t.from]),
     blds:blds.filter(b=>!fixB(b)).map(b=>({uq:b.k==='uf'?b.q:undefined,off:b.off||undefined,oq:b.oq,ut:b.ut,k:b.k,x:b.x,y:b.y,dir:b.dir,filter:b.filter,paid:b.paid,buf:isSt(b)?b.buf.concat(...b.helpers.map(h=>h.load)):b.buf,out:b.out,made:b.made,t:b.t,item:b.item,from:b.from,it:b.it,dr:b.dr,ind:b.inD||undefined}))}))}catch(e){}}
 function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;const d=JSON.parse(raw);if(d.v!==1&&d.v!==2)return;if(d.seed!=null&&d.seed!==WORLD_SEED)return;if((d.ws||0)!==ui.seed)return;
   if((d.n==null?8260:d.n)!==items.length){toast('Die Wiese ist neu angelegt. Der alte Spielstand passt nicht mehr.');return}
-  st.money=d.money;st.earned=d.earned;st.t=d.t;Object.assign(st.up,d.up);st.sold=d.sold;while(st.sold.length<TY.length)st.sold.push(0);if(d.hof&&hofOn()){st.hof=d.hof;pile.buf=d.hof.pb||[];ends.forEach((q,i)=>{const e=d.hof.eb&&d.hof.eb[i];if(e){q.n=e[0];q.bad=e[1]}});{const h=st.hof,D={id:h.lv+h.done,fo:{},fn:0,fd:0,et:0,lm:{}};for(const k in D)if(h[k]==null)h[k]=D[k];dropSite();const q=h.sp;delete h.sp;if(q)placeSite(q)}delete st.hof.pb;delete st.hof.eb}st.ph=d.ph==null?GOALS.length-1:d.ph;st.viaBelt=d.viaBelt||0;st.rest=d.rest||null;
+  st.eq=d.eq||'';st.kb=d.kb||0;st.money=d.money;st.earned=d.earned;st.t=d.t;Object.assign(st.up,d.up);st.sold=d.sold;while(st.sold.length<TY.length)st.sold.push(0);if(d.hof&&hofOn()){st.hof=d.hof;pile.buf=d.hof.pb||[];ends.forEach((q,i)=>{const e=d.hof.eb&&d.hof.eb[i];if(e){q.n=e[0];q.bad=e[1]}});{const h=st.hof,D={id:h.lv+h.done,fo:{},fn:0,fd:0,et:0,lm:{}};for(const k in D)if(h[k]==null)h[k]=D[k];dropSite();const q=h.sp;delete h.sp;if(q)placeSite(q)}delete st.hof.pb;delete st.hof.eb}st.ph=d.ph==null?GOALS.length-1:d.ph;st.viaBelt=d.viaBelt||0;st.rest=d.rest||null;
   // Die Verbesserung der Annahme gibt es nicht mehr (die Annahme soll der Engpass bleiben). Bezahlte Stufen werden erstattet.
   {let r=0;for(const u of UPS)while(st.up[u.k]>u.max){st.up[u.k]--;r+=upPrice(u)}if(r){st.money+=r;toast('Gestrichene Stufen erstattet: '+euro(r))}}// E-015: Stufen ueber dem Hoechstwert zurueckzahlen
   if(st.up.auto){let r=0;for(let l=0;l<st.up.auto;l++)r+=Math.round(500*Math.pow(1.6,l)/10)*10;st.money+=r;toast('Ausbau der Annahme erstattet: '+euro(r))}delete st.up.auto;
   const p=st.player;p.x=p.tx=d.px;p.y=p.ty=d.py;p.bag=d.bag||[];
-  loadTents(d.tents);const s=atob(d.dead);items.forEach((it,i)=>{if(s.charCodeAt(i>>3)&(1<<(i&7))){it.alive=false;if(!it.z){const c=cells[it.c];c.splice(c.indexOf(it),1)}st.left[it.m]--}});if(d.o2)openBack(); // Stuecke hinter dem Bauzaun (z) liegen erst nach dem Oeffnen in cells
+  loadTents(d.tents);const s=atob(d.dead);items.forEach((it,i)=>{if(s.charCodeAt(i>>3)&(1<<(i&7))){it.alive=false;if(!it.z||st.o2){const c=cells[it.c];c.splice(c.indexOf(it),1)}st.left[it.m]--}});if(d.o2)openBack(); // Stuecke hinter dem Bauzaun (z) liegen erst nach dem Oeffnen in cells
   if(d.auto){AUTO.q=d.auto.q||[];AUTO.acc=d.auto.acc||0}
   for(const t of d.belts){const o={k:'belt',x:t[0],y:t[1],dir:t[2],item:t[3]==null?-1:t[3],prog:t[4]||0,from:t[5]==null?t[2]:t[5],feed:[t[2]]};if(t[6])o.b={item:t[6][0],prog:t[6][1],from:t[6][2]};grid[o.y*MW+o.x]=o;belts.push(o)}
   for(const q of d.blds){const b=mkB(q.k,q.x,q.y,q.paid);if(q.ind)b.inD=q.ind;if(q.dir!=null)b.dir=q.dir;if(q.filter!=null)b.filter=q.filter;if(q.off)b.off=true;
@@ -160,5 +160,5 @@ function clipCost(c){const n={};let s=0;for(const q of c.L){if(q.k==='belt')s+=5
 const clipOk=(q,x,y)=>isOpen(q.k)&&(!q.wide||isOpen('wide'))&&canBuild(x+q.x,y+q.y,q.w,q.h);
 function pasteClip(c,x,y){const mx=(x+c.w/2)*T,my=y*T-4,bad=c.L.find(q=>!clipOk(q,x,y));if(bad){msg(!isOpen(bad.k)?BT[bad.k].name+' ist noch gesperrt':'Passt hier nicht: '+(blockReason(x+bad.x,y+bad.y,bad.w,bad.h)||'gesperrt'),mx,my);return false}
   const p=clipCost(c);if(st.money<p){msg('Zu wenig Geld: '+euro(p)+' nötig',mx,my);return false}
-  const own=!ui.step,r=ui.rot;if(own)stepBegin();for(const q of c.L){if(q.k==='belt'){setBelt(x+q.x,y+q.y,q.dir);if(q.wide)widen(x+q.x,y+q.y,true)}else{if(q.dir!=null)ui.rot=q.dir;const b=build(q.k,x+q.x,y+q.y);if(b){if(q.filter!=null)b.filter=q.filter;if(q.off)b.off=true}}}ui.rot=r;ui.topoDirty=ui.orderDirty=true;if(own)stepEnd();pop(mx,my,'−'+euro(p),'#ffe27a',true);return true}
+  const own=!ui.step,r=ui.rot;if(own)stepBegin();for(const q of c.L){if(q.k==='belt'){setBelt(x+q.x,y+q.y,q.dir);if(q.wide)widen(x+q.x,y+q.y,true)}else{if(q.dir!=null)ui.rot=q.dir;const b=build(q.k,x+q.x,y+q.y);if(b){if(q.filter!=null)b.filter=q.filter;if(q.off)b.off=true}}}ui.rot=r;ui.topoDirty=ui.orderDirty=true;if(own)stepEnd();ui.cpN=Math.max(ui.cpN||0,c.L.length);pop(mx,my,'−'+euro(p),'#ffe27a',true);return true}
 export {copyRect,turnClip,clipCost,clipOk,pasteClip,buildUf,fixB,beltSwap,build,buildPlan,buyUp,canBuild,canMove,confirmPlan,crossOver,toggleCross,planBelt,planEnds,demolish,freeTile,load,moveTo,placeB,price,rec,save,setBelt,stepBegin,stepEnd,topo,undo,widen};

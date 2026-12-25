@@ -1,5 +1,5 @@
 // Testspieler: spielt eine ganze Partie automatisch ueber den Testzugang __G und misst den Verlauf.
-// Aufruf: node tests/bot.js [--stations 2] [--belt 0] [--range 2] [--minutes 240] [--json]
+// Aufruf: node tests/bot.js [--stations 2] [--belt 0] [--range 2] [--minutes 240] [--ort dorf] [--json]
 // Er dient dem Balancing (M4): Wie lange dauert jedes Ziel, wo staut es, wie lang ist die Partie.
 // Der Testspieler baut eine feste Anlage (siehe plan() unten) und entscheidet alle 0,5 Spielsekunden.
 // Er denkt nicht nach und zoegert nicht. Ein Mensch ist langsamer, die Zeiten sind eine Untergrenze.
@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '..');
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : Number(process.argv[i + 1]); };
+const oi = process.argv.indexOf('--ort'), ORT = oi < 0 ? '' : process.argv[oi + 1]; // Ort der Saison, zum Beispiel --ort strand
 const CFG = { stations: arg('stations', 2), belt: arg('belt', 0), range: arg('range', 2), minutes: arg('minutes', 240), items: arg('items', 0), double: process.argv.includes('--double') };
 
 function serve() {
@@ -174,7 +175,7 @@ function play(cfg) {
   const server = await serve();
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await ctx.addInitScript(() => { window.requestAnimationFrame = () => 0; });
+  await ctx.addInitScript(o => { window.requestAnimationFrame = () => 0; if (o) localStorage.setItem('festivalhangover-stufe', o); }, ORT);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));

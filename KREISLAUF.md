@@ -65,3 +65,74 @@ die Arbeit vom Klicken zum Planen. Alles oder nichts beim Einsetzen: halbe Kopie
 
 Nicht gebaut: gespeicherte Blaupausen. Erst zeigen, ob Kopieren genutzt wird. Die Unterfuehrung gibt es nur im Hof, das
 Dock der Wiese ist mit 21 Kacheln voll.
+
+## G-05 Eine Saison mit acht Orten (Version 104)
+
+Entscheidung: Der Startbildschirm ist eine Saisonkarte. Neu sind Dorffest, Strandfestival, Schlammfestival,
+Elektronacht und Dein Festival. Normal heisst Wiesenfestival, Schwer heisst Grosses Festival. Alle alten Spielstaende und
+Bestwerte bleiben.
+
+| Ort | Was anders ist | Welche Anlage das verlangt |
+|---|---|---|
+| Dorffest | 5.000 Stueck, 56 Felder breit | eine Linie reicht, 20 bis 30 Minuten |
+| Strandfestival | halb Glas, das Meer nimmt den unteren Rand | Kistenpacker und Kastenstapler statt Palettierer |
+| Schlammfestival | Figuren laufen langsamer, bei Regen noch mehr, 368 Zelte | viele Stationen, kurze Wege, starke Zeltkette |
+| Elektronacht | 60 % Dosen, 7 % Glas, dunkel bis zum Morgen | viele Dosenpressen, Palettierer in Reihe |
+| Dein Festival | 28.900 Stueck, alles frei ab Beginn, 1.000 Euro Startgeld | gross planen ab der ersten Minute |
+
+Begruendung: Till kennt die eine Wiese auswendig und baut dieselbe Anlage. Mehr Flaeche oder mehr Pfand macht eine
+Partie nur laenger. Eine andere Mischung macht eine andere Anlage noetig, das ist der Unterschied zwischen mehr und
+anders. Die Mittel dafuer sind klein: andere Anteile, ein Rand, ein Tempo.
+
+Freischaltung ueber Sterne: ein Stern fuers Aufraeumen, einer ab Silber nach Zeit, einer ab Silber nach Gewinn. Sie
+werden aus den Bestwerten berechnet, Tills alte Partien zaehlen also mit. Nichts, was vorher offen war, ist gesperrt.
+Dein Festival oeffnet mit dem ersten Festival im Hof: Damit schliesst sich der Kreis.
+
+Aendert: Zwei Stufen statt drei (04.12.2026). Damals ging es um Schwierigkeit, jetzt um verschiedene Aufgaben.
+
+Medaillen der neuen Orte sind hochgerechnet (Testspieler an diesem Ort mal das Verhaeltnis von Tills Zeit zum
+Testspieler auf dem Wiesenfestival) und muessen nach Tills Partien nachgezogen werden. Messungen: Wiesenfestival 80:42,
+Dorffest 41:48, Schlamm 73:48, Elektronacht 93:18. Am Strand scheiterte ein fester Bauplan des Testspielers am
+Gelaende (86 % nach 60 Minuten), dort ist die Schaetzung am unsichersten.
+
+## G-06 Ausruestung statt dauerhafter Verstaerkung (Version 104)
+
+Entscheidung: Man nimmt genau ein Stueck in die Partie mit (Sackkarre, Vorschuss, Lageplan, Stammtrupp, Schrauber,
+Dichtungen), frei nach Sternen. Der Endbildschirm nennt es.
+
+Begruendung: Dauerhafte Verstaerkungen entwerten Medaillen und fuehlen sich gekauft an, das hatte Till in E-015
+kritisiert. Ein Platz heisst Wahl statt Zuwachs. Risiko: Bestzeiten mit Ausruestung sind etwas leichter.
+
+## G-07 Zwanzig Erfolge (Version 104)
+
+Entscheidung: Erfolge fuer ungewohnte Spielweisen (hoechstens fuenf Maschinen, kein Fehlwurf bis Stufe 8, acht
+Maschinen unter Strom). Sie bringen nur Ehre.
+
+Begruendung: Sie geben einen Grund, einen bekannten Ort anders zu spielen. Eine Belohnung haette sie zur Pflicht gemacht.
+
+## G-08 Umziehen auf ein anderes Geraet (Version 104)
+
+Entscheidung: Der Knopf Umziehen gibt alle Partien, Bestwerte, Sterne und Erfolge als Text oder Datei heraus und spielt
+sie auf dem anderen Geraet ein. Vor dem Ersetzen fragt das Spiel nach.
+
+Begruendung: Till spielt auf drei Geraeten, und mit einer Saison zaehlt der Fortschritt mehr als vorher. Ein Konto oder
+ein Server wuerde Betrieb und Datenschutz mitbringen. Der Text bleibt bei Till, nichts wird hochgeladen.
+
+## Was ich bewusst nicht gebaut habe
+
+- Stromnetz mit Leitungen: Es haette jede Maschine beruehrt und jede Bauform komplizierter gemacht. Das Heizkraftwerk
+  bringt die Bauaufgabe ohne die Verwaltung.
+- Angreifer oder Zerstoerung wie in Factorio: passt nicht zur Idee. Der Druck kommt aus den Lkw, dem Regen und der Uhr.
+- Unterfuehrung auf der Wiese: Das Dock ist voll, und die Kreuzung reicht dort.
+- Service Worker und eigene App: weiter wie am 29.11.2026 begruendet, der Speicher waere getrennt.
+
+## Pruefung vor der Auslieferung
+
+Sechs unabhaengige Pruefer (Hoflogik, Eingabe, Speichern, Oberflaeche, Bauen mit echten Baendern, Leistung) fanden 20
+Maengel, alle behoben. Die wichtigsten: Ware in einer umgedrehten Unterfuehrung lag unsichtbar fest, ein Seitenband
+hinter dem Ausgang hungerte den Hauptstrang aus, der Vorschuss wurde nach jedem Neuladen erneut abgezogen, der Wechsel der
+Ausruestung verwarf eine in der Pause gebaute Anlage. Kapitel 2 ist mit echten Baendern belieferbar: Becher und
+Buehnenteile waren nach zehn Minuten vollstaendig.
+
+Nicht geprueft: eine ganze Partie von Hand an irgendeinem neuen Ort, Bildrate auf iPad und Handy (gemessen nur mit
+Softwarezeichnung, dort kein Rueckgang ueber 25 % gegenueber Version 101), wie die Festivalmusik klingt.
