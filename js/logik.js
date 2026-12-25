@@ -149,14 +149,14 @@ function updBld(b,dt){
   if(b.k==='kw'){const R=BT.kw;if(b.t<0){if(b.buf[15]>=R.inp[15]){b.buf[15]-=R.inp[15];b.t=0}}else{b.t+=dt;b.anim+=dt;ui.busyT=st.t;if(b.t>=R.time){b.made++;b.t=-1;if(b.buf[15]>=R.inp[15]){b.buf[15]-=R.inp[15];b.t=0}}}return}
   // Greifer (E-035 b): holt GR_RATE Stueck je Sekunde vom Haufen, irgendeines. Er ist der Engpass der Zufuhr, wie frueher die Annahme.
   if(b.k==='gr'){b.cool=Math.max(-2,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[0],-1)){b.buf.shift();b.cool=1/bspd()}
-    if(b.buf.length<GR_CAP&&pile.buf.length&&grNear(b)){b.gt-=dt;if(b.gt<=0){const P=pile.buf,i=Math.random()*P.length|0,m=P[i];P[i]=P[P.length-1];P.pop();b.buf.push(m);b.gt=1/grRate();b.sw=st.t;b.sm=m;ui.busyT=st.t}}return}
+    if(b.buf.length<GR_CAP&&pile.buf.length&&grNear(b)){b.gt-=dt;if(b.gt<=0){const P=pile.buf,i=Math.random()*P.length|0,m=P[i];P[i]=P[P.length-1];P.pop();b.buf.push(m);b.gt=1/grRate();b.sw=st.t;b.sm=m;made(m);ui.busyT=st.t}}return}
   // Entpacker: ein Stueck gemischte Ware hinein, der Inhalt kommt einzeln heraus. Erst wenn alles draussen ist, kommt das naechste dran.
   if(b.k==='ent'){if(b.oq.length){b.cool=Math.max(-dt,b.cool-dt);if(b.cool<=0){if(pushOut(b,b.oq[0],-1)){b.oq.shift();b.cool+=1/bspd();b.ow=0}else b.ow+=dt}return}
-    if(b.t<0){for(const k in b.buf)if(b.buf[k]>0){b.buf[k]--;b.ut=+k;b.t=0;break}}else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=BT.ent.time/(fo('ent')?2:1)){b.t=-1;b.made++;b.oq=UNP[b.ut].slice();b.ow=0;sfx('press',(b.x+1)*T,(b.y+1)*T)}}return}
+    if(b.t<0){for(const k in b.buf)if(b.buf[k]>0){b.buf[k]--;b.ut=+k;b.t=0;break}}else{ui.busyT=st.t;b.t+=dt;b.anim+=dt;if(b.t>=BT.ent.time/(fo('ent')?2:1)){b.t=-1;b.made++;b.oq=UNP[b.ut].slice();for(const m of b.oq)made(m);b.ow=0;sfx('press',(b.x+1)*T,(b.y+1)*T)}}return}
   if(b.k==='lager'){b.cool=Math.max(-dt,b.cool-dt);if(b.buf.length&&b.cool<=0&&pushOut(b,b.buf[0],-1)){b.buf.shift();b.cool+=1/bspd()}return}
   if(b.k==='auto'){b.acc+=AUTO_RATE*dt;if(b.bon>0)b.bon-=dt;
     if(b.q.length){b.spin+=dt*9;while(b.acc>=1&&b.q.length){const m=b.q.shift();b.acc-=1;b.bon=0.5;st.sold[m]++;sfx('coin',b.x*T+32,b.y*T+48);pay(TY[m].val,b.x*T+40+Math.random()*24,b.y*T+34,'#e9eef0')}}else b.acc=Math.min(b.acc,1);return}
-  const R=BT[b.k];
+  const R=BT[b.k];b.ef=(b.ef||0)+((b.t>=0?1:0)-(b.ef||0))*Math.min(1,dt/45); // Auslastung, gleitend ueber eine Dreiviertelminute (G-04)
   if(b.t<0){if(b.out<2){if(R.any){for(const k in R.inp)if(b.buf[k]>=R.inp[k]){b.buf[k]-=R.inp[k];b.ut=+k;b.t=0;break}}else{let ok=true;for(const k in R.inp)if(b.buf[k]<R.inp[k])ok=false;if(ok){for(const k in R.inp)b.buf[k]-=R.inp[k];b.t=0}}}} // any (E-037 a): eine der Zutaten reicht, ut merkt sich, welche gerade verarbeitet wird
   else{ui.busyT=st.t;const v=mSpd(b);b.t+=dt*v;b.anim+=dt*v;if(b.t>=R.time){b.t=-1;b.made++;made(R.out);if(R.sell){st.sold[R.out]++;pay(TY[R.out].val,(b.x+b.w/2)*T,b.y*T+10,'#ffd23e',true);sfx('pal',(b.x+1.5)*T,(b.y+1.5)*T)}else{b.out++;sfx('press',(b.x+1)*T,(b.y+1)*T)}}}
   if(b.out>0&&pushOut(b,R.out,-1))b.out--}
@@ -185,7 +185,7 @@ function updHelper(h,b,cx,cy,dt){const cap=10,sp=85;h.walk=false;
   else if(h.state==='walk'){const it=h.target;if(!it.alive)h.state='seek';else if(go(it.x,it.y,13)){h.state='pick';h.cool=0.2}}
   else if(h.state==='pick'){h.cool-=dt;if(h.cool<=0){const it=h.target;if(it.alive){removeItem(it);h.load.push(it.m);fly(it.m,it.x,it.y,h.wx,h.wy-4,0.2)}h.target=null;h.state='seek'}}
   else if(h.state==='return'){if(go(cx+8,cy+38,3)){h.state='unload';h.cool=0.1}}
-  else if(h.state==='unload'){h.cool-=dt;if(h.cool<=0){if(!h.load.length)h.state='seek';else if(b.buf.length<ST_CAP){const m=h.load.pop();b.buf.push(m);fly(m,h.wx,h.wy-4,cx,cy-6,0.25);h.cool=0.08}else h.cool=0.3}}
+  else if(h.state==='unload'){h.cool-=dt;if(h.cool<=0){if(!h.load.length)h.state='seek';else if(b.buf.length<ST_CAP){const m=h.load.pop();b.buf.push(m);made(m);fly(m,h.wx,h.wy-4,cx,cy-6,0.25);h.cool=0.08}else h.cool=0.3}}
   else{h.idleT=(h.idleT||0)+dt;if(h.idleT>2){h.idleT=0;h.state='seek'}else go(cx-26+(h.ph%4)*16,cy+44,4)}
   const dx=h.x-h.wx,dy=h.y-h.wy,d=Math.hypot(dx,dy);if(d>21){const k=(d-21)/d;h.wx+=dx*k;h.wy+=dy*k}}
 function updPlayer(dt){const p=st.player,sp=110+18*st.up.shoe,cap=25+10*st.up.bag,dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);p.walk=false;

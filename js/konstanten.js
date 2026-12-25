@@ -30,7 +30,7 @@ const UNP={7:[4,4,4,4,5,5,5,5],13:[10,10,10,11,11],12:[6,6,6,6],6:[2,2,2,2,2,2,2
 // Sperrmuell aus Zelten: zaehlt in der Annahme wie Rohware (Warteschlange), bringt ungepresst fast nichts
 const JUNK=t=>t===8||t===9,TENT_LOAD={tent:[8,8,8,9,9],pav:[8,8,9,9,9,9]},TENT_TIME=6,LAST_TENTS=12;
 const HARD_ITEMS=16000; // Stufe Schwer (E-023): mehr Pfand auf gleicher Flaeche
-const VERSION=102,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
+const VERSION=103,WORLD_SEED=11; // VERSION bei jeder Auslieferung erhoehen, auch in index.html
 const RAW=4,TENT_COST=500,MORE=1.2; // MORE: jede weitere Maschine derselben Art kostet so viel mal mehr (E-014, gesenkt mit E-015) // Zelt oder Pavillon abbauen, in Cent
 // Rezepte seit Version 68 (E-029 a, Till am 04.12.2026): Palettierer 4 + 4 statt 8 + 3, Kistenpacker 12 statt 20 Glas. Vorher blieben rund 62 % der PET-Ballen und 61 % der Leerkaesten uebrig.
 const BT={
@@ -71,13 +71,13 @@ const BT={
  lager:{name:'Zwischenlager',cost:15000,w:2,h:2,cap:40,info:['Nimmt bis zu 40 Stück auf','und gibt sie auf jedes Band','ab, das wegführt. Fängt','Schübe ab, bevor etwas','in die Annahme überläuft.']},
  auto:{name:'Leergutannahme',w:2,h:3}
 };
-const TOOLS=['walk','belt','wide','split','sort','cross','station','pd','pp','kp','pal','ab','pl','sc','ks','cp','lager','rampe','demo','rot'];
+const TOOLS=['walk','belt','wide','split','sort','cross','station','pd','pp','kp','pal','ab','pl','sc','ks','cp','lager','rampe','copy','demo','rot'];
 // Tasten fuer die Werkzeuge am PC: 1 bis 0 fuer die ersten zehn Bauteile, Q, E, T fuer die Zeltkette, X fuer den Abriss. W, A, S, D bleiben der Kamera
-const TOOLS_W=TOOLS.slice(),TOOLS_H=['walk','belt','wide','split','sort','cross','uf','gr','ent','gM','gK','gG','gP','gF','kw','lager','demo','rot'], // Wertstoffhof: Maschinen in vier aufklappbaren Gruppen (E-035 b), Dock 1, 6, 9, 2
+const TOOLS_W=TOOLS.slice(),TOOLS_H=['walk','belt','wide','split','sort','cross','uf','gr','ent','gM','gK','gG','gP','gF','kw','lager','copy','demo','rot'], // Wertstoffhof: Maschinen in vier aufklappbaren Gruppen (E-035 b), Dock 1, 6, 9, 2
  DGRP={gM:['shr','ofen','gie','walz'],gK:['mue','ext','fol'],gG:['bre','hut'],gP:['pap','pf'],gF:['bec','dru','zel','bue','lic']},DGN={gM:0,gK:1,gG:2,gP:3,gF:5},KEYS_H=['belt','wide','split','sort','cross','gr','ent','shr','ofen','gie','walz','mue','ext','fol','bre','hut','pap','pf','lager','uf','kw','bec','dru','zel','bue','lic'];
 const HOT={},HOTKEY={};
 // Werkzeugliste umstellen (E-034 a): Der Wertstoffhof hat keine Stationen, dafuer Papierpresse und Schredder. TOOLS, HOT und HOTKEY werden an Ort und Stelle neu gefuellt, Importe bleiben gueltig.
-function setTools(hof){TOOLS.length=0;TOOLS.push(...(hof?TOOLS_H:TOOLS_W));TY.forEach((t,i)=>{t.val=hof&&VAL_H[i]!=null?VAL_H[i]:VAL_W[i]});BT.lager.cost=15000;for(const c in HOT)delete HOT[c];for(const c in HOTKEY)delete HOTKEY[c];'1234567890qetfghjklvbnmuiop'.split('').forEach((c,i)=>{const k=hof?KEYS_H[i]:TOOLS[i+1];if(k)HOT[c]=k});HOT.x='demo';for(const c in HOT)HOTKEY[HOT[c]]=c.toUpperCase()}
+function setTools(hof){TOOLS.length=0;TOOLS.push(...(hof?TOOLS_H:TOOLS_W));TY.forEach((t,i)=>{t.val=hof&&VAL_H[i]!=null?VAL_H[i]:VAL_W[i]});BT.lager.cost=15000;for(const c in HOT)delete HOT[c];for(const c in HOTKEY)delete HOTKEY[c];'1234567890qetfghjklvbnmuiop'.split('').forEach((c,i)=>{const k=hof?KEYS_H[i]:TOOLS_W[i+1];if(k&&k!=='copy'&&k!=='demo'&&k!=='rot')HOT[c]=k});HOT.x='demo';HOT.c='copy';for(const c in HOT)HOTKEY[HOT[c]]=c.toUpperCase()}
 setTools(false);
 // Stufen des Wertstoffhofs (Version 89, Till am 10.12.2026: Maschinen nach und nach freispielen, die Lkw liefern erst spaeter die ganze Vielfalt, Geld soll knapp sein). Begruendungen stehen in HOF_DESIGN.md.
 // Je Stufe: t Titel, how Hinweis, ty und need das Lieferziel, r Praemie in Cent, add neue Ware im Lkw (Sorte, Gewicht), open neue Bauteile, tt Pause zwischen zwei Lkw in Sekunden. Die letzte Stufe hat kein Ziel mehr: Endausbau.
@@ -141,7 +141,7 @@ const MEDALS_H=[{m:43,n:'Gold',col:'#ffd23e'},{m:52,n:'Silber',col:'#cfd8dc'},{m
 const MEDALS_L=[{m:42,n:'Gold',col:'#ffd23e'},{m:50,n:'Silber',col:'#cfd8dc'},{m:65,n:'Bronze',col:'#d08a4a'}],PROFIT_L=[{e:1050000,n:'Gold',col:'#ffd23e'},{e:850000,n:'Silber',col:'#cfd8dc'},{e:650000,n:'Bronze',col:'#d08a4a'}]; // lange Partie (E-025 b): gesetzt nach Tills erster Partie am 03.12.2026 (44:20 und 5.446 €, mit Pause)
 const PROFIT=[{e:250000,n:'Gold',col:'#ffd23e'},{e:175000,n:'Silber',col:'#cfd8dc'},{e:100000,n:'Bronze',col:'#d08a4a'}];
 const WIDE_COST=100; // Aufpreis je Bandfeld fuer die zweite Spur (E-015), in Cent
-const OPEN={wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,ab:5,pl:5,sc:5,ks:7,cp:7,lager:5,rampe:7}; // Kastenstapler und Containerpresse (E-027 b) kommen erst mit dem letzten Ziel: spaetes Spiel
+const OPEN={copy:4,wide:3,belt:1,station:1,sort:2,pd:2,pp:3,split:3,cross:3,kp:4,pal:5,ab:5,pl:5,sc:5,ks:7,cp:7,lager:5,rampe:7}; // Kastenstapler und Containerpresse (E-027 b) kommen erst mit dem letzten Ziel: spaetes Spiel
 const euro=c=>(c/100).toFixed(2).replace('.',',')+' €';
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 

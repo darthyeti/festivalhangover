@@ -3,7 +3,8 @@
 import {BT,DX,DY,FOR,H,T,TY,W,euro} from './konstanten.js';
 import {cam,fo,hofLv,hofOn,st,ui} from './zustand.js';
 import {site} from './welt.js';
-import {hofNeed,ideaCost,research} from './logik.js';
+import {blds} from './welt.js';
+import {hofNeed,ideaCost,jam,research,stat} from './logik.js';
 import {arrow,bigBtn,button,card,clearBtns,ctx,drawTent,lg,mini,rr,shade,tm,txt,wrap} from './grafik.js';
 
 const TAU=Math.PI*2,hash=i=>{let t=Math.imul(i+1,0x6D2B79F5);t=Math.imul(t^t>>>15,1|t);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
@@ -76,4 +77,17 @@ function drawFest(){if(!ui.festT)return;const t=(performance.now()-ui.festT)/100
   const c=Math.max(0,Math.min(1,(t-3)/0.8));if(c>0){ctx.globalAlpha=c;const w=640,h=124,x=cx-w/2,y=H-h-14;card(x,y,w,h,18,0.94);[['Zeit',tm(st.t)],['Umsatz',euro(st.earned)],['Eilaufträge',String(st.hof.done)],['Fehlwürfe',String(st.hof.bad)]].forEach((q,i)=>{txt(q[0],x+80+i*160,y+24,11,'#aeb7bc','center');txt(q[1],x+80+i*160,y+45,17,'#f3efe2','center',true)});
     bigBtn(cx-304,y+62,300,46,'Weiter: das nächste wird größer','go',()=>{ui.festT=0},15);bigBtn(cx+8,y+62,296,46,'Zum Startbildschirm','main',()=>{ui.festT=0;ui.start=true},15)}ctx.restore()}
 
-export {bulb,closeX,drawFest,drawIdeas,drawSite,drawUf,hash,ideaBtn,nightFest};
+// Zahlen (G-04): links, was je Minute entsteht, mit Verlauf ueber zehn Minuten. Rechts, wie ausgelastet die Maschinen sind und worauf die schwaechste wartet. Oeffnet ein Tipp auf die mittlere Kopfleiste oder die Taste I.
+function drawStat(){if(!ui.sta)return;clearBtns();ctx.fillStyle='rgba(10,16,14,.7)';ctx.fillRect(0,0,W,H);button(0,0,W,H,()=>{},false);const w=1100,h=Math.min(H-24,600),x=W/2-w/2,y=H/2-h/2;card(x,y,w,h,18,0.97);txt('Zahlen',x+24,y+36,20,'#f3efe2','left',true);txt('Was deine Anlage gerade leistet, je Minute und über die letzten zehn Minuten',x+110,y+35,11.5,'#aeb7bc','left');closeX(x+w-44,y+14,()=>{ui.sta=false});
+  const now=Math.floor(st.t/10),sum={},B=stat.b.filter(q=>q.k>now-60);for(const q of B)for(const k in q.n)sum[k]=(sum[k]||0)+q.n[k];const rh=34,rows=Math.floor((h-104)/rh),L=Object.keys(sum).sort((a,b)=>sum[b]*TY[b].val-sum[a]*TY[a].val).slice(0,rows),span=Math.max(1,Math.min(6,st.t/10));
+  txt('Ware',x+60,y+66,10.5,'#8f9aa0','left',true);txt('je Minute',x+330,y+66,10.5,'#8f9aa0','right',true);txt('Verlauf',x+350,y+66,10.5,'#8f9aa0','left',true);txt('geliefert',x+560,y+66,10.5,'#8f9aa0','right',true);
+  if(!L.length)txt('Noch nichts gefertigt.',x+60,y+100,13,'#aeb7bc','left');
+  L.forEach((k,i)=>{const yy=y+74+i*rh;if(i%2===0){rr(ctx,x+16,yy,552,rh-2,7);ctx.fillStyle='rgba(255,255,255,.04)';ctx.fill()}mini(+k,x+38,yy+16,0.95,0,0);txt(TY[k].n,x+60,yy+21,13,'#f3efe2','left',true);let last=0;const v=new Array(20).fill(0);for(const q of B){const n=q.n[k]||0;if(q.k>=now-5)last+=n;v[Math.min(19,19-Math.floor((now-q.k)/3))]+=n}
+    txt((last/span*6).toFixed(1).replace('.',','),x+330,yy+21,14,'#ffe27a','right',true);const m=Math.max(...v,1);ctx.fillStyle=TY[k].col;for(let j=0;j<20;j++){const bh=v[j]/m*22;ctx.fillRect(x+350+j*6.6,yy+27-bh,5,Math.max(1,bh))}txt(String(st.sold[k]||0),x+560,yy+21,13,'#cfd8dc','right',true)});
+  const M={};for(const b of blds)if(BT[b.k].inp&&!BT[b.k].pow&&b.k!=='ent'){const q=M[b.k]=M[b.k]||{k:b.k,n:0,e:0,j:0,miss:{}};q.n++;q.e+=b.ef||0;if(jam(b))q.j++;else if(b.t<0&&!BT[b.k].any)for(const m in BT[b.k].inp)if(b.buf[m]<BT[b.k].inp[m])q.miss[m]=(q.miss[m]||0)+1}
+  const Q=Object.values(M).sort((a,b)=>a.e/a.n-b.e/b.n),r2=Math.min(rh,(h-104)/Math.max(1,Q.length)),X=x+590;txt('Maschinen',X+10,y+66,10.5,'#8f9aa0','left',true);txt('Auslastung',X+200,y+66,10.5,'#8f9aa0','left',true);txt('fehlt gerade',X+340,y+66,10.5,'#8f9aa0','left',true);
+  Q.forEach((q,i)=>{const yy=y+74+i*r2,e=q.e/q.n,D=BT[q.k],mm=Object.keys(q.miss).sort((a,b)=>q.miss[b]-q.miss[a])[0];if(i%2===0){rr(ctx,X,yy,494,r2-2,7);ctx.fillStyle='rgba(255,255,255,.04)';ctx.fill()}rr(ctx,X+10,yy+r2/2-9,18,18,4);ctx.fillStyle=D.col;ctx.fill();mini(D.out,X+19,yy+r2/2,0.6,0,0);txt((q.n>1?q.n+' × ':'')+D.name,X+38,yy+r2/2+4.5,12.5,'#f3efe2','left',true);
+    rr(ctx,X+200,yy+r2/2-5,88,9,4.5);ctx.fillStyle='#0d1011';ctx.fill();if(e>0.02){rr(ctx,X+200,yy+r2/2-5,Math.max(9,88*e),9,4.5);ctx.fillStyle=e>0.75?'#7fb25a':e>0.35?'#e0b23a':'#c0664a';ctx.fill()}txt(Math.round(e*100)+' %',X+328,yy+r2/2+4.5,12,'#cfd8dc','right',true);
+    if(q.j)txt('Ausgang staut',X+340,yy+r2/2+4.5,11.5,'#ff9a7a','left',true);else if(mm&&e<0.9){mini(+mm,X+350,yy+r2/2,0.75,0,0);txt(TY[mm].n,X+366,yy+r2/2+4.5,11.5,'#ffe27a','left')}else txt('läuft rund',X+340,yy+r2/2+4.5,11.5,'#9be28a','left')});
+  txt('Rot heißt: Die Maschine wartet meist. Dann fehlt ihr die Ware rechts daneben, oder ihr Ausgang ist zu.',x+24,y+h-14,11,'#8f9aa0','left')}
+export {drawStat,bulb,closeX,drawFest,drawIdeas,drawSite,drawUf,hash,ideaBtn,nightFest};

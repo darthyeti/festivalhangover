@@ -6,10 +6,11 @@ import {site,placeSite,dropSite,pile,ends,openBack,AUTO,belts,blds,blocked,cells
 import {away,ufPair,msg,pop,straightOut} from './logik.js';
 import {sfx} from './ton.js';
 
-function price(k){if(k==='station')return Math.round(1500*Math.pow(1.12,blds.filter(b=>b.k==='station').length)/10)*10;
-  if(k==='ab')return Math.round(BT.ab.cost*Math.pow(1.2,blds.filter(b=>b.k==='ab').length)/10)*10;
-  if(k==='gr')return Math.round(BT.gr.cost*Math.pow(1.6,blds.filter(b=>b.k==='gr').length)/10)*10; // jeder weitere Greifer kostet deutlich mehr: Die Zufuhr ist die Stellschraube des Hofs
-  if(BT[k].inp)return Math.round(BT[k].cost*Math.pow(MORE,blds.filter(b=>b.k===k).length)/10)*10;return BT[k].cost}
+// add: so viele zusaetzliche derselben Art schon mitgerechnet (Kopieren kauft mehrere auf einmal)
+function price(k,add=0){const n=blds.filter(b=>b.k===k).length+add;if(k==='station')return Math.round(1500*Math.pow(1.12,n)/10)*10;
+  if(k==='ab')return Math.round(BT.ab.cost*Math.pow(1.2,n)/10)*10;
+  if(k==='gr')return Math.round(BT.gr.cost*Math.pow(1.6,n)/10)*10; // jeder weitere Greifer kostet deutlich mehr: Die Zufuhr ist die Stellschraube des Hofs
+  if(BT[k].inp)return Math.round(BT[k].cost*Math.pow(MORE,n)/10)*10;return BT[k].cost}
 function freeTile(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;const i=y*MW+x;return!grid[i]&&!blocked[i]&&!cells[i].length}
 function canBuild(x,y,w,h){for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!freeTile(x+i,y+j))return false;return true}
 function placeB(b){for(let j=0;j<b.h;j++)for(let i=0;i<b.w;i++)grid[(b.y+j)*MW+b.x+i]=b;blds.push(b);ui.topoDirty=ui.orderDirty=true}
@@ -148,4 +149,16 @@ function load(){try{const raw=localStorage.getItem(saveKey());if(!raw)return;con
   if(hofOn()&&!site)placeSite();ufPair();
   cam.x=p.x;cam.y=p.y}catch(e){}}
 
-export {buildUf,fixB,beltSwap,build,buildPlan,buyUp,canBuild,canMove,confirmPlan,crossOver,toggleCross,planBelt,planEnds,demolish,freeTile,load,moveTo,placeB,price,rec,save,setBelt,stepBegin,stepEnd,topo,undo,widen};
+// Kopieren (G-04): copyRect nimmt alles auf, was ganz im Rechteck steht, pasteClip setzt es als einen Schritt woanders hin. Ware wird nicht kopiert, bezahlt wird der volle Preis.
+function copyRect(ax,ay,bx,by){const x0=Math.max(0,Math.min(ax,bx)),x1=Math.min(MW-1,Math.max(ax,bx)),y0=Math.max(0,Math.min(ay,by)),y1=Math.min(MH-1,Math.max(ay,by)),L=[];
+  for(const t of belts)if(t.x>=x0&&t.x<=x1&&t.y>=y0&&t.y<=y1)L.push({k:'belt',x:t.x,y:t.y,w:1,h:1,dir:t.dir,wide:!!t.b});
+  for(const b of blds)if(!fixB(b)&&b.x>=x0&&b.y>=y0&&b.x+b.w-1<=x1&&b.y+b.h-1<=y1)L.push({k:b.k,x:b.x,y:b.y,w:b.w,h:b.h,dir:b.dir,filter:b.filter,off:!!b.off});
+  if(!L.length)return null;const mx=Math.min(...L.map(q=>q.x)),my=Math.min(...L.map(q=>q.y));for(const q of L){q.x-=mx;q.y-=my}
+  return{L,w:Math.max(...L.map(q=>q.x+q.w)),h:Math.max(...L.map(q=>q.y+q.h))}}
+function turnClip(c){return{w:c.h,h:c.w,L:c.L.map(q=>({...q,x:c.h-q.y-q.h,y:q.x,w:q.h,h:q.w,dir:q.dir==null?q.dir:(q.dir+1)%4}))}}
+function clipCost(c){const n={};let s=0;for(const q of c.L){if(q.k==='belt')s+=50+(q.wide?WIDE_COST:0);else{s+=price(q.k,n[q.k]||0);n[q.k]=(n[q.k]||0)+1}}return s}
+const clipOk=(q,x,y)=>isOpen(q.k)&&(!q.wide||isOpen('wide'))&&canBuild(x+q.x,y+q.y,q.w,q.h);
+function pasteClip(c,x,y){const mx=(x+c.w/2)*T,my=y*T-4,bad=c.L.find(q=>!clipOk(q,x,y));if(bad){msg(!isOpen(bad.k)?BT[bad.k].name+' ist noch gesperrt':'Passt hier nicht: '+(blockReason(x+bad.x,y+bad.y,bad.w,bad.h)||'gesperrt'),mx,my);return false}
+  const p=clipCost(c);if(st.money<p){msg('Zu wenig Geld: '+euro(p)+' nötig',mx,my);return false}
+  const own=!ui.step,r=ui.rot;if(own)stepBegin();for(const q of c.L){if(q.k==='belt'){setBelt(x+q.x,y+q.y,q.dir);if(q.wide)widen(x+q.x,y+q.y,true)}else{if(q.dir!=null)ui.rot=q.dir;const b=build(q.k,x+q.x,y+q.y);if(b){if(q.filter!=null)b.filter=q.filter;if(q.off)b.off=true}}}ui.rot=r;ui.topoDirty=ui.orderDirty=true;if(own)stepEnd();pop(mx,my,'−'+euro(p),'#ffe27a',true);return true}
+export {copyRect,turnClip,clipCost,clipOk,pasteClip,buildUf,fixB,beltSwap,build,buildPlan,buyUp,canBuild,canMove,confirmPlan,crossOver,toggleCross,planBelt,planEnds,demolish,freeTile,load,moveTo,placeB,price,rec,save,setBelt,stepBegin,stepEnd,topo,undo,widen};
