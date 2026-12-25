@@ -52,3 +52,16 @@ Maschinentempo als Verbesserung hatten wir in E-014 verworfen, weil es Parallelk
 dreimal 10 %.
 
 Altere Staende bekommen die Ideen fuer erreichte Stufen und Auftraege beim Laden gutgeschrieben.
+
+## G-04 Kopieren und Zahlen (Version 103)
+
+Entscheidung: Ein Werkzeug Kopieren nimmt einen Teil der Anlage auf und setzt ihn anderswo hin, mit Sorten, Richtungen
+und Doppelbaendern, zum normalen Preis. Es gilt im Hof und auf der Wiese (ab Ziel 4). Ein Fenster Zahlen zeigt, was je
+Minute entsteht, wie ausgelastet die Maschinen sind und was ihnen fehlt.
+
+Begruendung: Tills Anlagen bestehen aus Wiederholungen (sieben Folienanlagen in einer Reihe). Die erste zu entwerfen
+macht Spass, die siebte ist Handarbeit. Factorio loest das mit Blaupausen und einem Produktionsfenster, beides verschiebt
+die Arbeit vom Klicken zum Planen. Alles oder nichts beim Einsetzen: halbe Kopien waeren schwerer zu durchschauen.
+
+Nicht gebaut: gespeicherte Blaupausen. Erst zeigen, ob Kopieren genutzt wird. Die Unterfuehrung gibt es nur im Hof, das
+Dock der Wiese ist mit 21 Kacheln voll.
