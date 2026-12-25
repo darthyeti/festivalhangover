@@ -5,7 +5,7 @@ import {hofOn,locked,st,ui} from './zustand.js';
 import {placeB} from './bauen.js';
 import {eraseItem} from './grafik.js';
 
-let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid,pile=null,ends=[];
+let grid,belts,blds,items,cells,blocked,camps,foot,AUTO,solid,pile=null,ends=[],site=null;
 // Stufe Schwer (E-023): feste Hindernisse, um die Baender und Wege herum muessen. Ein See und Baumgruppen als Ellipsen, solid haelt je Feld 0 frei, 1 See, 2 Wald.
 const OBS=[{t:'see',x:1730,y:845,rx:235,ry:150},{t:'wald',x:2345,y:250,rx:128,ry:92},
   {t:'wald',x:434,y:848,rx:82,ry:64,p:5},{t:'wald',x:939,y:848,rx:327,ry:64,p:5},{t:'wald',x:1436,y:848,rx:74,ry:64,p:5},{t:'wald',x:2006,y:848,rx:52,ry:64,p:5},{t:'wald',x:2360,y:848,rx:206,ry:64,p:5}]; // Waldstreifen quer (Version 60, von Till so gewuenscht): teilt die Wiese ab dem Hof in oben und unten, Durchgaenge nur an den drei Laengswegen, der See liegt im Streifen. p macht die Ellipse eckig
@@ -75,8 +75,13 @@ function genWorld(){
   AUTO={k:'auto',x:1,y:25,w:2,h:3,q:[],acc:0,spin:0,bon:0,rr:0};placeB(AUTO);
   // Wertstoffhof (E-034 a): keine Lager, kein Pfand. Zwei Tore der Anlieferung stehen fest, das zweite oeffnet mit dem dritten Auftrag. Sie geben ihre Ladung wie ein Zwischenlager auf Baender ab.
   // Wertstoffhof (E-035 b): ein zentraler Haufen, auf den die Lkw abkippen, und links vier Endlager, je Stoffgruppe eins. Beides steht fest.
-  pile=null;ends=[];if(hofOn()){pile={k:'pile',x:40,y:23,w:6,h:6,buf:[],paid:0,rr:0,inD:0};placeB(pile);[[1,9],[1,16],[1,33],[1,40]].forEach(([x,y],g)=>{const q={k:'end',g,x,y,w:3,h:3,n:0,bad:0,lt:-9,paid:0,rr:0,inD:0};ends.push(q);placeB(q)})}
+  pile=null;ends=[];site=null;if(hofOn()){pile={k:'pile',x:40,y:23,w:6,h:6,buf:[],paid:0,rr:0,inD:0};placeB(pile);[[1,9],[1,16],[1,33],[1,40]].forEach(([x,y],g)=>{const q={k:'end',g,x,y,w:3,h:3,n:0,bad:0,lt:-9,paid:0,rr:0,inD:0};ends.push(q);placeB(q)});placeSite()}
 }
+// Festivalplatz (G-02): steht im neuen Hof unten rechts. Ein Spielstand von vor Version 102 hat dort vielleicht schon gebaut: Dann sucht placeSite() den naechsten freien Platz, notfalls einen kleineren.
+function dropSite(){if(!site)return;for(let j=0;j<site.h;j++)for(let i=0;i<site.w;i++)grid[(site.y+j)*MW+site.x+i]=null;blds.splice(blds.indexOf(site),1);site=null}
+function placeSite(q){const X=64,Y=38,free=(x,y,w,h)=>{for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){const a=x+i,b=y+j;if(a<0||b<0||a>=MW||b>=MH||grid[b*MW+a])return false}return true};
+  if(!q)for(const [w,h] of [[12,9],[10,8],[8,7],[7,6]]){let bd=1e9;for(let y=1;y<MH-h;y++)for(let x=1;x<MW-w;x++){const d=Math.hypot(x-X,y-Y);if(d<bd&&!(y<30&&y+h>22&&x+w>46)&&free(x,y,w,h)){bd=d;q=[x,y,w,h]}}if(q)break}
+  if(!q)return false;site={k:'site',x:q[0],y:q[1],w:q[2],h:q[3],lt:-9,paid:0,rr:0,inD:0};placeB(site);return true}
 // Lange Partie (E-025 b): hinter dem vorderen Abschnitt liegt die Buehnenwiese. Eigene Zufallsfolge, damit vorn alles bleibt wie auf Schwer.
 // Ihre Stuecke tragen z und liegen erst nach dem Oeffnen in cells: Bis dahin findet sie weder near() noch ein Helfer.
 function genBack(HUES,gauss){const r=rng(WORLD_SEED+71+ui.seed*7919),x0=FW(),n0=camps.length;let tries=0;
@@ -137,4 +142,4 @@ function addItems(n,m){const r=rng(777+items.length);let k=0,g=0;while(k<n&&g++<
     const it={i:items.length,x,y,m,v:r()*4|0,rot:r()*12|0,alive:true,claimed:false,c};items.push(it);cells[c].push(it);st.left[m]++;st.total++;k++}}
 function removeItem(it){if(!it.alive)return;it.alive=false;const c=cells[it.c];c.splice(c.indexOf(it),1);st.left[it.m]--;eraseItem(it)}
 
-export {pile,ends,genObs,FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
+export {site,placeSite,dropSite,pile,ends,genObs,FW,frontDone,nPX,openBack,shut,addItems,obsList,solid,AUTO,belts,blds,blocked,camps,cells,foot,nearTent,tentsLeft,findPath,genWorld,los,goneTents,grid,loadTents,setTentGone,tentAt,tentTiles,items,near,nearestIn,pathDist,pathX,pathY,removeItem};
