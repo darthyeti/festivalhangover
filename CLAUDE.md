@@ -161,6 +161,16 @@ bewusst und nach Freigabe aendern.
   Testspieler: `node tests/hofbot.js [--minutes 90] [--shot bild.png]`. Wer Preise, Praemien, Ziele oder den Takt aendert, laesst ihn laufen und traegt die Messung in `HOF_DESIGN.md` nach.
   Abriss legt Ware im Hof zurueck auf den Haufen. `goals()` und `finish()` tun im Hof nichts. Offen: Testspieler und Tutorial kennen den Hof nicht, alle Zahlen sind geschaetzt und noch nie von Hand durchgespielt.
   Ich hatte drei einzelne Schritte empfohlen, Till wollte alles auf einmal: Fehler in den Grundlagen (Greifer, Takt) koennen deshalb erst jetzt auffallen.
+- Der Kreislauf (Versionen 102 bis 104, Till am 25.12.2026: freie Hand fuer ein stimmiges Gesamtbild). Entscheidungen und Begruendungen stehen in `KREISLAUF.md` (G-01 bis G-08), vor Aenderungen dort nachlesen.
+  Module: `firma.js` haelt, was ueber eine Partie hinaus bleibt (Sterne, Ausruestung, Erfolge, Uebertragung, Schluessel `festivalhangover-firma`), `schau.js` zeichnet alles Neue (Saisonkarte, Festivalplatz, Unterfuehrung, Ideen, Zahlen, Erfolge, Nacht, Regen, Meer, Schlussszene).
+  Hof Kapitel 2: `HOF_LV` hat zwoelf Stufen, die letzte hat `multi` (mehrere Lieferziele zugleich, `hofNeed()`) und wiederholt sich mit jedem Festival groesser (`h.fn`). `openFest()` zahlt Lohn und Ideen, setzt den Festivaltag (`h.fd`, keine Lkw) und beginnt den wachsenden Druck (`h.et`).
+  Festivalgueter sind die Sorten 28 bis 32 (Stoffgruppe 5, Filter 105), sie gehoeren auf `site` (`welt.js`, `placeSite()` sucht in alten Staenden einen freien Platz). Fest stehende Bauteile prueft `fixB()`.
+  Forschung: `FOR` in `konstanten.js`, Ideen in `h.id`, Stufen in `h.fo`, Abfrage ueber `fo(k)` in `zustand.js`. Nirgends `HOF_PILE`, `GR_RATE` oder `BT.lager.cap` direkt benutzen, sondern `pileMax()`, `grRate()`, `lagCap()`, `swT()`, `mSpd()`.
+  Unterfuehrung `uf`: `ufPair()` verbindet Eingang (`en`) und Ausgang (`pt`), Ware steckt in `b.q`. `away(o,d)` sagt, ob Band oder Eingang in Richtung d wegfuehrt. Heizkraftwerk `kw`: `pow` in `BT`, kein Erzeugnis, `power()` setzt `b.pw` einmal je Sekunde.
+  Kopieren: `copyRect`, `turnClip`, `pasteClip` in `bauen.js`, die Kopie liegt in `ui.clip`. Zahlen: `stat` und `b.ef` in `logik.js`, werden nicht gespeichert.
+  Orte: `ORTE` in `konstanten.js`, Index gleich Nummer in `setHard()`, `ui.ort`, `ort()`. Neue Orte bekommen Mischung (`mix`), Menge (`n1`), Lager und Regeln dort, Farben des Bodens in `GTH` (`grafik.js`) und ein Bild in `ortIcon()`. `goalN(i)` statt `GOALS[i].need`, `openAt(k)` statt `OPEN[k]`.
+  Ausruestung: `st.eq`, Abfrage `eqOn(k)`. Der Stand merkt sie sich, ein Wechsel wirkt erst in der naechsten Partie.
+  Im Testlauf (`navigator.webdriver`) gibt es keine Erfolge, ausser mit `ui.erfOn`.
 - Tutorial (E-024 a, erster Teil, Version 61): Knopf auf dem Startbildschirm, `startTut()` und `endTut()` in `grafik.js`. Solange `ui.tut` gesetzt ist, baut `genWorld()` eine Uebungswiese
   (ein Lager mit einem Zelt nahe am Hof, 94 Stueck), alles ist freigeschaltet, 500 Euro Startgeld, `save()` und `finish()` tun nichts, die Kamera folgt der Figur nicht.
   `TUT` haelt die Schritte: `ok()` ist die Bedingung zum Weiterschalten, `f()` liefert je Bild, was hervorzuheben ist (Rechteck, Geste der Hand, zwei Zeilen Text). `drawTut()` dunkelt ab, zeichnet Rahmen, Hand und die Karte oben links.
@@ -315,11 +325,12 @@ bewusst und nach Freigabe aendern.
 - Starten: ES-Module laden nicht per Doppelklick von der Festplatte. Lokal
   `python3 -m http.server 8000` im Repo-Wurzelverzeichnis starten und
   `http://localhost:8000/` oeffnen, oder die Pages-Adresse nutzen.
-- Rauchtest: `node tests/smoke.js` (Playwright mit Chromium, startet selbst einen
-  Server). Vor jedem Commit an Spielcode ausfuehren.
+- Alle Pruefungen: `node tests/alle.js` startet `smoke.js` (Wiese), `hof.js` (Wertstoffhof, Kapitel 2, Saison) und `kombi.js` zugleich (rund 70 Sekunden).
+  Vor jedem Commit an Spielcode ausfuehren. Neue Pruefungen fuer Hof und Saison gehoeren nach `hof.js`.
+- Bogen des Hofs: `node tests/kreis.js [--greifer 3]` spielt mit idealer Logistik bis zum zweiten Festival. Nach Aenderungen an Rezepten, Ladung oder Stufen laufen lassen.
 - Kombinationen: `node tests/kombi.js` baut 271 kurze Ketten aus Verteiler, Sortierer, Bruecke, Maschine und Lager und prueft, dass Ware ankommt und nichts zuruecklaeuft (rund zehn Sekunden).
-  Laeuft am Ende des Rauchtests mit. Wer `pushOut`, `crossAway` oder `accept` aendert, laesst es zuerst laufen und ergaenzt neue Bauformen dort.
-- Testspieler: `node tests/bot.js [--stations 2] [--belt 0] [--range 2] [--items N] [--double] [--minutes 240]`
+  Wer `pushOut`, `crossAway` oder `accept` aendert, laesst es zuerst laufen und ergaenzt neue Bauformen dort.
+- Testspieler: `node tests/bot.js [--stations 2] [--belt 0] [--range 2] [--items N] [--double] [--minutes 240] [--ort dorf]`
   spielt eine ganze Partie automatisch (rund eine Minute Rechenzeit) und gibt Zeiten je Ziel,
   Verlauf und Kaeufe aus. Werkzeug fuer das Balancing. Er baut eine feste Anlage, sein Bauplan
   steht in `play()`. Seine Zeiten sind eine Untergrenze, ein Mensch zoegert und plant.
